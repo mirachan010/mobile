@@ -480,10 +480,7 @@ private fun ContextRoot(
             if (account != null) {
                 NavigationEditor(
                     state.layout, order != null, edit?.failed == true, state::back,
-                    lists = allLists,
-                    pinnedIds = listTabs.map { it.id }.toSet(),
-                    showOverview = TopLevelDestination.LISTS in state.items,
-                    changePin = changePin,
+                    lists = listTabs,
                 ) {
                     viewModel.saveNavigation(account.context, it)
                 }
@@ -502,7 +499,7 @@ private fun ContextRoot(
             val context = shown.context
             if (context != null && server != null) SupportersScreen(context, server, state.navigateUp(SupportersKey))
         }
-        entry<MoreKey> { MoreScreen(state.moreItems, state::select, unread) }
+        entry<MoreKey> { MoreScreen(state.moreTabs, state::tap, unread) }
     }
     // Inside the other two, so that what the rows of a screen open keeps its state and models with it.
     val openOver by rememberUpdatedState<(NavKey) -> Unit>(state::navigate)
@@ -584,7 +581,12 @@ private fun ContextRoot(
             } else {
                 null
             }
-        CompositionLocalProvider(LocalReaderActions provides actions, LocalInCall provides (call != null)) {
+        CompositionLocalProvider(
+            LocalReaderActions provides actions,
+            LocalInCall provides (call != null),
+            dev.mycroblog.feature.profile.impl.LocalListNavigationPins provides
+                reader?.let { dev.mycroblog.feature.profile.impl.ListNavigationPins(it, pinnedIds, changePin) },
+        ) {
             RootLayout(state, immersive, unread, callBar, { under = it }) {
                 val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 Column(
@@ -729,13 +731,13 @@ private val BarSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
 private fun RootNavigationBar(state: RootNavigationState, unread: Unread) {
     val tabs = state.tabs
     val labels = tabs.map { it.list?.name ?: stringResource(it.destination.label) } +
-        if (state.moreItems.isNotEmpty()) listOf(stringResource(R.string.destination_more)) else emptyList()
+        if (state.moreTabs.isNotEmpty()) listOf(stringResource(R.string.destination_more)) else emptyList()
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints {
         // Named lists can exceed five visible items. Scroll the bar instead of crushing the buttons.
-        val barWidth = if (state.listTabs.isEmpty()) maxWidth else maxOf(maxWidth, (labels.size * 80).dp)
+        val barWidth = if (labels.size <= 5) maxWidth else maxOf(maxWidth, (labels.size * 80).dp)
         val itemWidth = (barWidth - BarItemSpacing * 2 - BarItemSpacing * (labels.size - 1)) / labels.size
         val normalLabels = labels.filterIndexed { index, _ -> tabs.getOrNull(index)?.list == null }
         val widest = normalLabels.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 1
@@ -759,7 +761,7 @@ private fun RootNavigationBar(state: RootNavigationState, unread: Unread) {
                         )
                     }
                 }
-                if (state.moreItems.isNotEmpty()) {
+                if (state.moreTabs.isNotEmpty()) {
                     val requester = remember { BringIntoViewRequester() }
                     if (state.moreSelected) LaunchedEffect(barWidth) { requester.bringIntoView() }
                     NavigationBarItem(
@@ -816,7 +818,7 @@ private fun RootNavigationRail(state: RootNavigationState, unread: Unread) {
                     )
                 }
             }
-            if (state.moreItems.isNotEmpty()) {
+            if (state.moreTabs.isNotEmpty()) {
                 val requester = remember { BringIntoViewRequester() }
                 if (state.moreSelected) LaunchedEffect(state.items) { requester.bringIntoView() }
                 NavigationRailItem(

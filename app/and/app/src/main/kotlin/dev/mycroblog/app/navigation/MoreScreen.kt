@@ -22,8 +22,8 @@ data object MoreKey : NavKey
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MoreScreen(
-    destinations: List<TopLevelDestination>,
-    onSelect: (TopLevelDestination) -> Unit,
+    destinations: List<MiraNavigationTab>,
+    onSelect: (MiraNavigationTab) -> Unit,
     unread: Unread,
     modifier: Modifier = Modifier,
 ) {
@@ -31,10 +31,10 @@ internal fun MoreScreen(
         ReadingList(contentPadding = it) {
             items(destinations, key = { it.place }) { destination ->
                 ListItem(
-                    leadingContent = { DestinationIcon(destination, false, unread) },
+                    leadingContent = { DestinationIcon(destination.destination, false, unread) },
                     modifier = Modifier.clickable { onSelect(destination) },
                 ) {
-                    Text(stringResource(destination.label))
+                    Text(destination.list?.name ?: stringResource(destination.destination.label))
                 }
             }
         }

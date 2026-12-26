@@ -76,10 +76,10 @@ class NavigationLayoutTest {
     }
 
     @Test
-    fun theSharedOrderSeparatesCompactOverflowFromTheRailMenu() {
+    fun theDividerIsTheSameOnPhoneAndRail() {
         val layout = resolve()
-        assertEquals(order.bar.take(4), layout.compact.map { it.place })
-        assertEquals(order.bar.drop(4) + order.menu + "mixed", layout.overflow.map { it.place })
+        assertEquals(order.bar, layout.compact.map { it.place })
+        assertEquals(order.menu + "mixed", layout.overflow.map { it.place })
         assertEquals(order.bar, layout.bar.map { it.place })
         assertEquals(order.menu + "mixed", layout.menu.map { it.place })
         assertEquals(17, (layout.bar + layout.menu).distinctBy { it.key }.size)
@@ -177,6 +177,67 @@ class NavigationLayoutTest {
     }
 
     @Test
+    fun namedRowsCrossTheRealDividerAndKeepTheirIdThroughRenameAndUnpin() {
+        val first = MiraListTab("a", "Friends")
+        val second = MiraListTab("b", "Art")
+        val listed = listOf(first, second)
+        val layout = resolve(NavigationOrder(
+            listOf("mixed", "local", "home", "notifications", "search", first.place, "direct_messages"),
+            listOf("lists", second.place, "settings"),
+        ))
+        val rows = layout.tabRows(listed)
+        assertEquals(listOf("mixed", "local", "home", "notifications", "search", first.place, "direct_messages"),
+            rows.takeWhile { it != null }.map { it!!.place })
+        assertEquals(listOf("lists", second.place), rows.dropWhile { it != null }.drop(1).take(2).map { it!!.place })
+        val moved = layout.moveTab(MiraNavigationTab(TopLevelDestination.LISTS, second), -2, listed)
+        val reopened = resolve(moved)
+        assertTrue(second.place in reopened.tabRows(listed).takeWhile { it != null }.map { it!!.place })
+        assertFalse(first.place in reopened.tabRows(listOf(second)).mapNotNull { it?.place })
+        assertTrue(first.place in reopened.order().bar)
+        assertEquals("Renamed", reopened.tabRows(listOf(first.copy(name = "Renamed"), second))
+            .first { it?.place == first.place }?.list?.name)
+        // Unknown and unavailable list IDs survive saving another row.
+        val missing = reopened.moveTab(MiraNavigationTab(TopLevelDestination.HOME), 1, listOf(second))
+        assertTrue(first.place in missing.bar)
+    }
+
+    @Test
+    fun namedListsBelowTheDividerOpenFromMoreButDoNotFlick() {
+        val list = MiraListTab("a", "Friends")
+        val stateLayout = mutableStateOf(resolve(NavigationOrder(
+            listOf("home", "local", "mixed", "notifications", "search", "direct_messages"),
+            listOf("lists", list.place, "settings"),
+        )))
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey), mutableStateOf(TopLevelDestination.HOME), mutableStateOf(false),
+            mutableStateOf(null), mutableStateOf(true), stateLayout,
+            mutableStateOf(listOf(list)), mutableStateOf(mapOf(list.id to NavBackStack<NavKey>(list.key))),
+        )
+        assertEquals(6, state.tabs.size)
+        assertTrue(state.moreTabs.any { it.key == TopLevelDestination.LISTS.key })
+        state.openMore()
+        state.tap(state.moreTabs.first { it.key == list.key })
+        assertTrue(state.moreSelected)
+        assertFalse(state.canFlick)
+        assertNotNull(state.navigateUp(list.key))
+        assertEquals(list.key, state.shownStacks.last().last())
+        state.back()
+        assertTrue(state.showingMore)
+        state.tap(state.moreTabs.first { it.key == TopLevelDestination.LISTS.key })
+        assertEquals(TopLevelDestination.LISTS, state.selected)
+        state.navigate(ProfileFeedKey(SocialKind.LIST_POSTS, list.id))
+        assertEquals(list.id, state.selectedListId)
+        stateLayout.value = resolve(NavigationOrder(listOf(list.place, "home", "local"), listOf("lists")))
+        state.reconcile()
+        assertTrue(state.canFlick)
+        assertFalse(state.moreSelected)
+        assertEquals(1, state.shownStacks.size) // first tab may itself be a named list
+        state.flick(1)
+        assertEquals(TopLevelDestination.HOME, state.selected)
+    }
+
+    @Test
     fun namedListsHaveSeparateTabsAndStacksInTheFlickOrder() {
         val layout = resolve(NavigationOrder(listOf("home", "notifications", "lists"), listOf("settings")))
         val first = MiraListTab("a", "Friends")
@@ -233,10 +294,10 @@ class NavigationLayoutTest {
     @Test
     fun individualPinsDoNotDependOnTheOverviewTab() {
         val initial = resolve(NavigationOrder(listOf("home", "notifications", "lists"), listOf("settings")))
-        val hiddenOverview = resolve(initial.showListOverview(false))
+        val hiddenOverview = resolve(NavigationOrder(listOf("home", "notifications"), listOf("lists", "settings")))
         assertFalse(TopLevelDestination.LISTS in hiddenOverview.bar)
         assertTrue(TopLevelDestination.LISTS in hiddenOverview.menu)
-        assertTrue(TopLevelDestination.LISTS in resolve(hiddenOverview.showListOverview(true)).compact)
+        assertTrue(TopLevelDestination.LISTS in initial.compact)
         val first = MiraListTab("a", "Friends")
         val second = MiraListTab("b", "Art")
         val lists = mutableStateOf(listOf(first, second))
@@ -347,9 +408,9 @@ class NavigationLayoutTest {
             ),
         )
         val layout = NavigationLayout.resolve(shown, false)
-        assertEquals(listOf("events", "home", "notifications", "lists"), layout.compact.map { it.place })
+        assertEquals(listOf("events", "home", "notifications", "lists", "favourites"), layout.compact.map { it.place })
         assertEquals(11, layout.bar.size + layout.menu.size)
-        assertEquals(order.bar.take(4), NavigationLayout.resolve(shown, true).compact.map { it.place })
+        assertEquals(order.bar, NavigationLayout.resolve(shown, true).compact.map { it.place })
         val moved = layout.move(TopLevelDestination.EVENTS, 1)
         assertEquals("home", NavigationLayout.resolve(shown, false, moved).start.place)
         assertEquals(17, (moved.bar + moved.menu).distinct().size)
@@ -421,6 +482,9 @@ class NavigationLayoutTest {
         assertFalse(state.moreSelected)
         assertEquals(NavigationEditorKey, state.shownStacks.last().last())
         compact.value = true
+        state.reconcile()
+        assertFalse(state.moreSelected)
+        layout.value = resolve(layout.value.move(TopLevelDestination.SETTINGS, 1))
         state.reconcile()
         assertTrue(state.moreSelected)
         state.back()

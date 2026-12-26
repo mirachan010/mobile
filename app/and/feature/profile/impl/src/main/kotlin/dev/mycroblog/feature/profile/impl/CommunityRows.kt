@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -136,6 +138,15 @@ internal fun CommunityDialogs(
 private val SocialFeed.holdsNotifications
     get() = kind == SocialKind.NOTIFICATION_REQUESTS || kind == SocialKind.REQUEST_ITEMS
 
+/** Account-specific local navigation controls, never sent to the server. */
+data class ListNavigationPins(
+    val context: ReaderContext,
+    val ids: Set<String>?,
+    val change: (String, Boolean) -> Unit,
+)
+
+val LocalListNavigationPins = androidx.compose.runtime.staticCompositionLocalOf<ListNavigationPins?> { null }
+
 /** One entry of an account tool, with the actions of its kind. */
 @Composable
 internal fun CommunityRow(
@@ -226,6 +237,7 @@ private class Rows(
 
     @Composable
     fun NamedList(info: CommunityDetails.NamedList) {
+        val pins = LocalListNavigationPins.current?.takeIf { it.context == reader && feed.kind == SocialKind.LISTS && feed.value.isEmpty() }
         ListItem(
             modifier = Modifier.clickable { navigate(ProfileFeedKey(SocialKind.LIST_POSTS, id)) },
             leadingContent = { Icon(Icons.AutoMirrored.Outlined.List, null) },
@@ -234,6 +246,16 @@ private class Rows(
                 Text(pluralStringResource(R.plurals.community_member_count, info.count, info.count))
             },
             trailingContent = {
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (pins != null) {
+                        val pinned = pins.ids == null || id in pins.ids
+                        androidx.compose.material3.IconButton(onClick = { pins.change(id, !pinned) }) {
+                            Icon(
+                                if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                stringResource(if (pinned) R.string.mira_remove_navigation else R.string.mira_add_navigation),
+                            )
+                        }
+                    }
                 OverflowMenu(
                     listOf(
                         MenuAction(stringResource(R.string.community_members), Icons.Outlined.Group) {
@@ -245,6 +267,7 @@ private class Rows(
                     ),
                     listOf(deleteAction(info)),
                 )
+                }
             },
         )
     }

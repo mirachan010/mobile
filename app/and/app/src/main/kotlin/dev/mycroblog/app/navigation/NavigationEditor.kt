@@ -21,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -55,9 +54,6 @@ internal fun NavigationEditor(
     failed: Boolean,
     up: () -> Unit,
     lists: List<MiraListTab>,
-    pinnedIds: Set<String>,
-    showOverview: Boolean,
-    changePin: (String, Boolean) -> Unit,
     save: (NavigationOrder?) -> Unit,
 ) {
     Scaffold(topBar = {
@@ -76,19 +72,10 @@ internal fun NavigationEditor(
                     Text(stringResource(R.string.navigation_retry), color = MaterialTheme.colorScheme.error)
                 }
             }
-            Text(stringResource(R.string.mira_list_tab_title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.mira_list_tab_help), Modifier.padding(horizontal = 16.dp))
-            ListTabSwitch(stringResource(R.string.mira_list_overview), showOverview) {
-                save(layout.showListOverview(it))
-            }
-            lists.forEach { tab ->
-                key(tab.id) {
-                    ListTabSwitch(tab.name, tab.id in pinnedIds) { changePin(tab.id, it) }
-                }
-            }
-            layout.visible.forEachIndexed { index, row ->
-                key(row) {
-                    OrderRow(row, index, layout) { save(layout.move(row, it)) }
+            val rows = layout.tabRows(lists)
+            rows.forEachIndexed { index, row ->
+                key(row?.place) {
+                    OrderRow(row, index, rows.lastIndex) { save(layout.moveTab(row, it, lists)) }
                 }
             }
         }
@@ -96,27 +83,19 @@ internal fun NavigationEditor(
 }
 
 @Composable
-private fun ListTabSwitch(label: String, checked: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = change)
-    }
-}
-
-@Composable
-private fun OrderRow(row: TopLevelDestination?, index: Int, layout: NavigationLayout, move: (Int) -> Unit) {
-    val label = stringResource(row?.label ?: R.string.navigation_divider)
+private fun OrderRow(row: MiraNavigationTab?, index: Int, lastIndex: Int, move: (Int) -> Unit) {
+    val label = row?.list?.name ?: stringResource(row?.destination?.label ?: R.string.navigation_divider)
     var offset by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
     val drag = rememberDraggableState { delta ->
         if (height > 0) {
             offset += delta
-            val steps = (offset / height).toInt().coerceIn(-index, layout.visible.lastIndex - index)
+            val steps = (offset / height).toInt().coerceIn(-index, lastIndex - index)
             if (steps != 0) {
                 offset -= steps * height
                 move(steps)
             }
-            if ((index == 0 && offset < 0) || (index == layout.visible.lastIndex && offset > 0)) offset = 0f
+            if ((index == 0 && offset < 0) || (index == lastIndex && offset > 0)) offset = 0f
         }
     }
     Row(
@@ -147,15 +126,12 @@ private fun OrderRow(row: TopLevelDestination?, index: Int, layout: NavigationLa
                 )
             } else {
                 Text(label)
-                if (row in layout.bar && row !in layout.compact) {
-                    Text(stringResource(R.string.navigation_phone), style = MaterialTheme.typography.bodySmall)
-                }
             }
         }
         IconButton(onClick = { move(-1) }, enabled = index > 0) {
             Icon(Icons.Filled.ArrowUpward, stringResource(R.string.navigation_up, label))
         }
-        IconButton(onClick = { move(1) }, enabled = index < layout.visible.lastIndex) {
+        IconButton(onClick = { move(1) }, enabled = index < lastIndex) {
             Icon(Icons.Filled.ArrowDownward, stringResource(R.string.navigation_down, label))
         }
     }

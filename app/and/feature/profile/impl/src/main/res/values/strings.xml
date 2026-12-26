@@ -108,4 +108,6 @@
     <string name="moderation_withdrawn">Decision overturned</string>
     <string name="moderation_send">Submit</string>
     <string name="moderation_bad_id">This is not a decision ID.</string>
+    <string name="mira_add_navigation">Add to navigation</string>
+    <string name="mira_remove_navigation">Remove from navigation</string>
 </resources>

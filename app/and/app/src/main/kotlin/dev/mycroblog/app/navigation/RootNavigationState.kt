@@ -21,6 +21,7 @@ import dev.mycroblog.feature.voice.api.VoiceRoomKey
 /** One named list owned by the current account. Identity is the server ID, not its editable title. */
 data class MiraListTab(val id: String, val name: String) {
     val key get() = ProfileFeedKey(SocialKind.LIST_POSTS, id, topLevel = true)
+    val place: String get() = "mira-list:$id"
 }
 
 /** Null is the legacy all-lists setting. Once customized, newly created lists are opt-in. */
@@ -34,6 +35,7 @@ fun changeListPin(lists: List<MiraListTab>, pins: Set<String>?, id: String, chec
 
 data class MiraNavigationTab(val destination: TopLevelDestination, val list: MiraListTab? = null) {
     val key: NavKey get() = list?.key ?: destination.key
+    val place: String get() = list?.place ?: destination.place
 }
 
 /** Every destination has one saved stack, independent of where it appears in the current layout. */
@@ -50,6 +52,7 @@ class RootNavigationState(
     listTabsState: State<List<MiraListTab>> = mutableStateOf(emptyList()),
     listStacksState: State<Map<String, NavBackStack<NavKey>>> = mutableStateOf(emptyMap()),
     private val listSelection: MutableState<String?> = mutableStateOf(null),
+    private val moreListSelection: MutableState<String?> = mutableStateOf(null),
 ) {
     /** The top-level destination shown, or the one under the "More" list when [showingMore]. */
     var selected by selected
@@ -79,16 +82,17 @@ class RootNavigationState(
     val allStacks: List<NavBackStack<NavKey>>
         get() = stacks.values.toList() + listStacks.values + listOf(moreStack)
 
-    private fun tabsFor(destinations: List<TopLevelDestination>): List<MiraNavigationTab> = buildList {
-        val named = listTabs.map { MiraNavigationTab(TopLevelDestination.LISTS, it) }
-        destinations.forEach { destination ->
-            add(MiraNavigationTab(destination))
-            if (destination == TopLevelDestination.LISTS) addAll(named)
-        }
-        if (TopLevelDestination.LISTS !in destinations) addAll(named)
-    }
-    val tabs: List<MiraNavigationTab> get() = tabsFor(items)
+    val orderRows get() = layout.tabRows(listTabs)
+    val tabs: List<MiraNavigationTab> get() = orderRows.takeWhile { it != null }.filterNotNull()
+    val moreTabs: List<MiraNavigationTab> get() = orderRows.drop(tabs.size + 1).filterNotNull()
     private val flickTabs get() = tabs
+    private val currentTab get() = MiraNavigationTab(selected, listTabs.firstOrNull { it.id == selectedListId })
+    private val firstTab get() = tabs.firstOrNull() ?: moreTabs.first()
+    private fun stackFor(tab: MiraNavigationTab): NavBackStack<NavKey> =
+        tab.list?.let { listStacks[it.id] } ?: stacks.getValue(tab.destination)
+    private fun selectTab(tab: MiraNavigationTab) {
+        if (tab.list == null) select(tab.destination) else selectList(tab.list.id)
+    }
 
     fun isSelected(tab: MiraNavigationTab): Boolean =
         !moreSelected && selected == tab.destination && selectedListId == tab.list?.id
@@ -105,6 +109,10 @@ class RootNavigationState(
         selected = TopLevelDestination.LISTS
         listSelection.value = id
         showingMore = false
+        if (currentTab in moreTabs) {
+            moreDestination = TopLevelDestination.LISTS
+            moreListSelection.value = id
+        }
         return true
     }
 
@@ -115,15 +123,15 @@ class RootNavigationState(
         get() = if (barLayout) layout.overflow else layout.menu
 
     val moreSelected: Boolean
-        get() = showingMore || (selectedListId == null && selected in moreItems)
+        get() = showingMore || currentTab in moreTabs
 
     /** With an empty bar the list itself is the back root, so returning from its first item cannot loop. */
     val shownStacks: List<NavBackStack<NavKey>>
         get() = buildList {
-            val first = items.firstOrNull()
-            if (first != null) add(stacks.getValue(first))
+            val first = tabs.firstOrNull()
+            if (first != null) add(stackFor(first))
             if (moreSelected) add(moreStack)
-            if (!showingMore && (selected != first || selectedListId != null)) add(activeStack)
+            if (!showingMore && currentTab != first) add(activeStack)
         }
 
     /**
@@ -138,7 +146,7 @@ class RootNavigationState(
         private set
 
     val canFlick: Boolean
-        get() = !showingMore && (selectedListId != null || selected in items) && activeStack.size == 1
+        get() = !showingMore && currentTab in tabs && activeStack.size == 1
 
     /** Move among the ordered, available tab destinations without wrapping or dropping their saved stacks. */
     fun flick(step: Int) {
@@ -178,14 +186,19 @@ class RootNavigationState(
         listSelection.value = null
         selected = destination
         showingMore = false
-        if (destination in moreItems) moreDestination = destination
+        if (destination in moreItems) {
+            moreDestination = destination
+            moreListSelection.value = null
+        }
     }
 
     /** The "More" item: back to what it showed last, or to the list when it is already selected. */
     fun openMore() {
-        if (moreItems.isEmpty()) return
-        val destination = moreDestination?.takeIf { it in moreItems }
-        if (moreSelected || destination == null) showMoreList() else select(destination)
+        if (moreTabs.isEmpty()) return
+        val destination = moreTabs.firstOrNull {
+            it.destination == moreDestination && it.list?.id == moreListSelection.value
+        }
+        if (moreSelected || destination == null) showMoreList() else selectTab(destination)
     }
 
     /** Shows the "More" list, which the "More" item then reopens until a destination is opened from it. */
@@ -194,6 +207,7 @@ class RootNavigationState(
         switched = !moreSelected
         showingMore = true
         moreDestination = null
+        moreListSelection.value = null
     }
 
     /**
@@ -202,7 +216,7 @@ class RootNavigationState(
      * depend on what is selected, since a screen asks again while it leaves for another destination.
      */
     fun navigateUp(key: NavKey): (() -> Unit)? {
-        if (listTabs.any { it.key == key }) return null
+        if (listTabs.any { it.key == key }) return if (moreTabs.any { it.key == key }) ::back else null
         val root = TopLevelDestination.entries.firstOrNull { it.key == key }
         val hasUp = key != MoreKey && (root == null || root in moreItems)
         return if (hasUp) ::back else null
@@ -258,7 +272,7 @@ class RootNavigationState(
      * the reader returns to.
      */
     fun launch() {
-        if (showingMore || activeStack.size == 1) select(layout.start)
+        if (showingMore || activeStack.size == 1) selectTab(firstTab)
         switched = false
     }
 
@@ -266,8 +280,8 @@ class RootNavigationState(
     fun showStart() {
         val stack = activeStack
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
-        stacks.getValue(layout.start).let { home -> while (home.size > 1) home.removeAt(home.lastIndex) }
-        select(layout.start)
+        stackFor(firstTab).let { home -> while (home.size > 1) home.removeAt(home.lastIndex) }
+        selectTab(firstTab)
     }
 
     /**
@@ -288,9 +302,15 @@ class RootNavigationState(
             select(layout.start)
             showingMore = list
         }
-        if (moreItems.isEmpty()) showingMore = false
-        if (moreDestination !in moreItems) moreDestination = null
-        if (!showingMore && selectedListId == null && selected in moreItems) moreDestination = selected
+        if (moreTabs.isEmpty()) showingMore = false
+        if (moreTabs.none { it.destination == moreDestination && it.list?.id == moreListSelection.value }) {
+            moreDestination = null
+            moreListSelection.value = null
+        }
+        if (!showingMore && currentTab in moreTabs) {
+            moreDestination = selected
+            moreListSelection.value = selectedListId
+        }
     }
 
     /** One step back, as the back gesture or button asks. */
@@ -300,8 +320,8 @@ class RootNavigationState(
         val stack = activeStack
         when {
             !showingMore && stack.size > 1 -> stack.removeAt(stack.lastIndex)
-            !showingMore && selectedListId == null && selected in moreItems -> showMoreList()
-            items.isNotEmpty() -> select(layout.start)
+            !showingMore && currentTab in moreTabs -> showMoreList()
+            tabs.isNotEmpty() -> selectTab(firstTab)
         }
     }
 }
@@ -326,13 +346,14 @@ fun rememberRootNavigationState(
     val listTabsState = rememberUpdatedState(lists)
     val listStacksState = rememberUpdatedState(namedStacks)
     val listSelection = rememberSaveable { mutableStateOf<String?>(null) }
+    val moreListSelection = rememberSaveable { mutableStateOf<String?>(null) }
     val selected = rememberSaveable { mutableStateOf(layout.start) }
     val showingMore = rememberSaveable { mutableStateOf(false) }
     val moreDestination = rememberSaveable { mutableStateOf<TopLevelDestination?>(null) }
     val bar = rememberUpdatedState(barLayout)
     val layoutState = rememberUpdatedState(layout)
     return remember {
-        RootNavigationState(stacks, moreStack, selected, showingMore, moreDestination, bar, layoutState, listTabsState, listStacksState, listSelection)
+        RootNavigationState(stacks, moreStack, selected, showingMore, moreDestination, bar, layoutState, listTabsState, listStacksState, listSelection, moreListSelection)
             .apply { if (launching()) launch() }
     }
 }

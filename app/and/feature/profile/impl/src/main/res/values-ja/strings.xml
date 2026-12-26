@@ -101,4 +101,6 @@
     <string name="moderation_withdrawn">決定を取り消し</string>
     <string name="moderation_send">送信</string>
     <string name="moderation_bad_id">決定IDの形式が正しくありません。</string>
+    <string name="mira_add_navigation">ナビゲーションに追加</string>
+    <string name="mira_remove_navigation">ナビゲーションから削除</string>
 </resources>
