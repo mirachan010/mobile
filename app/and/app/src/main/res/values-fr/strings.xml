@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">mycroblog</string>
+    <string name="app_name">Mira Timeline</string>
     <string name="destination_home">Accueil</string>
     <string name="destination_local">Local</string>
     <string name="destination_federated">Fédéré</string>

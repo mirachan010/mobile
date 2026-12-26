@@ -64,18 +64,18 @@
                 <data android:path="/login" />
                 <data android:path="/logion" />
             </intent-filter>
-            <!-- The redirect of a sign-in (ADR-0004 §4), verified with assetlinks.json of mobile.mycroblog.dev. -->
+            <!-- The redirect of a sign-in (ADR-0004 §4), verified with assetlinks.json of timeline-auth.mirachan.net. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="mobile.mycroblog.dev" android:path="/oauth/callback" />
+                <data android:scheme="https" android:host="timeline-auth.mirachan.net" android:path="/oauth/callback" />
             </intent-filter>
         </activity>
 
         <!-- Keep alias names stable across upgrades. Only the selected launcher entry is enabled. -->
         <activity-alias
-            android:name=".launcher.Default"
+            android:name="${applicationId}.launcher.Default"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
@@ -86,7 +86,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.AmberTerminal"
+            android:name="${applicationId}.launcher.AmberTerminal"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_amber_terminal"
@@ -97,7 +97,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.DeepSea"
+            android:name="${applicationId}.launcher.DeepSea"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_deep_sea"
@@ -108,7 +108,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.LavenderReading"
+            android:name="${applicationId}.launcher.LavenderReading"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_lavender_reading"
@@ -119,7 +119,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.Matcha"
+            android:name="${applicationId}.launcher.Matcha"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_matcha"
@@ -130,7 +130,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.Sakura"
+            android:name="${applicationId}.launcher.Sakura"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sakura"
@@ -141,7 +141,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".launcher.Sumi"
+            android:name="${applicationId}.launcher.Sumi"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sumi"

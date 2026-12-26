@@ -1,6 +1,7 @@
 package dev.mycroblog.feature.timeline.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
@@ -38,7 +39,7 @@ fun EntryProviderScope<NavKey>.timelineEntries(
     signIn: (ServerAddress) -> Unit = {},
 ) {
     val languages = { navigate(AccountSectionKey(AccountSection.PUBLISHING.name, "READING")) }
-    entry<HomeTimelineKey> { key ->
+    entry<HomeTimelineKey>(metadata = { mapOf(TimelinePaneMetadata to true) }) { key ->
         HomeRoute(
             onChooseServer = { navigate(ChooseServerKey) },
             onOpenTimeline = openDestination,
@@ -51,7 +52,7 @@ fun EntryProviderScope<NavKey>.timelineEntries(
             onUp = navigateUp(key),
         )
     }
-    entry<LocalTimelineKey> { key ->
+    entry<LocalTimelineKey>(metadata = { mapOf(TimelinePaneMetadata to true) }) { key ->
         PublicTimelineRoute(
             title = stringResource(R.string.local_timeline_title),
             viewModel = hiltViewModel<LocalTimelineViewModel>(),
@@ -62,7 +63,7 @@ fun EntryProviderScope<NavKey>.timelineEntries(
             onOpenMedia = navigate,
         )
     }
-    entry<FederatedTimelineKey> { key ->
+    entry<FederatedTimelineKey>(metadata = { mapOf(TimelinePaneMetadata to true) }) { key ->
         PublicTimelineRoute(
             title = stringResource(R.string.federated_timeline_title),
             viewModel = hiltViewModel<FederatedTimelineViewModel>(),
@@ -98,7 +99,9 @@ fun EntryProviderScope<NavKey>.timelineEntries(
             onUp = navigateUp(key),
         )
     }
-    entry<ComposeKey> { key ->
+    entry<ComposeKey>(metadata = { key ->
+        if (key == ComposeKey(key.origin, key.accountId)) mapOf(ComposerPaneMetadata to true) else emptyMap()
+    }) { key ->
         PostEditor(key, onDrafts = {
             navigate(ServerDraftsKey(key.origin, key.accountId))
         }, onClose = navigateUp(key) ?: {})
@@ -117,6 +120,11 @@ fun EntryProviderScope<NavKey>.timelineEntries(
         )
     }
 }
+
+/** The navigation display can keep a timeline and a new-post editor visible together. */
+const val TimelinePaneMetadata = "mycroblog.timeline.pane"
+const val ComposerPaneMetadata = "mycroblog.composer.pane"
+val LocalTimelineComposerPane = staticCompositionLocalOf { false }
 
 /** A compose screen can be a stack entry or the share activity in the sender's task. */
 @Composable

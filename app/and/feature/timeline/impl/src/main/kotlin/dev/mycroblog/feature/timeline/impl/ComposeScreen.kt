@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,6 +76,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.mycroblog.feature.timeline.api.ComposeKey
 import dev.mycroblog.core.designsystem.ConfirmDialog
 import dev.mycroblog.core.designsystem.LoadingState
 import dev.mycroblog.core.designsystem.MenuAction
@@ -106,6 +110,7 @@ internal fun ComposeRoute(viewModel: ComposeViewModel, onClose: () -> Unit, onDr
     val draft = viewModel.draft
     val enabled = !viewModel.finishing && !viewModel.closed
     val body = remember { FocusRequester() }
+    val compact = LocalTimelineComposerPane.current
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = { ComposeBar(viewModel, draft, enabled, onDrafts) },
@@ -116,8 +121,9 @@ internal fun ComposeRoute(viewModel: ComposeViewModel, onClose: () -> Unit, onDr
             val failure = viewModel.failure
             when {
                 draft != null -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readingColumn().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readingColumn()
+                        .padding(if (compact) 8.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 12.dp),
                 ) { ComposeFields(viewModel, draft, enabled, body) }
 
                 failure != null -> StateMessage(
@@ -134,10 +140,123 @@ internal fun ComposeRoute(viewModel: ComposeViewModel, onClose: () -> Unit, onDr
     viewModel.preview?.let { ArticlePreviewSheet(it, viewModel::previewShown) }
 }
 
+/** A single editor shared by all of the signed-in account's top-level timelines. No focus on launch. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun InlinePostEditor(key: ComposeKey, onDrafts: () -> Unit, modifier: Modifier = Modifier) {
+    val view = hiltViewModel<ComposeViewModel, ComposeViewModel.Factory>(
+        key = "mira-quick-post",
+        creationCallback = { factory -> factory.create(key) },
+    )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val body = remember { FocusRequester() }
+    val takePhoto = rememberPhotoCapture(view)
+    LaunchedEffect(view.closed, view.finishing) {
+        if (view.closed && !view.finishing) {
+            expanded = false
+            view.restartInline()
+        }
+    }
+
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+            val draft = view.draft
+            val enabled = !view.finishing && !view.closed
+            if (draft == null) {
+                val failure = view.failure
+                if (failure == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.compose_new))
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(failure), Modifier.weight(1f))
+                        TextButton(view::load) { Text(stringResource(R.string.compose_retry)) }
+                    }
+                }
+            } else {
+                // Never hide content warnings, attachments, schedules, articles or a recovered edited post.
+                val hasExtras = draft.spoilerText.isNotEmpty() || draft.media.isNotEmpty() ||
+                    draft.poll != null || draft.article != null || draft.scheduledAt != null ||
+                    draft.quotedStatusId != null || draft.missingTarget || view.editing || view.conflict
+                val details = expanded || hasExtras
+                val sendLabel = stringResource(
+                    when {
+                        view.editing -> R.string.drafts_save
+                        draft.scheduledAt != null -> R.string.drafts_schedule
+                        else -> R.string.compose_send
+                    },
+                )
+                val canSend = enabled && view.work == null && draft.hasContent && !view.conflict
+                if (details) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconToggleButton(
+                            checked = true,
+                            enabled = !hasExtras,
+                            onCheckedChange = { expanded = it },
+                        ) { Icon(Icons.Outlined.Tune, stringResource(R.string.compose_options)) }
+                        TextButton(onDrafts, enabled = enabled, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.drafts_title_list))
+                        }
+                        Button(view::send, enabled = canSend) { Text(sendLabel) }
+                    }
+                    CompositionLocalProvider(LocalTimelineComposerPane provides true) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) { ComposeFields(view, draft, enabled, body, autoFocus = false) }
+                        Toolbar(view, draft, enabled, body, takePhoto)
+                        if (!view.editing && !view.board) {
+                            TextButton({ view.saveRemote() }, enabled = canSend) {
+                                Text(stringResource(R.string.drafts_upload))
+                            }
+                        }
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            AudienceButton(view.handle, draft.visibility, view.audiences, enabled) {
+                                view.edit(draft.copy(visibility = it))
+                            }
+                        }
+                        IconToggleButton(checked = false, onCheckedChange = { expanded = it }) {
+                            Icon(Icons.Outlined.Tune, stringResource(R.string.compose_options))
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            state = view.body,
+                            label = { Text(stringResource(R.string.compose_body)) },
+                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 3),
+                            isError = (view.defaults.remaining(draft) ?: 0) < 0,
+                            modifier = Modifier.weight(1f).focusRequester(body)
+                                .contentReceiver(rememberImageReceiver(view::paste)),
+                            enabled = enabled,
+                        )
+                        Button(view::send, enabled = canSend) { Text(sendLabel) }
+                    }
+                    if (draft.visibility == PostVisibility.DIRECT) Hint(stringResource(R.string.compose_direct_hint))
+                }
+            }
+            view.notice?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(it), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                    IconButton(view::noticeShown) { Icon(Icons.Filled.Close, stringResource(R.string.compose_close)) }
+                }
+            }
+        }
+    }
+    view.preview?.let { ArticlePreviewSheet(it, view::previewShown) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComposeBar(view: ComposeViewModel, draft: PostDraft?, enabled: Boolean, onDrafts: (() -> Unit)?) {
     TopAppBar(
+        expandedHeight = if (LocalTimelineComposerPane.current) 48.dp else 64.dp,
         navigationIcon = {
             IconButton(view::close) {
                 Icon(Icons.Filled.Close, stringResource(R.string.compose_close))
@@ -236,7 +355,13 @@ private fun LeavingDialog(view: ComposeViewModel) {
 }
 
 @Composable
-private fun ComposeFields(view: ComposeViewModel, draft: PostDraft, enabled: Boolean, body: FocusRequester) {
+private fun ComposeFields(
+    view: ComposeViewModel,
+    draft: PostDraft,
+    enabled: Boolean,
+    body: FocusRequester,
+    autoFocus: Boolean = true,
+) {
     val article = draft.article
     if (view.conflict) Conflict(view, draft, enabled)
     if (view.board) {
@@ -259,7 +384,7 @@ private fun ComposeFields(view: ComposeViewModel, draft: PostDraft, enabled: Boo
     if (view.needsApproval) Hint(stringResource(R.string.compose_approval))
     if (draft.missingTarget) Hint(stringResource(R.string.compose_missing_target))
     if (article != null) ArticleFields(article, enabled) { view.edit(draft.copy(article = it)) }
-    BodyFields(view, draft, enabled, body)
+    BodyFields(view, draft, enabled, body, autoFocus)
     if (view.work != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LinearProgressIndicator(Modifier.weight(1f))
@@ -277,7 +402,13 @@ private fun ComposeFields(view: ComposeViewModel, draft: PostDraft, enabled: Boo
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BodyFields(view: ComposeViewModel, draft: PostDraft, enabled: Boolean, requester: FocusRequester) {
+private fun BodyFields(
+    view: ComposeViewModel,
+    draft: PostDraft,
+    enabled: Boolean,
+    requester: FocusRequester,
+    autoFocus: Boolean = true,
+) {
     var warning by rememberSaveable { mutableStateOf(draft.spoilerText.isNotEmpty()) }
     if (draft.article == null && (warning || draft.spoilerText.isNotEmpty())) {
         OutlinedTextField(
@@ -300,7 +431,7 @@ private fun BodyFields(view: ComposeViewModel, draft: PostDraft, enabled: Boolea
         )
     }
     var focused by rememberSaveable { mutableStateOf(false) }
-    val focus = (!view.direct || view.replying) && draft.article == null
+    val focus = autoFocus && (!view.direct || view.replying) && draft.article == null
     LaunchedEffect(focus) {
         if (focus && !focused) {
             requester.requestFocus()
@@ -313,7 +444,11 @@ private fun BodyFields(view: ComposeViewModel, draft: PostDraft, enabled: Boolea
         label = {
             Text(stringResource(if (draft.article == null) R.string.compose_body else R.string.compose_article_body))
         },
-        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (draft.article == null) 5 else 12),
+        lineLimits = if (LocalTimelineComposerPane.current && draft.article == null) {
+            TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 4)
+        } else {
+            TextFieldLineLimits.MultiLine(minHeightInLines = if (draft.article == null) 5 else 12)
+        },
         supportingText = {
             when {
                 draft.article != null -> Text(stringResource(R.string.drafts_markdown))

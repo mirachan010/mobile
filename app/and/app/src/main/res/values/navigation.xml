@@ -17,4 +17,5 @@
     <string name="funding_progress">%1$d%% of the monthly target</string>
     <string name="funding_estimated">The current figures are estimates.</string>
     <string name="funding_covered">The monthly target has been met.</string>
+    <string name="timeline_composer_resize">Resize timeline and composer</string>
 </resources>

@@ -27,10 +27,11 @@ data class OAuthConfig(val clientId: String, val redirectUri: String, val scope:
     companion object {
         const val DEFAULT_SCOPE = "read write follow push"
 
-        /** The official app: the documents served from `mobile.mycroblog.dev` (ADR-0004 §4). */
+        /** Mira Timeline: the documents served from `timeline-auth.mirachan.net` (ADR-0004 §4). */
         val Default = OAuthConfig(
-            clientId = "https://mobile.mycroblog.dev/oauth/client-metadata.json",
-            redirectUri = "https://mobile.mycroblog.dev/oauth/callback",
+            clientId = "https://timeline-auth.mirachan.net/oauth/client-metadata.json",
+            redirectUri = "https://timeline-auth.mirachan.net/oauth/callback",
+            scope = "read write",
         )
     }
 }

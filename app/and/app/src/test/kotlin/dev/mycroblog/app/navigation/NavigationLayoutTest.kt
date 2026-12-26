@@ -154,6 +154,35 @@ class NavigationLayoutTest {
     }
 
     @Test
+    fun flicksFollowTheTabOrderAndDoNotLeaveADetail() {
+        val layout = resolve(NavigationOrder(listOf("home", "local", "federated"), listOf("settings")))
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey),
+            mutableStateOf(TopLevelDestination.HOME),
+            mutableStateOf(false),
+            mutableStateOf(null),
+            mutableStateOf(true),
+            mutableStateOf(layout),
+        )
+        state.flick(-1)
+        assertEquals(TopLevelDestination.HOME, state.selected)
+        state.flick(1)
+        assertEquals(TopLevelDestination.LOCAL, state.selected)
+        assertEquals(1, state.flickDirection)
+        state.flick(1)
+        assertEquals(TopLevelDestination.FEDERATED, state.selected)
+        state.flick(1)
+        assertEquals(TopLevelDestination.FEDERATED, state.selected)
+        state.flick(-1)
+        assertEquals(TopLevelDestination.LOCAL, state.selected)
+        state.navigate(ProfileFeedKey(SocialKind.FOLLOW_REQUESTS))
+        assertFalse(state.canFlick)
+        state.flick(-1)
+        assertEquals(TopLevelDestination.LOCAL, state.selected)
+    }
+
+    @Test
     fun plansAndTipsDoNotExposeAHiddenSupporterDirectory() {
         val shown = ShownContext.SignedIn(account.copy(navigation = server.copy(supporters = false)))
         val layout = NavigationLayout.resolve(shown, false)

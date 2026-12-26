@@ -69,9 +69,26 @@ class RootNavigationState(
     var switched by mutableStateOf(false)
         private set
 
+    /** A nonzero step marks a horizontal flick rather than a tab-button selection. */
+    var flickDirection by mutableStateOf(0)
+        private set
+
+    val canFlick: Boolean
+        get() = !showingMore && selected in layout.bar && stacks.getValue(selected).size == 1
+
+    /** Move among the ordered, available tab destinations without wrapping or dropping their saved stacks. */
+    fun flick(step: Int) {
+        if (!canFlick || step !in listOf(-1, 1)) return
+        val index = layout.bar.indexOf(selected)
+        val target = layout.bar.getOrNull(index + step) ?: return
+        select(target)
+        flickDirection = step
+    }
+
     val reselections = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     fun tap(destination: TopLevelDestination) {
+        flickDirection = 0
         if (showingMore || selected != destination) {
             select(destination)
             return
@@ -86,6 +103,7 @@ class RootNavigationState(
     }
 
     fun select(destination: TopLevelDestination) {
+        flickDirection = 0
         switched = (showingMore || selected != destination) && !(moreSelected && destination in moreItems)
         selected = destination
         showingMore = false
@@ -101,6 +119,7 @@ class RootNavigationState(
 
     /** Shows the "More" list, which the "More" item then reopens until a destination is opened from it. */
     private fun showMoreList() {
+        flickDirection = 0
         switched = !moreSelected
         showingMore = true
         moreDestination = null
@@ -119,6 +138,7 @@ class RootNavigationState(
 
     /** Opens [key] over the screen shown, on the back stack of the selected destination. */
     fun navigate(key: NavKey) {
+        flickDirection = 0
         switched = false
         showingMore = false
         stacks.getValue(selected).add(key)
@@ -129,6 +149,7 @@ class RootNavigationState(
      * is over the root already, so that two quick taps in the list open one screen, and back returns to the list.
      */
     fun openDetail(key: NavKey) {
+        flickDirection = 0
         switched = false
         showingMore = false
         val stack = stacks.getValue(selected)
@@ -200,6 +221,7 @@ class RootNavigationState(
 
     /** One step back, as the back gesture or button asks. */
     fun back() {
+        flickDirection = 0
         switched = false
         val stack = stacks.getValue(selected)
         when {

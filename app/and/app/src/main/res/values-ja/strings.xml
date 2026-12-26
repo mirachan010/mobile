@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">mycroblog</string>
+    <string name="app_name">Mira Timeline</string>
     <string name="destination_home">ホーム</string>
     <string name="destination_local">ローカル</string>
     <string name="destination_federated">連合</string>

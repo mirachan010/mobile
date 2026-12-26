@@ -16,4 +16,5 @@
     <string name="funding_progress">每月目標的 %1$d%%</string>
     <string name="funding_estimated">目前的金額為估計值。</string>
     <string name="funding_covered">已達成本月目標。</string>
+    <string name="timeline_composer_resize">調整時間軸和編輯框的大小</string>
 </resources>

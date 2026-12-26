@@ -17,4 +17,5 @@
     <string name="funding_progress">月間目標の%1$d%%</string>
     <string name="funding_estimated">現在の金額は概算です。</string>
     <string name="funding_covered">今月の目標を達成しました。</string>
+    <string name="timeline_composer_resize">タイムラインと投稿欄の大きさを調整</string>
 </resources>

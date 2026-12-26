@@ -16,4 +16,5 @@
     <string name="funding_progress">%1$d %% del objetivo mensual</string>
     <string name="funding_estimated">Las cifras actuales son estimaciones.</string>
     <string name="funding_covered">Se alcanzó el objetivo mensual.</string>
+    <string name="timeline_composer_resize">Cambiar el tamaño del inicio y del editor</string>
 </resources>

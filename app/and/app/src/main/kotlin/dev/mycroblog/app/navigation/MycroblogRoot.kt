@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -60,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -122,6 +124,12 @@ import dev.mycroblog.feature.settings.impl.SupportersScreen
 import dev.mycroblog.feature.settings.impl.TermsDialog
 import dev.mycroblog.feature.settings.impl.settingsEntries
 import dev.mycroblog.feature.timeline.api.ComposeKey
+import dev.mycroblog.feature.timeline.api.HomeTimelineKey
+import dev.mycroblog.feature.timeline.api.LocalTimelineKey
+import dev.mycroblog.feature.timeline.api.FederatedTimelineKey
+import dev.mycroblog.feature.timeline.api.ServerDraftsKey
+import dev.mycroblog.feature.timeline.impl.InlinePostEditor
+import dev.mycroblog.feature.timeline.impl.LocalTimelineComposerPane
 import dev.mycroblog.feature.timeline.api.MediaViewerKey
 import dev.mycroblog.feature.timeline.impl.timelineEntries
 import dev.mycroblog.feature.voice.api.VoiceRoomKey
@@ -483,15 +491,24 @@ private fun ContextRoot(
 
     val shownEntries = state.shownStacks.flatMap { entries.getValue(it) }
     // The same NavDisplay moves between the two layouts, keeping its state when the window changes size. At
-    // every width it shows one screen, and back closes the one on top.
+    // every width it shows a thread over its timeline, or a new-post editor alongside its timeline.
     val display = remember {
         movableContentOf { shown: List<NavEntry<NavKey>> ->
-            ReaderNavDisplay(shown, switched = { state.switched }, onBack = state::back)
+            ReaderNavDisplay(
+                shown,
+                switched = { state.switched },
+                onBack = state::back,
+                flickDirection = { state.flickDirection },
+            )
         }
     }
-    // The editor and media viewer take the whole window, without the navigation.
+    // The editor and media viewer use the whole window without the navigation. A new-post scene shares that
+    // window with its timeline.
     val top = state.shownStacks.last().lastOrNull()
     val immersive = top is MediaViewerKey || top is ComposeKey
+    val quickKey = if (top == HomeTimelineKey || top == LocalTimelineKey || top == FederatedTimelineKey) {
+        reader?.accountId?.let { ComposeKey(reader.origin, it) }
+    } else null
     Box(Modifier.fillMaxSize()) {
         var under by remember { mutableIntStateOf(0) }
         var switching by rememberSaveable(key) { mutableStateOf(false) }
@@ -525,7 +542,33 @@ private fun ContextRoot(
                 null
             }
         CompositionLocalProvider(LocalReaderActions provides actions, LocalInCall provides (call != null)) {
-            RootLayout(state, immersive, unread, callBar, { under = it }) { display(shownEntries) }
+            RootLayout(state, immersive, unread, callBar, { under = it }) {
+                val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                Column(
+                    Modifier.fillMaxSize().then(if (quickKey != null) Modifier.imePadding() else Modifier),
+                ) {
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().flickTabs(
+                            enabled = state.canFlick && !keyboardOpen && !immersive && !switching,
+                            layoutDirection = LocalLayoutDirection.current,
+                            onFlick = state::flick,
+                        ),
+                    ) {
+                        CompositionLocalProvider(LocalTimelineComposerPane provides (quickKey != null)) {
+                            display(shownEntries)
+                        }
+                    }
+                    if (quickKey != null) {
+                        InlinePostEditor(
+                            quickKey,
+                            onDrafts = { state.navigate(ServerDraftsKey(quickKey.origin, quickKey.accountId)) },
+                            modifier = Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            ),
+                        )
+                    }
+                }
+            }
         }
         if (switching) {
             dev.mycroblog.feature.settings.impl.AccountSwitcher(

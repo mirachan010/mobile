@@ -16,4 +16,5 @@
     <string name="funding_progress">%1$d%% da meta mensal</string>
     <string name="funding_estimated">Os valores atuais são estimativas.</string>
     <string name="funding_covered">A meta mensal foi atingida.</string>
+    <string name="timeline_composer_resize">Ajustar a linha do tempo e o editor</string>
 </resources>

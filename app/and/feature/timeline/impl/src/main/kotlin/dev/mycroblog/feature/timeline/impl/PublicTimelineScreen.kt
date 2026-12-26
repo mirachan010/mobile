@@ -113,7 +113,7 @@ internal fun PublicTimelineRoute(
     PublicTimelineScreen(
         title = title,
         compose = {
-            context?.accountId?.let { id ->
+            context?.accountId?.takeUnless { LocalTimelineComposerPane.current }?.let { id ->
                 ComposeButton { onCompose(ComposeKey(context.origin, id)) }
             }
         },
@@ -190,6 +190,7 @@ fun PublicTimelineScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = if (LocalTimelineComposerPane.current) 48.dp else 64.dp,
                     title = {
                         Column {
                             Text(title)
@@ -342,7 +343,9 @@ private fun Posts(
         ReadingList(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = if (uiState.context?.accountId != null) 88.dp else 0.dp),
+            contentPadding = PaddingValues(
+                bottom = if (uiState.context?.accountId != null && !LocalTimelineComposerPane.current) 88.dp else 0.dp,
+            ),
         ) {
             items(visible.posts, key = { it.id }, contentType = { "post" }) { post ->
                 Column {

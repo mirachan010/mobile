@@ -103,6 +103,24 @@ class ComposeViewModelTest {
     }
 
     @Test
+    fun quickPostReopensEmptyAndQueuesTwoDistinctPosts() = editing { editor ->
+        composer.answer.complete(PostingDefaults(visibility = PostVisibility.UNLISTED, language = "ja"))
+        editor.type("First post")
+        editor.send()
+        assertTrue(editor.closed)
+        editor.restartInline()
+        advanceUntilIdle()
+        assertFalse(editor.closed)
+        assertEquals("", editor.body.text.toString())
+        assertEquals("", editor.draft?.text)
+        assertEquals(PostVisibility.UNLISTED, editor.draft?.visibility)
+        editor.type("Second post")
+        editor.send()
+        assertTrue(editor.closed)
+        assertEquals(listOf("First post", "Second post"), outbox.sent.map { it.text })
+    }
+
+    @Test
     fun aBoardPostKeepsItsEventAndItsOwnDraft() = editing(ComposeKey(origin, "me", eventId = "party")) { editor ->
         composer.answer.complete(PostingDefaults(language = "ja", canWriteArticle = true))
         assertTrue(editor.board)

@@ -682,6 +682,36 @@ class ComposeViewModel @AssistedInject constructor(
         }
     }
 
+    /** The quick composer stays open after its durable queue write. Never reopen reply/edit routes. */
+    fun restartInline() {
+        if (!closed || finishing || key != ComposeKey(key.origin, key.accountId)) return
+        draft = null
+        original = null
+        body.setTextAndPlaceCursorAtEnd("")
+        body.undoState.clearHistory()
+        requestKey = UUID.randomUUID().toString()
+        editing = false
+        ceiling = PostVisibility.PUBLIC
+        replyId = null
+        board = false
+        needsApproval = false
+        recipient = null
+        search = RecipientSearch()
+        quotePreview = null
+        quoteApproval = false
+        quoteLoading = false
+        conflict = false
+        scheduledOnServer = false
+        autoSaved = false
+        preview = null
+        leaving = null
+        notice = null
+        loading = null
+        autosave = null
+        closed = false
+        load()
+    }
+
     /** Sends the draft: publishes it, schedules it, or replaces the post that it edits. */
     fun send() {
         takeText()
