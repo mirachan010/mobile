@@ -55,6 +55,7 @@ jobs:
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
+            :feature:notifications:impl:testDebugUnitTest --tests dev.mycroblog.feature.notifications.impl.NotificationsListTest \
             :app:assembleRelease --max-workers=4
       - name: Prepare release notes (no signing secrets)
         working-directory: mobile

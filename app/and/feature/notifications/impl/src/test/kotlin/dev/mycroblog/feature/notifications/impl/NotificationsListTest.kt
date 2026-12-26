@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import dev.mycroblog.core.designsystem.RowDialogHost
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Accounts
@@ -132,6 +135,16 @@ class NotificationsListTest {
         )
         val post = TimelinePost("post", null, person(0).copy(id = "me"), record)
         return NotificationItem("$number", "favourite", 0, true, person(number), post)
+    }
+
+    @Test
+    fun horizontalFlicksKeepNotificationsAndTheExplicitDismissMenu() {
+        items.tryEmit(listOf(accepted(1)))
+        row(1).assertIsDisplayed().performTouchInput { swipeLeft() }
+        row(1).assertIsDisplayed().performTouchInput { swipeRight() }
+        row(1).assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("More options")[0].performClick()
+        compose.onNodeWithText("Dismiss").assertIsDisplayed()
     }
 
     @Test

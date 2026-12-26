@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -12,8 +13,19 @@ import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import dev.mycroblog.core.model.SocialKind
+import dev.mycroblog.feature.profile.api.ProfileFeedKey
 import dev.mycroblog.feature.settings.api.ChooseServerKey
 import dev.mycroblog.feature.voice.api.VoiceRoomKey
+
+/** One named list owned by the current account. Identity is the server ID, not its editable title. */
+data class MiraListTab(val id: String, val name: String) {
+    val key get() = ProfileFeedKey(SocialKind.LIST_POSTS, id, topLevel = true)
+}
+
+data class MiraNavigationTab(val destination: TopLevelDestination, val list: MiraListTab? = null) {
+    val key: NavKey get() = list?.key ?: destination.key
+}
 
 /** Every destination has one saved stack, independent of where it appears in the current layout. */
 class RootNavigationState(
@@ -26,6 +38,9 @@ class RootNavigationState(
     moreDestination: MutableState<TopLevelDestination?>,
     barLayout: State<Boolean>,
     layout: State<NavigationLayout>,
+    listTabsState: State<List<MiraListTab>> = mutableStateOf(emptyList()),
+    listStacksState: State<Map<String, NavBackStack<NavKey>>> = mutableStateOf(emptyMap()),
+    private val listSelection: MutableState<String?> = mutableStateOf(null),
 ) {
     /** The top-level destination shown, or the one under the "More" list when [showingMore]. */
     var selected by selected
@@ -43,6 +58,43 @@ class RootNavigationState(
     val barLayout by barLayout
 
     val layout by layout
+    private val availableLists by listTabsState
+    private val listStacks by listStacksState
+
+    /** List management remains its own destination, with named lists beside it. */
+    val listTabs get() = if (TopLevelDestination.LISTS in items) availableLists else emptyList()
+    val selectedListId: String?
+        get() = listSelection.value?.takeIf { selected == TopLevelDestination.LISTS && listTabs.any { tab -> tab.id == it } && it in listStacks }
+    val activeStack: NavBackStack<NavKey>
+        get() = selectedListId?.let { listStacks[it] } ?: stacks.getValue(selected)
+    val allStacks: List<NavBackStack<NavKey>>
+        get() = stacks.values.toList() + listStacks.values + listOf(moreStack)
+
+    private fun tabsFor(destinations: List<TopLevelDestination>): List<MiraNavigationTab> = destinations.flatMap { destination ->
+        listOf(MiraNavigationTab(destination)) + if (destination == TopLevelDestination.LISTS) {
+            listTabs.map { MiraNavigationTab(destination, it) }
+        } else emptyList()
+    }
+    val tabs: List<MiraNavigationTab> get() = tabsFor(items)
+    private val flickTabs get() = tabsFor(layout.bar)
+
+    fun isSelected(tab: MiraNavigationTab): Boolean =
+        !moreSelected && selected == tab.destination && selectedListId == tab.list?.id
+
+    fun tap(tab: MiraNavigationTab) {
+        val list = tab.list
+        if (list == null) tap(tab.destination) else if (!isSelected(tab)) selectList(list.id) else reselect(activeStack)
+    }
+
+    private fun selectList(id: String): Boolean {
+        if (listTabs.none { it.id == id } || id !in listStacks) return false
+        flickDirection = 0
+        switched = showingMore || selected != TopLevelDestination.LISTS || selectedListId != id
+        selected = TopLevelDestination.LISTS
+        listSelection.value = id
+        showingMore = false
+        return true
+    }
 
     val items: List<TopLevelDestination>
         get() = if (barLayout) layout.compact else layout.bar
@@ -59,7 +111,7 @@ class RootNavigationState(
             val first = items.firstOrNull()
             if (first != null) add(stacks.getValue(first))
             if (moreSelected) add(moreStack)
-            if (!showingMore && selected != first) add(stacks.getValue(selected))
+            if (!showingMore && (selected != first || selectedListId != null)) add(activeStack)
         }
 
     /**
@@ -74,14 +126,16 @@ class RootNavigationState(
         private set
 
     val canFlick: Boolean
-        get() = !showingMore && selected in layout.bar && stacks.getValue(selected).size == 1
+        get() = !showingMore && selected in layout.bar && activeStack.size == 1
 
     /** Move among the ordered, available tab destinations without wrapping or dropping their saved stacks. */
     fun flick(step: Int) {
         if (!canFlick || step !in listOf(-1, 1)) return
-        val index = layout.bar.indexOf(selected)
-        val target = layout.bar.getOrNull(index + step) ?: return
-        select(target)
+        val ordered = flickTabs
+        val index = ordered.indexOfFirst { it.destination == selected && it.list?.id == selectedListId }
+        if (index < 0) return
+        val target = ordered.getOrNull(index + step) ?: return
+        if (target.list == null) select(target.destination) else selectList(target.list.id)
         flickDirection = step
     }
 
@@ -89,11 +143,15 @@ class RootNavigationState(
 
     fun tap(destination: TopLevelDestination) {
         flickDirection = 0
-        if (showingMore || selected != destination) {
+        if (showingMore || selected != destination || selectedListId != null) {
             select(destination)
             return
         }
-        val stack = stacks.getValue(destination)
+        reselect(stacks.getValue(destination))
+    }
+
+    private fun reselect(stack: NavBackStack<NavKey>) {
+        flickDirection = 0
         if (stack.size == 1) {
             reselections.tryEmit(Unit)
         } else {
@@ -104,7 +162,8 @@ class RootNavigationState(
 
     fun select(destination: TopLevelDestination) {
         flickDirection = 0
-        switched = (showingMore || selected != destination) && !(moreSelected && destination in moreItems)
+        switched = (showingMore || selected != destination || selectedListId != null) && !(moreSelected && destination in moreItems)
+        listSelection.value = null
         selected = destination
         showingMore = false
         if (destination in moreItems) moreDestination = destination
@@ -131,6 +190,7 @@ class RootNavigationState(
      * depend on what is selected, since a screen asks again while it leaves for another destination.
      */
     fun navigateUp(key: NavKey): (() -> Unit)? {
+        if (listTabs.any { it.key == key }) return null
         val root = TopLevelDestination.entries.firstOrNull { it.key == key }
         val hasUp = key != MoreKey && (root == null || root in moreItems)
         return if (hasUp) ::back else null
@@ -138,10 +198,11 @@ class RootNavigationState(
 
     /** Opens [key] over the screen shown, on the back stack of the selected destination. */
     fun navigate(key: NavKey) {
+        if (key is ProfileFeedKey && key.kind == SocialKind.LIST_POSTS && selectList(key.value)) return
         flickDirection = 0
         switched = false
         showingMore = false
-        stacks.getValue(selected).add(key)
+        activeStack.add(key)
     }
 
     /**
@@ -152,7 +213,7 @@ class RootNavigationState(
         flickDirection = 0
         switched = false
         showingMore = false
-        val stack = stacks.getValue(selected)
+        val stack = activeStack
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
         stack.add(key)
     }
@@ -176,7 +237,7 @@ class RootNavigationState(
     /** Back from a push detail returns to this account's list. Leave every other tab alone. */
     fun showNotifications() {
         select(TopLevelDestination.NOTIFICATIONS)
-        val stack = stacks.getValue(selected)
+        val stack = activeStack
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
@@ -185,13 +246,13 @@ class RootNavigationState(
      * the reader returns to.
      */
     fun launch() {
-        if (showingMore || stacks.getValue(selected).size == 1) select(layout.start)
+        if (showingMore || activeStack.size == 1) select(layout.start)
         switched = false
     }
 
     /** Opens the first available destination after choosing a server or signing in. */
     fun showStart() {
-        val stack = stacks.getValue(selected)
+        val stack = activeStack
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
         stacks.getValue(layout.start).let { home -> while (home.size > 1) home.removeAt(home.lastIndex) }
         select(layout.start)
@@ -202,13 +263,14 @@ class RootNavigationState(
      * finished: each stack is left as it was before the server screen opened, such as the settings.
      */
     fun closeServerChoice() {
-        (stacks.values + listOf(moreStack)).forEach { stack ->
+        allStacks.forEach { stack ->
             val at = stack.indexOf(ChooseServerKey)
             if (at > 0) while (stack.size > at) stack.removeAt(stack.lastIndex)
         }
     }
 
     fun reconcile() {
+        if (listSelection.value != null && selectedListId == null) listSelection.value = null
         if (selected !in layout.visible) {
             val list = showingMore
             select(layout.start)
@@ -223,7 +285,7 @@ class RootNavigationState(
     fun back() {
         flickDirection = 0
         switched = false
-        val stack = stacks.getValue(selected)
+        val stack = activeStack
         when {
             !showingMore && stack.size > 1 -> stack.removeAt(stack.lastIndex)
             !showingMore && selected in moreItems -> showMoreList()
@@ -242,16 +304,23 @@ fun rememberRootNavigationState(
     barLayout: Boolean,
     layout: NavigationLayout,
     launching: () -> Boolean,
+    lists: List<MiraListTab> = emptyList(),
 ): RootNavigationState {
     val stacks = TopLevelDestination.entries.associateWith { rememberNavBackStack(it.key) }
     val moreStack = rememberNavBackStack(MoreKey)
+    val namedStacks = lists.associate { tab ->
+        tab.id to key(tab.id) { rememberNavBackStack(tab.key) }
+    }
+    val listTabsState = rememberUpdatedState(lists)
+    val listStacksState = rememberUpdatedState(namedStacks)
+    val listSelection = rememberSaveable { mutableStateOf<String?>(null) }
     val selected = rememberSaveable { mutableStateOf(layout.start) }
     val showingMore = rememberSaveable { mutableStateOf(false) }
     val moreDestination = rememberSaveable { mutableStateOf<TopLevelDestination?>(null) }
     val bar = rememberUpdatedState(barLayout)
     val layoutState = rememberUpdatedState(layout)
     return remember {
-        RootNavigationState(stacks, moreStack, selected, showingMore, moreDestination, bar, layoutState)
+        RootNavigationState(stacks, moreStack, selected, showingMore, moreDestination, bar, layoutState, listTabsState, listStacksState, listSelection)
             .apply { if (launching()) launch() }
     }
 }

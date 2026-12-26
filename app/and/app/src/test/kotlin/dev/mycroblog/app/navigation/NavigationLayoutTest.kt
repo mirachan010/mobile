@@ -154,6 +154,60 @@ class NavigationLayoutTest {
     }
 
     @Test
+    fun namedListsHaveSeparateTabsAndStacksInTheFlickOrder() {
+        val layout = resolve(NavigationOrder(listOf("home", "notifications", "lists"), listOf("settings")))
+        val first = MiraListTab("a", "Friends")
+        val second = MiraListTab("b", "Art")
+        val lists = mutableStateOf(listOf(first, second))
+        val listStacks = mutableStateOf(mapOf(
+            first.id to NavBackStack<NavKey>(first.key),
+            second.id to NavBackStack<NavKey>(second.key),
+        ))
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey),
+            mutableStateOf(TopLevelDestination.NOTIFICATIONS),
+            mutableStateOf(false),
+            mutableStateOf(null),
+            mutableStateOf(true),
+            mutableStateOf(layout),
+            lists, listStacks,
+        )
+        assertEquals(listOf(TopLevelDestination.HOME.key, TopLevelDestination.NOTIFICATIONS.key,
+            TopLevelDestination.LISTS.key, first.key, second.key), state.tabs.map { it.key })
+        state.flick(1)
+        assertEquals(TopLevelDestination.LISTS, state.selected)
+        assertNull(state.selectedListId)
+        state.flick(1)
+        assertEquals(first.id, state.selectedListId)
+        assertEquals(first.key, state.shownStacks.last().last())
+        assertNull(state.navigateUp(first.key))
+        state.flick(1)
+        assertEquals(second.id, state.selectedListId)
+        state.navigate(NavigationEditorKey)
+        assertFalse(state.canFlick)
+        state.flick(-1)
+        assertEquals(second.id, state.selectedListId)
+        state.tap(state.tabs.first { it.list?.id == first.id })
+        assertEquals(first.key, state.shownStacks.last().last())
+        state.tap(state.tabs.first { it.list?.id == second.id })
+        assertEquals(NavigationEditorKey, state.shownStacks.last().last())
+        state.back()
+        state.flick(-1)
+        assertEquals(first.id, state.selectedListId)
+        lists.value = listOf(first.copy(name = "Renamed"), second)
+        assertEquals("Renamed", state.tabs.first { it.list?.id == first.id }.list?.name)
+        lists.value = listOf(second)
+        listStacks.value = listStacks.value - first.id
+        state.reconcile()
+        assertNull(state.selectedListId)
+        assertEquals(TopLevelDestination.LISTS.key, state.shownStacks.last().last())
+        state.navigate(ProfileFeedKey(SocialKind.LIST_POSTS, second.id))
+        assertEquals(second.id, state.selectedListId)
+        assertEquals(second.key, state.shownStacks.last().last())
+    }
+
+    @Test
     fun flicksFollowTheTabOrderAndDoNotLeaveADetail() {
         val layout = resolve(NavigationOrder(listOf("home", "local", "federated"), listOf("settings")))
         val state = RootNavigationState(

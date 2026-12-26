@@ -2,6 +2,7 @@ package dev.mycroblog.app.navigation
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.content.pm.PackageManager
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -66,6 +68,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -96,6 +99,9 @@ import dev.mycroblog.core.designsystem.R as DesignR
 import dev.mycroblog.core.designsystem.ReaderActions
 import dev.mycroblog.core.designsystem.RowDialogHost
 import dev.mycroblog.core.designsystem.UnreadBadge
+import dev.mycroblog.core.model.CommunityDetails
+import dev.mycroblog.core.model.SocialFeed
+import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.LoginLink
 import dev.mycroblog.core.model.ServerAddress
 import dev.mycroblog.core.model.ShownContext
@@ -104,6 +110,7 @@ import dev.mycroblog.core.model.SignInResult
 import dev.mycroblog.core.model.SignInStatus
 import dev.mycroblog.core.model.navigation
 import dev.mycroblog.core.social.SocialDialogs
+import dev.mycroblog.core.social.SocialViewModel
 import dev.mycroblog.core.social.WriteFailures
 import dev.mycroblog.feature.bookmarks.impl.bookmarksEntries
 import dev.mycroblog.feature.events.impl.eventsEntries
@@ -113,6 +120,7 @@ import dev.mycroblog.feature.notifications.impl.NotificationsViewModel
 import dev.mycroblog.feature.notifications.impl.notificationsEntries
 import dev.mycroblog.feature.notifications.impl.open
 import dev.mycroblog.feature.profile.api.AccountProfileKey
+import dev.mycroblog.feature.profile.api.ProfileFeedKey
 import dev.mycroblog.feature.profile.impl.profileEntries
 import dev.mycroblog.feature.search.api.HashtagKey
 import dev.mycroblog.feature.search.impl.searchEntries
@@ -254,13 +262,24 @@ private fun ContextRoot(
     val order = if (edit != null) edit.order else account?.navigationOrder
     val inCall = reader != null && viewModel.voice.current?.context == reader
     val layout = remember(shown, order, inCall) { NavigationLayout.resolve(shown, inCall, order) }
+    // Observe only the signed-in account's own lists; the existing store also reflects renames and deletions.
+    val listTabs = if (reader != null && TopLevelDestination.LISTS in layout.bar) {
+        val listModel = hiltViewModel<SocialViewModel>(key = "mira-list-tabs")
+        val feed = remember { SocialFeed(SocialKind.LISTS) }
+        val page by remember(reader, feed) { listModel.observe(reader, feed) }.collectAsStateWithLifecycle()
+        LaunchedEffect(reader, feed) { listModel.open(reader, feed, place = "mira-list-tabs") }
+        page?.tools.orEmpty().mapNotNull { item ->
+            (item.details as? CommunityDetails.NamedList)?.let { MiraListTab(item.id, it.name) }
+        }.distinctBy { it.id }
+    } else emptyList()
     val state = rememberRootNavigationState(
         barLayout = !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
         layout = layout,
         launching = viewModel::launching,
+        lists = listTabs,
     )
     var waitingForServer by rememberSaveable { mutableStateOf(shown.navigation == null && shown.context != null) }
-    LaunchedEffect(layout, state.barLayout, shown.navigation != null) {
+    LaunchedEffect(layout, state.barLayout, shown.navigation != null, listTabs) {
         if (waitingForServer && shown.navigation != null) {
             waitingForServer = false
             if (!state.showingMore && state.selected == TopLevelDestination.HOME &&
@@ -479,16 +498,18 @@ private fun ContextRoot(
     }
     val currentEntries = rememberCurrentEntries(entryProvider)
     // Each back stack keeps the saved state and the ViewModels of its entries while another one is shown.
-    val entries = (state.stacks.values + listOf(state.moreStack)).associateWith { stack ->
-        rememberDecoratedNavEntries(
-            backStack = stack,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-                rowDialogs,
-            ),
-            entryProvider = currentEntries,
-        )
+    val entries = state.allStacks.associateWith { stack ->
+        androidx.compose.runtime.key(stack.first()) {
+            rememberDecoratedNavEntries(
+                backStack = stack,
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                    rowDialogs,
+                ),
+                entryProvider = currentEntries,
+            )
+        }
     }
 
     val shownEntries = state.shownStacks.flatMap { entries.getValue(it) }
@@ -508,7 +529,9 @@ private fun ContextRoot(
     // window with its timeline.
     val top = state.shownStacks.last().lastOrNull()
     val immersive = top is MediaViewerKey || top is ComposeKey
-    val quickKey = if (top == HomeTimelineKey || top == LocalTimelineKey || top == FederatedTimelineKey) {
+    val quickKey = if (top == HomeTimelineKey || top == LocalTimelineKey || top == FederatedTimelineKey ||
+        (top is ProfileFeedKey && top.kind == SocialKind.LIST_POSTS && top.topLevel)
+    ) {
         reader?.accountId?.let { ComposeKey(reader.origin, it) }
     } else null
     Box(Modifier.fillMaxSize()) {
@@ -686,36 +709,49 @@ private val BarSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
  */
 @Composable
 private fun RootNavigationBar(state: RootNavigationState, unread: Unread) {
-    val labels = state.items.map { stringResource(it.label) } +
+    val tabs = state.tabs
+    val labels = tabs.map { it.list?.name ?: stringResource(it.destination.label) } +
         if (state.moreItems.isNotEmpty()) listOf(stringResource(R.string.destination_more)) else emptyList()
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints {
-        // The bar pads its row and spaces its items by BarItemSpacing; a label may take its item's whole width.
-        val itemWidth = (maxWidth - BarItemSpacing * 2 - BarItemSpacing * (labels.size - 1)) / labels.size
-        val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }
+        // Named lists can exceed five visible items. Scroll the bar instead of crushing the buttons.
+        val barWidth = if (state.listTabs.isEmpty()) maxWidth else maxOf(maxWidth, (labels.size * 80).dp)
+        val itemWidth = (barWidth - BarItemSpacing * 2 - BarItemSpacing * (labels.size - 1)) / labels.size
+        val normalLabels = labels.filterIndexed { index, _ -> tabs.getOrNull(index)?.list == null }
+        val widest = normalLabels.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 1
         val labelStyle = with(density) {
-            val fits = itemWidth.toPx() / widest
+            val fits = itemWidth.toPx() / widest.coerceAtLeast(1)
             if (fits >= 1f) style else style.copy(fontSize = (style.fontSize.toPx() * fits * 0.98f).toSp())
         }
-        NavigationBar {
-            state.items.forEachIndexed { index, destination ->
-                val selected = !state.moreSelected && state.selected == destination
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { state.tap(destination) },
-                    icon = { DestinationIcon(destination, selected, unread) },
-                    label = { Text(labels[index], style = labelStyle, maxLines = 1, softWrap = false) },
-                )
-            }
-            if (state.moreItems.isNotEmpty()) {
-                NavigationBarItem(
-                    selected = state.moreSelected,
-                    onClick = state::openMore,
-                    icon = { MoreIcon(state, unread) },
-                    label = { Text(labels.last(), style = labelStyle, maxLines = 1, softWrap = false) },
-                )
+        Row(Modifier.then(if (barWidth > maxWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier)) {
+            NavigationBar(modifier = Modifier.width(barWidth)) {
+                tabs.forEachIndexed { index, tab ->
+                    androidx.compose.runtime.key(tab.key) {
+                        val selected = state.isSelected(tab)
+                        val requester = remember { BringIntoViewRequester() }
+                        if (selected) LaunchedEffect(tab.key, barWidth) { requester.bringIntoView() }
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { state.tap(tab) },
+                            icon = { DestinationIcon(tab.destination, selected, unread) },
+                            modifier = Modifier.bringIntoViewRequester(requester),
+                            label = { Text(labels[index], style = labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
+                }
+                if (state.moreItems.isNotEmpty()) {
+                    val requester = remember { BringIntoViewRequester() }
+                    if (state.moreSelected) LaunchedEffect(barWidth) { requester.bringIntoView() }
+                    NavigationBarItem(
+                        selected = state.moreSelected,
+                        onClick = state::openMore,
+                        icon = { MoreIcon(state, unread) },
+                        modifier = Modifier.bringIntoViewRequester(requester),
+                        label = { Text(labels.last(), style = labelStyle, maxLines = 1, softWrap = false) },
+                    )
+                }
             }
         }
     }
@@ -748,17 +784,19 @@ private fun RootNavigationRail(state: RootNavigationState, unread: Unread) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            state.items.forEach { destination ->
-                val selected = !state.moreSelected && state.selected == destination
-                val requester = remember { BringIntoViewRequester() }
-                if (selected) LaunchedEffect(destination) { requester.bringIntoView() }
-                NavigationRailItem(
-                    selected = selected,
-                    onClick = { state.tap(destination) },
-                    icon = { DestinationIcon(destination, selected, unread) },
-                    label = { Text(stringResource(destination.label), textAlign = TextAlign.Center) },
-                    modifier = Modifier.bringIntoViewRequester(requester),
-                )
+            state.tabs.forEach { tab ->
+                androidx.compose.runtime.key(tab.key) {
+                    val selected = state.isSelected(tab)
+                    val requester = remember { BringIntoViewRequester() }
+                    if (selected) LaunchedEffect(tab.key) { requester.bringIntoView() }
+                    NavigationRailItem(
+                        selected = selected,
+                        onClick = { state.tap(tab) },
+                        icon = { DestinationIcon(tab.destination, selected, unread) },
+                        label = { Text(tab.list?.name ?: stringResource(tab.destination.label), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.bringIntoViewRequester(requester),
+                    )
+                }
             }
             if (state.moreItems.isNotEmpty()) {
                 val requester = remember { BringIntoViewRequester() }

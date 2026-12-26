@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,15 +33,11 @@ import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -92,8 +87,7 @@ import dev.mycroblog.core.social.noticeText
 import dev.mycroblog.core.social.pendingAction
 import dev.mycroblog.core.social.reportAction
 
-/** A group of notifications, which a swipe takes out of the list. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A group of notifications. Dismissal is explicit in the overflow menu so tab flicks are safe. */
 @Composable
 internal fun NotificationRow(
     context: ReaderContext,
@@ -105,29 +99,9 @@ internal fun NotificationRow(
     open: () -> Unit,
 ) {
     val dismiss = { model.dismiss(context, group.items) }
-    // Not kept with the list: a dismissal that is taken back shows the row in its place again.
-    val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled) { it / 2 } }
-    SwipeToDismissBox(
-        state = swipe,
-        backgroundContent = {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(horizontal = 24.dp),
-                contentAlignment = if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                    Alignment.CenterEnd
-                } else {
-                    Alignment.CenterStart
-                },
-            ) {
-                Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-        },
-        onDismiss = { dismiss() },
-    ) {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            Notification(context, group, requests, model, social, dismiss, open)
-            if (group.items.size > 1) People(group, profile)
-        }
+    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        Notification(context, group, requests, model, social, dismiss, open)
+        if (group.items.size > 1) People(group, profile)
     }
 }
 
