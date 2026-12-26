@@ -75,10 +75,12 @@ jobs:
             :core:data:testDebugUnitTest --tests dev.mycroblog.core.data.PushRepositoryTest \
             --tests dev.mycroblog.core.data.WebPushTest \
             --tests dev.mycroblog.core.data.MiraOAuthScopeTest \
+            --tests dev.mycroblog.core.data.OutboxDeliveryTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
+            --tests dev.mycroblog.core.designsystem.PictureSizeTest \
             :feature:notifications:impl:testDebugUnitTest --tests dev.mycroblog.feature.notifications.impl.NotificationsListTest \
             :app:assembleRelease --max-workers=4
       - name: Prepare release notes (no signing secrets)
