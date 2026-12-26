@@ -1,6 +1,12 @@
 package dev.mycroblog.feature.timeline.impl
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import dev.mycroblog.core.model.MixedSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -348,7 +354,7 @@ private fun Posts(
             ),
         ) {
             items(visible.posts, key = { it.id }, contentType = { "post" }) { post ->
-                Column {
+                Column(Modifier.mixedSource(post.mixedSource)) {
                     if (onTag != null && post.post.filterLabel == null && post.post.followedTags.isNotEmpty()) {
                         FollowedTags(post.post.followedTags, onTag)
                     }
@@ -378,6 +384,25 @@ private fun Posts(
             }
         }
     }
+}
+
+/** Equal-width provenance marker, with an accessible label. */
+@Composable
+private fun Modifier.mixedSource(source: MixedSource?): Modifier {
+    if (source == null) return this
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val color = when (source) {
+        MixedSource.HOME -> if (dark) Color(0xFF79B8FF) else Color(0xFF176AC2)
+        MixedSource.LOCAL -> if (dark) Color(0xFF66D9A0) else Color(0xFF18794E)
+        MixedSource.BOTH -> if (dark) Color(0xFFD6A1FA) else Color(0xFF913FB8)
+    }
+    val label = when (source) {
+        MixedSource.HOME -> "HTL"
+        MixedSource.LOCAL -> "LTL"
+        MixedSource.BOTH -> "HTL + LTL"
+    }
+    return drawBehind { drawRect(color, size = Size(5.dp.toPx(), size.height)) }
+        .padding(start = 5.dp).semantics { contentDescription = label }
 }
 
 /** The key of the row at the top, as last laid out. */

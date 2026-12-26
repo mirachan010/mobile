@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.mycroblog.core.model.Accounts
 import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.MixedTimeline
 import dev.mycroblog.core.model.OpenList
 import dev.mycroblog.core.model.OpenLists
 import dev.mycroblog.core.model.PostState
@@ -51,7 +52,7 @@ abstract class PublicTimelineViewModel(
     val uiState: StateFlow<PublicTimelineUiState> = state.asStateFlow()
 
     private var context: ReaderContext? = null
-    private var held: OpenList? = null
+    private var held: List<OpenList> = emptyList()
     private var blockedUntil = 0L
     private var refreshJob: Job? = null
     private var olderJob: Job? = null
@@ -64,7 +65,8 @@ abstract class PublicTimelineViewModel(
         accounts.shown.map { shown ->
             when {
                 shown is ShownContext.SignedIn && shown.account.needsSignIn -> null
-                timeline == HomeTimeline && shown !is ShownContext.SignedIn -> null
+                (timeline == HomeTimeline || timeline == MixedTimeline) && shown !is ShownContext.SignedIn -> null
+                timeline == MixedTimeline && PublicTimeline.LOCAL !in shown.timelines -> null
                 timeline is PublicTimeline && timeline !in shown.timelines -> null
                 else -> shown.context
             }
@@ -73,8 +75,10 @@ abstract class PublicTimelineViewModel(
                 blockedUntil = 0L
                 state.value = PublicTimelineUiState(server = shown?.origin?.let(ServerAddress::parse), context = shown)
                 context = shown
-                held?.close()
-                held = shown?.let { lists.open(it, timeline.apiName) }
+                held.forEach { it.close() }
+                held = shown?.let { reader ->
+                    (if (timeline == MixedTimeline) MixedTimeline.sources else listOf(timeline)).map { lists.open(reader, it.apiName) }
+                }.orEmpty()
             }
             if (shown != null) {
                 try {
@@ -128,11 +132,11 @@ abstract class PublicTimelineViewModel(
 
     /** The reader sees the posts [ids]. */
     fun reading(ids: List<String>) {
-        held?.place = ids
+        held.forEach { it.place = ids }
     }
 
     override fun onCleared() {
-        held?.close()
+        held.forEach { it.close() }
     }
 
     /** Loads the newest posts for a reader who pulled the list, which then shows them ([PublicTimelineUiState.pulled]). */
@@ -261,6 +265,15 @@ class HomeTimelineViewModel @Inject constructor(
     sync: TimelineLoader,
     lists: OpenLists = OpenLists(),
 ) : PublicTimelineViewModel(HomeTimeline, accounts, repository, sync, lists)
+
+/** The signed-in Home and Local feeds combined on the device. */
+@HiltViewModel
+class MixedTimelineViewModel @Inject constructor(
+    accounts: Accounts,
+    repository: TimelineStore,
+    sync: TimelineLoader,
+    lists: OpenLists = OpenLists(),
+) : PublicTimelineViewModel(MixedTimeline, accounts, repository, sync, lists)
 
 /** The local timeline's screen state. */
 @HiltViewModel

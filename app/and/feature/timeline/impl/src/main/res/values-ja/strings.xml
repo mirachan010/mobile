@@ -47,4 +47,5 @@
     <string name="media_share_failed">ファイルを共有できませんでした。</string>
     <string name="compose_board_title">掲示板に投稿</string>
     <string name="compose_board_hint">このイベントの掲示板を読める人にだけ表示されます。</string>
+    <string name="mixed_timeline_title">混合</string>
 </resources>

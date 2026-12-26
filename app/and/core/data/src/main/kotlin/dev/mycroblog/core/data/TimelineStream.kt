@@ -113,6 +113,7 @@ internal suspend fun readTimelineStream(
     onEvent: suspend (StreamEvent) -> Unit,
 ) {
     val path = when (timeline) {
+        dev.mycroblog.core.model.MixedTimeline -> error("Mixed timeline has no stream endpoint")
         HomeTimeline -> "/api/v1/streaming"
         is PublicTimeline -> "/api/v1/streaming/timelines/${timeline.apiName}"
     }

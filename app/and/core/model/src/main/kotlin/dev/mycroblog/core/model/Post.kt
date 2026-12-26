@@ -139,7 +139,14 @@ data class PostRecord(
  * [post] by its [author], with the booster as [boostedBy]. [id] is the timeline's own entry, the boost's for a boost.
  */
 @Serializable
-data class TimelinePost(val id: String, val boostedBy: Account?, val author: Account, val post: PostRecord) {
+data class TimelinePost(
+    val id: String,
+    val boostedBy: Account?,
+    val author: Account,
+    val post: PostRecord,
+    @kotlinx.serialization.Transient val entryCreatedAt: Long = post.createdAt,
+    @kotlinx.serialization.Transient val mixedSource: MixedSource? = null,
+) {
     val contentWarning: List<ContentRun>? get() = post.contentWarning
     val content: List<ContentBlock> get() = post.content
 
@@ -159,6 +166,21 @@ data class TimelinePost(val id: String, val boostedBy: Account?, val author: Acc
 
     /** The post's page on its server. */
     val url: String? get() = post.url
+}
+
+enum class MixedSource { HOME, LOCAL, BOTH }
+
+/** Merge by timeline entry ID, keeping boost entries distinct from their original posts. */
+fun mergeMixedPosts(home: List<TimelinePost>, local: List<TimelinePost>): List<TimelinePost> {
+    val homeIds = home.mapTo(mutableSetOf()) { it.id }
+    val localIds = local.mapTo(mutableSetOf()) { it.id }
+    return (home + local).distinctBy { it.id }.map {
+        it.copy(mixedSource = when {
+            it.id in homeIds && it.id in localIds -> MixedSource.BOTH
+            it.id in homeIds -> MixedSource.HOME
+            else -> MixedSource.LOCAL
+        })
+    }.sortedWith(compareByDescending<TimelinePost> { it.entryCreatedAt }.thenByDescending { it.id })
 }
 
 @Serializable

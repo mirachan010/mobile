@@ -11,6 +11,12 @@ data object HomeTimeline : Timeline {
     override val apiName = "home"
 }
 
+/** Client-only combination of the signed-in Home and Local feeds; never a server endpoint. */
+data object MixedTimeline : Timeline {
+    override val apiName = "mixed"
+    val sources: List<Timeline> = listOf(HomeTimeline, PublicTimeline.LOCAL)
+}
+
 /** A timeline that a server provides to everyone (ADR-0002 §6), by its name in the API. */
 enum class PublicTimeline(override val apiName: String) : Timeline {
     LOCAL("local"),

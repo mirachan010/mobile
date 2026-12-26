@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeTimelineKey : NavKey
 
+/** Client-side Home + Local timeline. */
+@Serializable
+data object MixedTimelineKey : NavKey
+
 /** The server's local timeline. */
 @Serializable
 data object LocalTimelineKey : NavKey

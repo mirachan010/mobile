@@ -33,7 +33,7 @@ class FakeMy {
     val audiences = mutableMapOf("local" to "everyone", "federated" to "everyone")
     var singleUser = false
     var instanceAnswers = true
-    val timelines = mapOf("local" to mutableListOf<Int>(), "federated" to mutableListOf())
+    val timelines = mapOf("local" to mutableListOf<Int>(), "federated" to mutableListOf(), "home" to mutableListOf())
     var pageSize = 3
     var answer: (suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData?)? = null
 

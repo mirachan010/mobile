@@ -53,13 +53,36 @@ class NavigationLayoutTest {
         NavigationLayout.resolve(ShownContext.SignedIn(account.copy(navigationOrder = order)), false)
 
     @Test
+    fun mixedIsOptionalAndUsesTheConfiguredFlickOrder() {
+        val initial = resolve()
+        assertTrue(TopLevelDestination.MIXED in initial.menu)
+        val chosen = resolve(NavigationOrder(listOf("local", "mixed", "notifications"), listOf("home")))
+        assertEquals(listOf(TopLevelDestination.LOCAL, TopLevelDestination.MIXED, TopLevelDestination.NOTIFICATIONS), chosen.compact)
+        val hidden = NavigationLayout.resolve(ShownContext.SignedIn(account.copy(timelines = emptyList(),
+            navigationOrder = chosen.order())), false)
+        assertFalse(TopLevelDestination.MIXED in hidden.bar + hidden.menu)
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey),
+            mutableStateOf(TopLevelDestination.LOCAL),
+            mutableStateOf(false), mutableStateOf(null), mutableStateOf(true), mutableStateOf(chosen),
+        )
+        state.flick(1)
+        assertEquals(TopLevelDestination.MIXED, state.selected)
+        state.flick(1)
+        assertEquals(TopLevelDestination.NOTIFICATIONS, state.selected)
+        state.flick(-1)
+        assertEquals(TopLevelDestination.MIXED, state.selected)
+    }
+
+    @Test
     fun theSharedOrderSeparatesCompactOverflowFromTheRailMenu() {
         val layout = resolve()
         assertEquals(order.bar.take(4), layout.compact.map { it.place })
-        assertEquals(order.bar.drop(4) + order.menu, layout.overflow.map { it.place })
+        assertEquals(order.bar.drop(4) + order.menu + "mixed", layout.overflow.map { it.place })
         assertEquals(order.bar, layout.bar.map { it.place })
-        assertEquals(order.menu, layout.menu.map { it.place })
-        assertEquals(16, (layout.bar + layout.menu).distinctBy { it.key }.size)
+        assertEquals(order.menu + "mixed", layout.menu.map { it.place })
+        assertEquals(17, (layout.bar + layout.menu).distinctBy { it.key }.size)
         assertEquals(TopLevelDestination.EVENTS, layout.start)
     }
 
@@ -329,7 +352,7 @@ class NavigationLayoutTest {
         assertEquals(order.bar.take(4), NavigationLayout.resolve(shown, true).compact.map { it.place })
         val moved = layout.move(TopLevelDestination.EVENTS, 1)
         assertEquals("home", NavigationLayout.resolve(shown, false, moved).start.place)
-        assertEquals(16, (moved.bar + moved.menu).distinct().size)
+        assertEquals(17, (moved.bar + moved.menu).distinct().size)
     }
 
     @Test
@@ -337,8 +360,8 @@ class NavigationLayoutTest {
         val down = resolve().move(TopLevelDestination.FAVOURITES, 1)
         assertEquals(order.bar.dropLast(1), down.bar)
         assertEquals("favourites", down.menu.first())
-        assertEquals(order, resolve(down).move(null, 1))
-        assertEquals(order, resolve(down).move(TopLevelDestination.FAVOURITES, -1))
+        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(null, 1))
+        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(TopLevelDestination.FAVOURITES, -1))
         val custom = resolve().move(TopLevelDestination.HOME, -2)
         assertEquals(TopLevelDestination.HOME, resolve(custom).start)
         assertEquals(TopLevelDestination.EVENTS, resolve(null).start)
@@ -348,7 +371,7 @@ class NavigationLayoutTest {
     fun unknownAndRepeatedPlacesDoNotDisplaceKnownOnes() {
         val layout = resolve(NavigationOrder(listOf("unknown", "search", "search"), listOf("search")))
         assertEquals(listOf(TopLevelDestination.SEARCH), layout.bar)
-        assertEquals(15, layout.menu.size)
+        assertEquals(16, layout.menu.size)
     }
 
     @Test
@@ -409,7 +432,7 @@ class NavigationLayoutTest {
         layout.value = resolve(NavigationOrder(emptyList(), order.bar + order.menu))
         state.reconcile()
         assertTrue(state.items.isEmpty())
-        assertEquals(16, state.moreItems.size)
+        assertEquals(17, state.moreItems.size)
         state.showVoice("room")
         state.showVoice("room")
         assertEquals(TopLevelDestination.VOICE, state.selected)
@@ -422,12 +445,12 @@ class NavigationLayoutTest {
         assertEquals(TopLevelDestination.NOTIFICATIONS, state.selected)
         state.back()
         compact.value = false
-        layout.value = resolve(NavigationOrder(order.bar + order.menu, emptyList()))
+        layout.value = resolve(NavigationOrder(order.bar + order.menu + "mixed", emptyList()))
         state.reconcile()
         assertFalse(state.showingMore)
         assertFalse(state.moreSelected)
         assertTrue(state.moreItems.isEmpty())
-        assertEquals(16, state.items.size)
+        assertEquals(17, state.items.size)
         state.showVoice()
         layout.value =
             NavigationLayout.resolve(

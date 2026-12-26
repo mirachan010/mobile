@@ -3,6 +3,11 @@ package dev.mycroblog.core.data
 import dev.mycroblog.core.data.store.PostStateEntity
 import dev.mycroblog.core.data.store.StoreDatabase
 import dev.mycroblog.core.model.Account
+import dev.mycroblog.core.model.MixedTimeline
+import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.PublicTimeline
+import dev.mycroblog.core.model.mergeMixedPosts
+import dev.mycroblog.core.data.store.TimelineEntity
 import dev.mycroblog.core.model.OpenLists
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PostState
@@ -37,9 +42,19 @@ class TimelineRepository @Inject constructor(database: StoreDatabase) : Timeline
 
     /** The posts of [timeline] in [context], newest first, as the store holds them now and whenever it changes. */
     override fun posts(context: ReaderContext, timeline: Timeline): Flow<List<TimelinePost>> =
+        if (timeline == MixedTimeline) {
+            sourcePosts(context, HomeTimeline, true).combine(sourcePosts(context, PublicTimeline.LOCAL, true), ::mergeMixedPosts)
+                .distinctUntilChanged().flowOn(Dispatchers.Default)
+        } else sourcePosts(context, timeline)
+
+    private fun sourcePosts(context: ReaderContext, timeline: Timeline, mixed: Boolean = false): Flow<List<TimelinePost>> =
         dao.rows(context.key, timeline.apiName).paced()
             .combine(dao.exclusions(context)) { rows, exclusions ->
-                rows.mapNotNull { it.toPost(posts, accounts) }
+                rows.mapNotNull { row ->
+                    row.toPost(posts, accounts)?.let {
+                        if (mixed) it.copy(entryCreatedAt = posts.decode(row.post)?.createdAt ?: it.createdAt) else it
+                    }
+                }
                     .filterNot { exclusions.hides(it, timeline.place) }
                     .map(exclusions::applyTo)
             }
@@ -48,7 +63,11 @@ class TimelineRepository @Inject constructor(database: StoreDatabase) : Timeline
 
     /** Whether [timeline] in [context] was loaded, and whether it has older posts to load. */
     override fun state(context: ReaderContext, timeline: Timeline): Flow<StoredTimeline> =
-        dao.observeTimeline(context.key, timeline.apiName)
+        if (timeline == MixedTimeline) {
+            state(context, HomeTimeline).combine(state(context, PublicTimeline.LOCAL)) { home, local ->
+                StoredTimeline(home.loaded && local.loaded, home.hasOlder || local.hasOlder, home.trimmed || local.trimmed)
+            }.distinctUntilChanged()
+        } else dao.observeTimeline(context.key, timeline.apiName)
             .map { StoredTimeline(it?.loaded == true, it?.nextCursor != null, it?.trimmed == true) }
             .distinctUntilChanged()
 
@@ -60,7 +79,9 @@ class TimelineRepository @Inject constructor(database: StoreDatabase) : Timeline
 
     /** Saves the reading position of [timeline] in [context], once it was loaded; null forgets it. */
     override suspend fun savePosition(context: ReaderContext, timeline: Timeline, position: TimelinePosition?) {
-        dao.updatePosition(context.key, timeline.apiName, position?.anchorId, position?.offset ?: 0)
+        if (timeline == MixedTimeline) {
+            dao.upsertTimeline(TimelineEntity(context.key, timeline.apiName, true, null, position?.anchorId, position?.offset ?: 0))
+        } else dao.updatePosition(context.key, timeline.apiName, position?.anchorId, position?.offset ?: 0)
     }
 
     /** What the reader opened of the posts of [context], by post id; a post with no entry has [PostState]'s defaults. */

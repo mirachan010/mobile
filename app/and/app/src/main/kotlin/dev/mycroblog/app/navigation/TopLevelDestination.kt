@@ -48,6 +48,7 @@ import dev.mycroblog.feature.search.api.SearchKey
 import dev.mycroblog.feature.settings.api.SettingsKey
 import dev.mycroblog.feature.timeline.api.FederatedTimelineKey
 import dev.mycroblog.feature.timeline.api.HomeTimelineKey
+import dev.mycroblog.feature.timeline.api.MixedTimelineKey
 import dev.mycroblog.feature.timeline.api.LocalTimelineKey
 import dev.mycroblog.feature.voice.api.VoiceKey
 import kotlinx.serialization.Serializable
@@ -119,6 +120,7 @@ enum class TopLevelDestination(
         Icons.Outlined.VolunteerActivism,
     ),
     FUNDING(FundingKey, R.string.destination_funding, Icons.Filled.Savings, Icons.Outlined.Savings),
+    MIXED(MixedTimelineKey, R.string.destination_mixed, Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List),
     ;
 
     val place: String

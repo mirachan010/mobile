@@ -15,6 +15,7 @@ import dev.mycroblog.feature.settings.api.ChooseServerKey
 import dev.mycroblog.feature.timeline.api.ComposeKey
 import dev.mycroblog.feature.timeline.api.FederatedTimelineKey
 import dev.mycroblog.feature.timeline.api.HomeTimelineKey
+import dev.mycroblog.feature.timeline.api.MixedTimelineKey
 import dev.mycroblog.feature.timeline.api.LocalTimelineKey
 import dev.mycroblog.feature.timeline.api.MediaViewerKey
 import dev.mycroblog.feature.timeline.api.ServerDraftsKey
@@ -49,6 +50,18 @@ fun EntryProviderScope<NavKey>.timelineEntries(
             onOpenMedia = navigate,
             onSignIn = signIn,
             onUp = navigateUp(key),
+        )
+    }
+    entry<MixedTimelineKey>(metadata = { mapOf(TimelinePaneMetadata to true) }) { key ->
+        PublicTimelineRoute(
+            title = stringResource(R.string.mixed_timeline_title),
+            viewModel = hiltViewModel<MixedTimelineViewModel>(),
+            onUp = navigateUp(key),
+            onOpenThread = openDetail,
+            onLanguages = languages,
+            onCompose = navigate,
+            onOpenMedia = navigate,
+            onTag = { navigate(dev.mycroblog.feature.search.api.HashtagKey(it)) },
         )
     }
     entry<LocalTimelineKey>(metadata = { mapOf(TimelinePaneMetadata to true) }) { key ->

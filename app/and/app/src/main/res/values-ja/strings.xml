@@ -39,4 +39,5 @@
     <string name="mira_list_tab_title">リストタブの表示</string>
     <string name="mira_list_tab_help">下部に表示するリストを選べます。非表示にしてもリスト自体は削除されません。リスト一覧は「その他」から開けます。</string>
     <string name="mira_list_overview">リスト一覧</string>
+    <string name="destination_mixed">混合</string>
 </resources>

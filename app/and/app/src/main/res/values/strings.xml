@@ -48,4 +48,5 @@
     <string name="mira_list_tab_title">List tabs</string>
     <string name="mira_list_tab_help">Choose which lists appear in the navigation bar. Turning a tab off does not delete the list. List management is still available in More.</string>
     <string name="mira_list_overview">List overview</string>
+    <string name="destination_mixed">Mixed</string>
 </resources>

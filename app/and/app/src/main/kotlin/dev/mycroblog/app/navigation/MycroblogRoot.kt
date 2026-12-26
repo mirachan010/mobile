@@ -133,6 +133,7 @@ import dev.mycroblog.feature.settings.impl.TermsDialog
 import dev.mycroblog.feature.settings.impl.settingsEntries
 import dev.mycroblog.feature.timeline.api.ComposeKey
 import dev.mycroblog.feature.timeline.api.HomeTimelineKey
+import dev.mycroblog.feature.timeline.api.MixedTimelineKey
 import dev.mycroblog.feature.timeline.api.LocalTimelineKey
 import dev.mycroblog.feature.timeline.api.FederatedTimelineKey
 import dev.mycroblog.feature.timeline.api.ServerDraftsKey
@@ -546,7 +547,7 @@ private fun ContextRoot(
     // window with its timeline.
     val top = state.shownStacks.last().lastOrNull()
     val immersive = top is MediaViewerKey || top is ComposeKey
-    val quickKey = if (top == HomeTimelineKey || top == LocalTimelineKey || top == FederatedTimelineKey ||
+    val quickKey = if (top == HomeTimelineKey || top == LocalTimelineKey || top == MixedTimelineKey || top == FederatedTimelineKey ||
         (top is ProfileFeedKey && top.kind == SocialKind.LIST_POSTS && top.topLevel)
     ) {
         reader?.accountId?.let { ComposeKey(reader.origin, it) }

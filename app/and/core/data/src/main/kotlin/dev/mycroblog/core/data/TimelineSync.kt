@@ -15,6 +15,7 @@ import dev.mycroblog.core.data.store.PostEntity
 import dev.mycroblog.core.data.store.StoreDatabase
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.MixedTimeline
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PublicTimeline
 import dev.mycroblog.core.model.ReaderContext
@@ -63,6 +64,7 @@ class TimelineSync @Inject constructor(
      * nothing stored, it reads the newest page only. Nothing waits for it: what was written since it asked stays.
      */
     override suspend fun refresh(context: ReaderContext, timeline: Timeline): TimelineLoad = guarded {
+        if (timeline == MixedTimeline) return combinedLoad(context, ::refresh)
         dao.journal.asking { asked ->
             // What the reader posted is on top whether or not the posts below it were read.
             val stored = dao.ids(context.key, timeline.apiName) - dao.journal.loose(context.key, timeline.apiName)
@@ -115,11 +117,13 @@ class TimelineSync @Inject constructor(
     }
 
     override suspend fun reload(context: ReaderContext, timeline: Timeline): TimelineLoad = guarded {
+        if (timeline == MixedTimeline) return combinedLoad(context, ::reload)
         dao.journal.asking { asked -> read(context, timeline, emptyList(), asked) }
     }
 
     /** Appends the next older page to the stored order; at the end of the timeline it does nothing. */
     override suspend fun loadOlder(context: ReaderContext, timeline: Timeline): TimelineLoad {
+        if (timeline == MixedTimeline) return combinedLoad(context, ::loadOlder)
         return guarded {
             dao.journal.asking { asked ->
                 val state = dao.timeline(context.key, timeline.apiName)
@@ -135,6 +139,22 @@ class TimelineSync @Inject constructor(
                 TimelineLoad.Loaded
             }
         }
+    }
+
+    /** Each source advances its own cursor. Never retry a rate-limited server with the second request. */
+    private suspend fun combinedLoad(
+        context: ReaderContext,
+        load: suspend (ReaderContext, Timeline) -> TimelineLoad,
+    ): TimelineLoad {
+        var failure: TimelineLoad.Failed? = null
+        for (source in MixedTimeline.sources) {
+            val result = load(context, source)
+            if (result is TimelineLoad.Failed) {
+                if (result.failure is TimelineFailure.RateLimited) return result
+                failure = failure ?: result
+            }
+        }
+        return failure ?: TimelineLoad.Loaded
     }
 
     /**
@@ -192,6 +212,22 @@ class TimelineSync @Inject constructor(
      */
     override suspend fun stream(context: ReaderContext, timeline: Timeline, onRefresh: (TimelineLoad) -> Unit) {
         if (context.accountId == null) return
+        if (timeline == MixedTimeline) {
+            coroutineScope {
+                val results = mutableMapOf<Timeline, TimelineLoad>()
+                MixedTimeline.sources.forEach { source ->
+                    launch {
+                        stream(context, source) { result ->
+                            results[source] = result
+                            val failed = results.values.filterIsInstance<TimelineLoad.Failed>()
+                            onRefresh(failed.firstOrNull { it.failure is TimelineFailure.RateLimited }
+                                ?: failed.firstOrNull() ?: TimelineLoad.Loaded)
+                        }
+                    }
+                }
+            }
+            return
+        }
         coroutineScope {
             val opened = Channel<Unit>(Channel.CONFLATED)
             launch {
@@ -300,6 +336,7 @@ class TimelineSync @Inject constructor(
             val api = TimelinesClient(client)
             val encoded = cursor?.let(::queryValue)
             when (timeline) {
+                MixedTimeline -> error("Mixed timeline has no API endpoint")
                 HomeTimeline -> api.getHomeTimeline(cursor = encoded)
                 PublicTimeline.LOCAL -> api.getLocalTimeline(cursor = encoded)
                 PublicTimeline.FEDERATED -> api.getFederatedTimeline(cursor = encoded)

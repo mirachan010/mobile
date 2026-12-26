@@ -58,4 +58,5 @@
     <string name="media_share_failed">Could not share this file.</string>
     <string name="compose_board_title">Post to board</string>
     <string name="compose_board_hint">Only the people who can read this event\'s board will see it.</string>
+    <string name="mixed_timeline_title">Mixed</string>
 </resources>
