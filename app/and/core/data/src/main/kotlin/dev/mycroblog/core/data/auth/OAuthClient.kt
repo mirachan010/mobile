@@ -31,7 +31,7 @@ data class OAuthConfig(val clientId: String, val redirectUri: String, val scope:
         val Default = OAuthConfig(
             clientId = "https://timeline-auth.mirachan.net/oauth/client-metadata.json",
             redirectUri = "https://timeline-auth.mirachan.net/oauth/callback",
-            scope = "read write",
+            scope = "read write push",
         )
     }
 }

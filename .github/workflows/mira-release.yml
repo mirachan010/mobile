@@ -74,6 +74,7 @@ jobs:
             --tests dev.mycroblog.app.PushNotificationsTest \
             :core:data:testDebugUnitTest --tests dev.mycroblog.core.data.PushRepositoryTest \
             --tests dev.mycroblog.core.data.WebPushTest \
+            --tests dev.mycroblog.core.data.MiraOAuthScopeTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
