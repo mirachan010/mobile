@@ -2,4 +2,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="mira_check_updates">Check for updates</string>
     <string name="mira_release_history">Release history</string>
+    <string name="mira_push_privacy">Mira Timeline notification data</string>
 </resources>

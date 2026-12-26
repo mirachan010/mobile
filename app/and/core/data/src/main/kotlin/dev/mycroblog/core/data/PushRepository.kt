@@ -235,7 +235,7 @@ class PushRepository @Inject constructor(
     private fun NetworkResult.Failure.missing() = (error as? NetworkError.Http)?.statusCode == 404
 
     private companion object {
-        const val RELAY = "https://mobile.mycroblog.dev"
+        const val RELAY = "https://mira-timeline-push.mirachan010.workers.dev"
         const val REGISTRATIONS = "/push/registrations"
     }
 }

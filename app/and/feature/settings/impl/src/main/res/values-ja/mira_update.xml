@@ -2,4 +2,5 @@
 <resources>
     <string name="mira_check_updates">アプリの更新を確認</string>
     <string name="mira_release_history">更新履歴</string>
+    <string name="mira_push_privacy">Mira Timelineの通知データの取り扱い</string>
 </resources>

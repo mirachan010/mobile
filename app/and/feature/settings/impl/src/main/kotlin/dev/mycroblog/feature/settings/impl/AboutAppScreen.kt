@@ -63,6 +63,7 @@ internal fun AboutAppScreen(onUp: (() -> Unit)?) {
             }
             if (checkUpdate != null) {
                 item { BrowserRow("https://github.com/mirachan010/mobile/releases", stringResource(R.string.mira_release_history)) }
+                item { BrowserRow("https://github.com/mirachan010/mobile/blob/mira-timeline/docs/mira-push-relay.md", stringResource(R.string.mira_push_privacy)) }
             }
             item { BrowserRow(TERMS, stringResource(R.string.app_about_terms)) }
             item { BrowserRow(PRIVACY, stringResource(R.string.about_privacy)) }

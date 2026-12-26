@@ -38,6 +38,26 @@ jobs:
           code=$((1000 + GITHUB_RUN_NUMBER))
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=1.2.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      # Firebase client identifiers are embedded in the APK, not service-account credentials.
+      # Never put FCM_SERVICE_ACCOUNT or the signing key in this build job.
+      - name: Configure Mira Timeline Firebase client
+        working-directory: mobile/app/and
+        env:
+          MIRA_FIREBASE_LOCAL_XML: ${{ vars.MIRA_FIREBASE_LOCAL_XML }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, xml.etree.ElementTree as ET
+          raw = os.environ.get("MIRA_FIREBASE_LOCAL_XML", "")
+          root = ET.fromstring(raw)
+          assert root.tag == "resources"
+          values = {e.attrib["name"]: e.text for e in root}
+          assert set(values) == {"google_app_id", "project_id", "google_api_key", "gcm_defaultSenderId"}
+          assert values["project_id"] == "mira-timeline"
+          assert values["google_app_id"] == "1:1087207675181:android:e0e669058f3bb2518f6fa4"
+          assert all(values.values())
+          pathlib.Path("app/src/main/res/values/firebase_local.xml").write_text(raw, encoding="utf-8")
+          PY
       - name: Test and build unsigned release
         working-directory: mobile/app/and
         env:
@@ -51,6 +71,9 @@ jobs:
             --tests dev.mycroblog.app.navigation.ReaderNavDisplayTest \
             --tests dev.mycroblog.app.navigation.NavigationLayoutTest \
             --tests dev.mycroblog.app.navigation.LauncherIconsTest \
+            --tests dev.mycroblog.app.PushNotificationsTest \
+            :core:data:testDebugUnitTest --tests dev.mycroblog.core.data.PushRepositoryTest \
+            --tests dev.mycroblog.core.data.WebPushTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \

@@ -71,17 +71,17 @@ class PushRepositoryTest {
             }
 
             call == "POST /push/registrations" -> {
-                assertEquals("mobile.mycroblog.dev", request.url.host)
+                assertEquals("mira-timeline-push.mirachan010.workers.dev", request.url.host)
                 assertNull(auth)
                 assertTrue(body.contains("server"))
                 assertFalse(body.contains("alice"))
                 val id = "reg${++registrations}"
-                val endpoint = "https://mobile.mycroblog.dev/push/send/$id"
+                val endpoint = "https://mira-timeline-push.mirachan010.workers.dev/push/send/$id"
                 respond("""{"id":"$id","secret":"secret-$id","endpoint":"$endpoint"}""", HttpStatusCode.Created, json)
             }
 
             path.startsWith("/push/registrations/") -> {
-                assertEquals("mobile.mycroblog.dev", request.url.host)
+                assertEquals("mira-timeline-push.mirachan010.workers.dev", request.url.host)
                 assertEquals("Bearer secret-${path.substringAfterLast('/')}", auth)
                 if (call.startsWith("PATCH")) assertEquals("""{"token":"rotated"}""", body)
                 respond("", if (offline) HttpStatusCode.ServiceUnavailable else HttpStatusCode.NoContent)
