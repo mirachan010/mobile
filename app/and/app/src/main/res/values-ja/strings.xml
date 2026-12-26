@@ -36,4 +36,7 @@
     <string name="sign_in_expired_message">%1$sのログインの有効期限が切れたため、通知も停止しています。</string>
     <string name="sign_in_again">ログイン</string>
     <string name="sign_in_later">あとで</string>
+    <string name="mira_list_tab_title">リストタブの表示</string>
+    <string name="mira_list_tab_help">下部に表示するリストを選べます。非表示にしてもリスト自体は削除されません。リスト一覧は「その他」から開けます。</string>
+    <string name="mira_list_overview">リスト一覧</string>
 </resources>

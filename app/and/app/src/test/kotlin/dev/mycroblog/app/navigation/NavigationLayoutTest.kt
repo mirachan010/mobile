@@ -208,6 +208,72 @@ class NavigationLayoutTest {
     }
 
     @Test
+    fun individualPinsDoNotDependOnTheOverviewTab() {
+        val initial = resolve(NavigationOrder(listOf("home", "notifications", "lists"), listOf("settings")))
+        val hiddenOverview = resolve(initial.showListOverview(false))
+        assertFalse(TopLevelDestination.LISTS in hiddenOverview.bar)
+        assertTrue(TopLevelDestination.LISTS in hiddenOverview.menu)
+        assertTrue(TopLevelDestination.LISTS in resolve(hiddenOverview.showListOverview(true)).compact)
+        val first = MiraListTab("a", "Friends")
+        val second = MiraListTab("b", "Art")
+        val lists = mutableStateOf(listOf(first, second))
+        val stacks = mutableStateOf(mapOf(
+            first.id to NavBackStack<NavKey>(first.key),
+            second.id to NavBackStack<NavKey>(second.key),
+        ))
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey),
+            mutableStateOf(TopLevelDestination.NOTIFICATIONS),
+            mutableStateOf(false),
+            mutableStateOf(null),
+            mutableStateOf(true),
+            mutableStateOf(hiddenOverview),
+            lists, stacks,
+        )
+        assertEquals(listOf(TopLevelDestination.HOME.key, TopLevelDestination.NOTIFICATIONS.key,
+            first.key, second.key), state.tabs.map { it.key })
+        state.flick(1)
+        assertEquals(first.id, state.selectedListId)
+        assertFalse(state.moreSelected)
+        assertTrue(state.isSelected(state.tabs[2]))
+        assertEquals(first.key, state.shownStacks.last().last())
+        state.flick(1)
+        assertEquals(second.id, state.selectedListId)
+        lists.value = listOf(first)
+        stacks.value = stacks.value - second.id
+        state.reconcile()
+        assertNull(state.selectedListId)
+        assertTrue(state.moreSelected)
+        assertEquals(TopLevelDestination.LISTS.key, state.shownStacks.last().last())
+        val hiddenList = ProfileFeedKey(SocialKind.LIST_POSTS, second.id)
+        state.navigate(hiddenList)
+        assertEquals(hiddenList, state.activeStack.last())
+        state.back()
+        assertEquals(TopLevelDestination.LISTS.key, state.activeStack.last())
+        state.tap(state.tabs.last())
+        assertEquals(first.id, state.selectedListId)
+        state.flick(-1)
+        assertEquals(TopLevelDestination.NOTIFICATIONS, state.selected)
+    }
+
+    @Test
+    fun pinsKeepIdentityAcrossRenamesAndAllowAnExplicitEmptySelection() {
+        val first = MiraListTab("a", "Friends")
+        val second = MiraListTab("b", "Art")
+        val all = listOf(first, second)
+        assertEquals(all, visibleListTabs(all, null))
+        val one = changeListPin(all, null, second.id, false)
+        assertEquals(setOf(first.id), one)
+        val renamed = first.copy(name = "Renamed")
+        val updated = listOf(renamed, second, MiraListTab("c", "New"))
+        assertEquals(listOf(renamed), visibleListTabs(updated, one))
+        val none = changeListPin(updated, one, first.id, false)
+        assertTrue(visibleListTabs(updated, none).isEmpty())
+        assertEquals(listOf(second), visibleListTabs(updated, changeListPin(updated, none, second.id, true)))
+    }
+
+    @Test
     fun flicksFollowTheTabOrderAndDoNotLeaveADetail() {
         val layout = resolve(NavigationOrder(listOf("home", "local", "federated"), listOf("settings")))
         val state = RootNavigationState(

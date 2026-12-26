@@ -45,4 +45,7 @@
     <string name="sign_in_expired_message">Your sign-in for %1$s has ended, and its notifications have stopped.</string>
     <string name="sign_in_again">Sign in</string>
     <string name="sign_in_later">Later</string>
+    <string name="mira_list_tab_title">List tabs</string>
+    <string name="mira_list_tab_help">Choose which lists appear in the navigation bar. Turning a tab off does not delete the list. List management is still available in More.</string>
+    <string name="mira_list_overview">List overview</string>
 </resources>

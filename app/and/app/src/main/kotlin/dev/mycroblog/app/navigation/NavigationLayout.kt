@@ -19,6 +19,24 @@ class NavigationLayout private constructor(
 
     fun order() = move(null, 0)
 
+    /** Move the list manager between the compact bar and More, leaving individual pins independent. */
+    fun showListOverview(show: Boolean): NavigationOrder {
+        val current = order()
+        val place = TopLevelDestination.LISTS.place
+        val bar = current.bar.filterNot { it == place }.toMutableList()
+        val menu = current.menu.filterNot { it == place }.toMutableList()
+        if (show) {
+            val existing = compact.indexOf(TopLevelDestination.LISTS)
+            if (existing >= 0) return current
+            val target = compact.take(BAR_DESTINATIONS - 1).lastOrNull()?.place
+            val index = if (target == null) 0 else bar.indexOf(target) + 1
+            bar.add(index.coerceIn(0, bar.size), place)
+        } else {
+            menu.add(0, place)
+        }
+        return NavigationOrder(bar, menu)
+    }
+
     fun move(row: TopLevelDestination?, offset: Int): NavigationOrder {
         val index = visible.indexOf(row)
         val destination = (index + offset).coerceIn(visible.indices)

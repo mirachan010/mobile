@@ -263,7 +263,7 @@ private fun ContextRoot(
     val inCall = reader != null && viewModel.voice.current?.context == reader
     val layout = remember(shown, order, inCall) { NavigationLayout.resolve(shown, inCall, order) }
     // Observe only the signed-in account's own lists; the existing store also reflects renames and deletions.
-    val listTabs = if (reader != null && TopLevelDestination.LISTS in layout.bar) {
+    val allLists = if (reader != null) {
         val listModel = hiltViewModel<SocialViewModel>(key = "mira-list-tabs")
         val feed = remember { SocialFeed(SocialKind.LISTS) }
         val page by remember(reader, feed) { listModel.observe(reader, feed) }.collectAsStateWithLifecycle()
@@ -272,6 +272,17 @@ private fun ContextRoot(
             (item.details as? CommunityDetails.NamedList)?.let { MiraListTab(item.id, it.name) }
         }.distinctBy { it.id }
     } else emptyList()
+    val listPreferences = LocalContext.current.getSharedPreferences("mira_list_tabs", android.content.Context.MODE_PRIVATE)
+    // A missing value preserves the previous all-lists behavior; an empty saved set means none.
+    var pinnedIds by remember(reader) {
+        mutableStateOf(listPreferences.getStringSet(key, null)?.toSet())
+    }
+    val listTabs = visibleListTabs(allLists, pinnedIds)
+    val changePin: (String, Boolean) -> Unit = { id, checked ->
+        val next = changeListPin(allLists, pinnedIds, id, checked)
+        pinnedIds = next
+        listPreferences.edit().putStringSet(key, next).apply()
+    }
     val state = rememberRootNavigationState(
         barLayout = !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
         layout = layout,
@@ -466,7 +477,13 @@ private fun ContextRoot(
         )
         entry<NavigationEditorKey> {
             if (account != null) {
-                NavigationEditor(state.layout, order != null, edit?.failed == true, state::back) {
+                NavigationEditor(
+                    state.layout, order != null, edit?.failed == true, state::back,
+                    lists = allLists,
+                    pinnedIds = listTabs.map { it.id }.toSet(),
+                    showOverview = TopLevelDestination.LISTS in state.items,
+                    changePin = changePin,
+                ) {
                     viewModel.saveNavigation(account.context, it)
                 }
             }

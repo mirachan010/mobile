@@ -23,6 +23,15 @@ data class MiraListTab(val id: String, val name: String) {
     val key get() = ProfileFeedKey(SocialKind.LIST_POSTS, id, topLevel = true)
 }
 
+/** Null is the legacy all-lists setting. Once customized, newly created lists are opt-in. */
+fun visibleListTabs(lists: List<MiraListTab>, pins: Set<String>?): List<MiraListTab> =
+    lists.filter { pins == null || it.id in pins }
+
+fun changeListPin(lists: List<MiraListTab>, pins: Set<String>?, id: String, checked: Boolean): Set<String> {
+    val current = pins ?: lists.map { it.id }.toSet()
+    return if (checked) current + id else current - id
+}
+
 data class MiraNavigationTab(val destination: TopLevelDestination, val list: MiraListTab? = null) {
     val key: NavKey get() = list?.key ?: destination.key
 }
@@ -62,7 +71,7 @@ class RootNavigationState(
     private val listStacks by listStacksState
 
     /** List management remains its own destination, with named lists beside it. */
-    val listTabs get() = if (TopLevelDestination.LISTS in items) availableLists else emptyList()
+    val listTabs get() = availableLists
     val selectedListId: String?
         get() = listSelection.value?.takeIf { selected == TopLevelDestination.LISTS && listTabs.any { tab -> tab.id == it } && it in listStacks }
     val activeStack: NavBackStack<NavKey>
@@ -70,13 +79,16 @@ class RootNavigationState(
     val allStacks: List<NavBackStack<NavKey>>
         get() = stacks.values.toList() + listStacks.values + listOf(moreStack)
 
-    private fun tabsFor(destinations: List<TopLevelDestination>): List<MiraNavigationTab> = destinations.flatMap { destination ->
-        listOf(MiraNavigationTab(destination)) + if (destination == TopLevelDestination.LISTS) {
-            listTabs.map { MiraNavigationTab(destination, it) }
-        } else emptyList()
+    private fun tabsFor(destinations: List<TopLevelDestination>): List<MiraNavigationTab> = buildList {
+        val named = listTabs.map { MiraNavigationTab(TopLevelDestination.LISTS, it) }
+        destinations.forEach { destination ->
+            add(MiraNavigationTab(destination))
+            if (destination == TopLevelDestination.LISTS) addAll(named)
+        }
+        if (TopLevelDestination.LISTS !in destinations) addAll(named)
     }
     val tabs: List<MiraNavigationTab> get() = tabsFor(items)
-    private val flickTabs get() = tabsFor(layout.bar)
+    private val flickTabs get() = tabs
 
     fun isSelected(tab: MiraNavigationTab): Boolean =
         !moreSelected && selected == tab.destination && selectedListId == tab.list?.id
@@ -103,7 +115,7 @@ class RootNavigationState(
         get() = if (barLayout) layout.overflow else layout.menu
 
     val moreSelected: Boolean
-        get() = showingMore || selected in moreItems
+        get() = showingMore || (selectedListId == null && selected in moreItems)
 
     /** With an empty bar the list itself is the back root, so returning from its first item cannot loop. */
     val shownStacks: List<NavBackStack<NavKey>>
@@ -126,7 +138,7 @@ class RootNavigationState(
         private set
 
     val canFlick: Boolean
-        get() = !showingMore && selected in layout.bar && activeStack.size == 1
+        get() = !showingMore && (selectedListId != null || selected in items) && activeStack.size == 1
 
     /** Move among the ordered, available tab destinations without wrapping or dropping their saved stacks. */
     fun flick(step: Int) {
@@ -278,7 +290,7 @@ class RootNavigationState(
         }
         if (moreItems.isEmpty()) showingMore = false
         if (moreDestination !in moreItems) moreDestination = null
-        if (!showingMore && selected in moreItems) moreDestination = selected
+        if (!showingMore && selectedListId == null && selected in moreItems) moreDestination = selected
     }
 
     /** One step back, as the back gesture or button asks. */
@@ -288,7 +300,7 @@ class RootNavigationState(
         val stack = activeStack
         when {
             !showingMore && stack.size > 1 -> stack.removeAt(stack.lastIndex)
-            !showingMore && selected in moreItems -> showMoreList()
+            !showingMore && selectedListId == null && selected in moreItems -> showMoreList()
             items.isNotEmpty() -> select(layout.start)
         }
     }

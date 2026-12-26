@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,6 +54,10 @@ internal fun NavigationEditor(
     customized: Boolean,
     failed: Boolean,
     up: () -> Unit,
+    lists: List<MiraListTab>,
+    pinnedIds: Set<String>,
+    showOverview: Boolean,
+    changePin: (String, Boolean) -> Unit,
     save: (NavigationOrder?) -> Unit,
 ) {
     Scaffold(topBar = {
@@ -71,12 +76,30 @@ internal fun NavigationEditor(
                     Text(stringResource(R.string.navigation_retry), color = MaterialTheme.colorScheme.error)
                 }
             }
+            Text(stringResource(R.string.mira_list_tab_title), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.mira_list_tab_help), Modifier.padding(horizontal = 16.dp))
+            ListTabSwitch(stringResource(R.string.mira_list_overview), showOverview) {
+                save(layout.showListOverview(it))
+            }
+            lists.forEach { tab ->
+                key(tab.id) {
+                    ListTabSwitch(tab.name, tab.id in pinnedIds) { changePin(tab.id, it) }
+                }
+            }
             layout.visible.forEachIndexed { index, row ->
                 key(row) {
                     OrderRow(row, index, layout) { save(layout.move(row, it)) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ListTabSwitch(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = change)
     }
 }
 
