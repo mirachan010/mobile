@@ -47,6 +47,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
+/** Separate provider component so update and camera paths cannot collide. */
+class MiraUpdateFileProvider : FileProvider()
+
 private const val RELEASE_ROOT = "https://github.com/mirachan010/mobile/releases/download"
 private const val RELEASE_API = "https://api.github.com/repos/mirachan010/mobile/releases/latest"
 private const val APK_NAME = "Mira-Timeline.apk"
