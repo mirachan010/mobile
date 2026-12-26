@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -33,12 +34,16 @@ private const val PRIVACY = "https://mobile.mycroblog.dev/privacy"
 private const val CHILD_SAFETY = "https://mobile.mycroblog.dev/child-safety"
 private const val CONTACT = "hello@mycroblog.dev"
 
+/** Optional updater supplied only by the Mira Timeline application. */
+val LocalMiraUpdateCheck = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** What the app is and what it promises, for everyone who opens its settings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AboutAppScreen(onUp: (() -> Unit)?) {
     val context = LocalContext.current
     val version = remember(context) { versionOf(context) }
+    val checkUpdate = LocalMiraUpdateCheck.current
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.app_about)) },
@@ -48,6 +53,13 @@ internal fun AboutAppScreen(onUp: (() -> Unit)?) {
         ReadingList(contentPadding = padding) {
             item {
                 ListItem(supportingContent = { Text(version) }) { Text(stringResource(R.string.app_about_version)) }
+            }
+            if (checkUpdate != null) {
+                item {
+                    ListItem(modifier = Modifier.clickable(onClick = checkUpdate)) {
+                        Text(stringResource(R.string.mira_check_updates))
+                    }
+                }
             }
             item { BrowserRow(TERMS, stringResource(R.string.app_about_terms)) }
             item { BrowserRow(PRIVACY, stringResource(R.string.about_privacy)) }

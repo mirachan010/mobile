@@ -16,6 +16,7 @@ import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -34,6 +35,7 @@ import dev.mycroblog.core.model.ServerAddress
 import dev.mycroblog.core.model.SignInFailure
 import dev.mycroblog.core.social.EmojiLibrary
 import dev.mycroblog.core.social.PrepareEmoji
+import dev.mycroblog.feature.settings.impl.LocalMiraUpdateCheck
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -56,6 +58,7 @@ class MainActivity : DisplayActivity() {
     @Inject lateinit var emoji: EmojiLibrary
 
     private val root by viewModels<RootViewModel>()
+    private val updater by viewModels<MiraUpdateViewModel>()
     private val requestPush = mutableStateOf<(() -> Unit)?>(null)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         updateNotifications()
@@ -110,8 +113,13 @@ class MainActivity : DisplayActivity() {
         setContent {
             PrepareEmoji(emoji)
             MycroblogTheme {
-                CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                CompositionLocalProvider(
+                    LocalUriHandler provides uriHandler,
+                    LocalMiraUpdateCheck provides { updater.check(manual = true) },
+                ) {
                     MycroblogRoot(onSignIn = ::startSignIn, requestPush = requestPush.value, viewModel = root)
+                    LaunchedEffect(updater) { updater.check(manual = false) }
+                    MiraUpdateDialog(updater)
                 }
             }
         }

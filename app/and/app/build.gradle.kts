@@ -12,8 +12,8 @@ android {
     bundle.language.enableSplit = false
     defaultConfig {
         applicationId = "net.mirachan.timeline"
-        versionCode = providers.gradleProperty("betaVersionCode").orNull?.toInt() ?: 2
-        versionName = "1.1.0"
+        versionCode = providers.gradleProperty("betaVersionCode").orNull?.toInt() ?: 3
+        versionName = providers.gradleProperty("miraVersionName").orNull ?: "1.2.0"
         // The UI-flow tests (ADR-0006 §1), in src/androidTest, on an emulator (task android:test-flow).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each test starts from a fresh app, whatever an earlier test, run or drive session left on the device.
@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.hilt.compiler)
 
     testImplementation(libs.junit)

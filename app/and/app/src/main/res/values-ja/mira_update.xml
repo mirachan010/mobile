@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mira_update_title">Mira Timeline の更新</string>
+    <string name="mira_update_checking">更新を確認しています…</string>
+    <string name="mira_update_latest">利用可能な最新版です。</string>
+    <string name="mira_update_available">新しいビルド（%1$d）が利用できます。アカウントを引き継いで更新できます。</string>
+    <string name="mira_update_download">更新をダウンロード</string>
+    <string name="mira_update_downloading">ダウンロード・APKの署名検証中…</string>
+    <string name="mira_update_ready">更新ファイルの検証が完了しました。初回のみ、このアプリからのインストール許可を設定し、ここに戻ってもう一度インストールを押してください。最後にAndroidの確認画面で更新を承認してください。</string>
+    <string name="mira_update_install">インストール</string>
+    <string name="mira_update_check_error">更新確認に失敗しました。時間をおいて再試行してください。</string>
+    <string name="mira_update_verify_error">ダウンロードまたはファイル検証に失敗しました。APKはインストールされていません。</string>
+    <string name="mira_update_install_error">Androidのインストーラーを開けませんでした。</string>
+</resources>

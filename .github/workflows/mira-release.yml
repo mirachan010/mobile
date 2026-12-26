@@ -1,0 +1,135 @@
+name: Mira Timeline Android release
+on:
+  push:
+    branches: [mira-timeline]
+
+# No PR actor, upstream repository or other branch may request signing.
+permissions:
+  contents: read
+
+concurrency:
+  group: mira-timeline-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'mirachan010/mobile' && github.ref == 'refs/heads/mira-timeline'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      code: ${{ steps.version.outputs.code }}
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: mobile
+          persist-credentials: false
+      - uses: ./mobile/.github/actions/setup
+        with:
+          tools: java
+      - uses: ./mobile/.github/actions/android
+        with:
+          emulator: 'false'
+      - name: Assign monotonically increasing version
+        id: version
+        shell: bash
+        run: |
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=1.2.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Test and build unsigned release
+        working-directory: mobile/app/and
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        shell: bash
+        run: |
+          ./gradlew --no-daemon --console=plain \
+            -PbetaVersionCode="$VERSION_CODE" -PmiraVersionName="$VERSION_NAME" \
+            :app:testDebugUnitTest --tests dev.mycroblog.app.MiraUpdaterTest \
+            --tests dev.mycroblog.app.navigation.ReaderNavDisplayTest \
+            --tests dev.mycroblog.app.navigation.NavigationLayoutTest \
+            --tests dev.mycroblog.app.navigation.LauncherIconsTest \
+            :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
+            :app:assembleRelease --max-workers=4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-mira-apk
+          path: mobile/app/and/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    if: github.repository == 'mirachan010/mobile' && github.ref == 'refs/heads/mira-timeline'
+    needs: build
+    # Environment secrets are restricted to the mira-timeline branch. No checkout of project code here.
+    environment: mira-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: unsigned-mira-apk
+          path: apk
+      - name: Install official Android signing tools
+        shell: bash
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" "build-tools;37.0.0"
+      - name: Sign and verify exact package, version and public certificate
+        env:
+          MIRA_KEY_B64: ${{ secrets.MIRA_RELEASE_SIGNING_P12 }}
+          MIRA_SIGNING_PASSWORD: ${{ secrets.MIRA_RELEASE_SIGNING_PASSWORD }}
+          EXPECTED_VERSION: ${{ needs.build.outputs.code }}
+          EXPECTED_CERT: e724c6d2261f0e280cdd93caf5e65af596f1fdba5ff9eb2d6f645721a14714ea
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$MIRA_KEY_B64" && test -n "$MIRA_SIGNING_PASSWORD"
+          key="$RUNNER_TEMP/mira-signing.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MIRA_KEY_B64" | base64 --decode > "$key"
+          unset MIRA_KEY_B64
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/zipalign" -P 16 4 apk/app-release-unsigned.apk apk/aligned.apk
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias mira-timeline \
+            --ks-pass env:MIRA_SIGNING_PASSWORD --out Mira-Timeline.apk apk/aligned.apk
+          unset MIRA_SIGNING_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs Mira-Timeline.apk | tee "$RUNNER_TEMP/mira-cert.txt"
+          grep -F "certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/mira-cert.txt"
+          "$tools/aapt2" dump badging Mira-Timeline.apk > "$RUNNER_TEMP/mira-badging.txt"
+          grep -F "package: name='net.mirachan.timeline' versionCode='$EXPECTED_VERSION'" "$RUNNER_TEMP/mira-badging.txt"
+          "$tools/aapt2" dump xmltree Mira-Timeline.apk --file AndroidManifest.xml > "$RUNNER_TEMP/mira-manifest.txt"
+          if grep -E 'DebugSignInActivity|debuggable.*true' "$RUNNER_TEMP/mira-manifest.txt"; then
+            echo 'Debug features must not ship' >&2
+            exit 1
+          fi
+          sha256sum Mira-Timeline.apk > Mira-Timeline.apk.sha256
+      - name: Publish signed APK (never overwrite a published version)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ needs.build.outputs.code }}
+          VERSION_NAME: ${{ needs.build.outputs.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="mira-$VERSION_CODE"
+          repo="$GITHUB_REPOSITORY"
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          latest="$(gh release view --repo "$repo" --json tagName --jq .tagName 2>/dev/null || true)"
+          if [[ "$latest" =~ ^mira-([0-9]+)$ ]] && (( BASH_REMATCH[1] >= VERSION_CODE )); then
+            echo "A newer release already exists; skipping."
+            exit 0
+          fi
+          gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
+            --title "Mira Timeline $VERSION_NAME" \
+            --notes "Automatically built from the mira-timeline branch at $GITHUB_SHA. APK signature and version verified." \
+            Mira-Timeline.apk Mira-Timeline.apk.sha256
+          gh release edit "$tag" --repo "$repo" --draft=false --latest

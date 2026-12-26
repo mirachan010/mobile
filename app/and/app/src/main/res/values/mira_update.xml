@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="mira_update_title">Mira Timeline update</string>
+    <string name="mira_update_checking">Checking for an update…</string>
+    <string name="mira_update_latest">You are using the latest available version.</string>
+    <string name="mira_update_available">A new build (%1$d) is available. Download and install it without losing your saved account.</string>
+    <string name="mira_update_download">Download update</string>
+    <string name="mira_update_downloading">Downloading and checking the APK signature…</string>
+    <string name="mira_update_ready">The update has been verified. If Android asks for permission to install from this app, grant it, return here, and tap Install again. Then confirm the system installation.</string>
+    <string name="mira_update_install">Install</string>
+    <string name="mira_update_check_error">Could not check for an update. Try again later.</string>
+    <string name="mira_update_verify_error">The download or its integrity check failed. No APK was installed.</string>
+    <string name="mira_update_install_error">Could not open the Android package installer.</string>
+</resources>
