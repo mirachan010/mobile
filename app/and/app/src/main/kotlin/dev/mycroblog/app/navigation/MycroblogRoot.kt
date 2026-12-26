@@ -131,6 +131,7 @@ import dev.mycroblog.feature.timeline.api.ServerDraftsKey
 import dev.mycroblog.feature.timeline.impl.InlinePostEditor
 import dev.mycroblog.feature.timeline.impl.LocalTimelineComposerPane
 import dev.mycroblog.feature.timeline.api.MediaViewerKey
+import dev.mycroblog.feature.timeline.impl.PostMenus
 import dev.mycroblog.feature.timeline.impl.timelineEntries
 import dev.mycroblog.feature.voice.api.VoiceRoomKey
 import dev.mycroblog.feature.voice.impl.VoiceCallBar
@@ -467,11 +468,12 @@ private fun ContextRoot(
         entry<MoreKey> { MoreScreen(state.moreItems, state::select, unread) }
     }
     // Inside the other two, so that what the rows of a screen open keeps its state and models with it.
+    val openOver by rememberUpdatedState<(NavKey) -> Unit>(state::navigate)
     val rowDialogs = remember {
         NavEntryDecorator<NavKey>(decorate = { entry ->
             RowDialogHost {
                 SocialDialogs()
-                entry.Content()
+                PostMenus({ openOver(it) }) { entry.Content() }
             }
         })
     }
