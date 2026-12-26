@@ -8,10 +8,14 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
@@ -56,7 +61,14 @@ private const val APK_NAME = "Mira-Timeline.apk"
 private const val MAX_APK_BYTES = 200L * 1024 * 1024
 private const val CHECK_INTERVAL = 12L * 60 * 60 * 1000
 
-internal data class MiraRelease(val code: Long, val url: String, val bytes: Long, val sha256: String)
+internal data class MiraRelease(
+    val code: Long,
+    val url: String,
+    val bytes: Long,
+    val sha256: String,
+    val versionLabel: String = "",
+    val notes: String = "",
+)
 
 /** Only a release from the fixed repository, with our exact tag/asset and a SHA-256 digest, is eligible. */
 internal fun parseMiraRelease(body: String, installedCode: Long): MiraRelease? {
@@ -77,7 +89,10 @@ internal fun parseMiraRelease(body: String, installedCode: Long): MiraRelease? {
     if (url != "$RELEASE_ROOT/$tag/$APK_NAME" || size !in 1..MAX_APK_BYTES ||
         !Regex("^sha256:[a-fA-F0-9]{64}$").matches(digest)
     ) throw IOException("Invalid release metadata")
-    return MiraRelease(code, url, size, digest.substringAfter(':').lowercase())
+    val versionLabel = release["name"]?.jsonPrimitive?.contentOrNull.orEmpty().trim().take(100)
+    // Untrusted release notes are displayed as plain text only, with a bounded length.
+    val notes = release["body"]?.jsonPrimitive?.contentOrNull.orEmpty().trim().take(4000)
+    return MiraRelease(code, url, size, digest.substringAfter(':').lowercase(), versionLabel, notes)
 }
 
 internal sealed interface UpdateUi {
@@ -272,14 +287,23 @@ internal fun MiraUpdateDialog(view: MiraUpdateViewModel) {
         onDismissRequest = view::dismiss,
         title = { Text(stringResource(R.string.mira_update_title)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (status) {
                     UpdateUi.Idle -> Unit
                     is UpdateUi.Checking -> {
                         Text(stringResource(R.string.mira_update_checking))
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    is UpdateUi.Available -> Text(stringResource(R.string.mira_update_available, status.release.code))
+                    is UpdateUi.Available -> {
+                        if (status.release.versionLabel.isNotBlank()) {
+                            Text(status.release.versionLabel, style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(stringResource(R.string.mira_update_available, status.release.code))
+                        if (status.release.notes.isNotBlank()) {
+                            Text(stringResource(R.string.mira_update_changes), style = MaterialTheme.typography.titleSmall)
+                            Text(status.release.notes)
+                        }
+                    }
                     is UpdateUi.Downloading -> {
                         Text(stringResource(R.string.mira_update_downloading))
                         LinearProgressIndicator(Modifier.fillMaxWidth())

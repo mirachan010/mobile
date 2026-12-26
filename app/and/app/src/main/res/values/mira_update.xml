@@ -11,4 +11,5 @@
     <string name="mira_update_check_error">Could not check for an update. Try again later.</string>
     <string name="mira_update_verify_error">The download or its integrity check failed. No APK was installed.</string>
     <string name="mira_update_install_error">Could not open the Android package installer.</string>
+    <string name="mira_update_changes">What changed</string>
 </resources>

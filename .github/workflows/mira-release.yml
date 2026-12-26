@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: mobile
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./mobile/.github/actions/setup
         with:
@@ -55,10 +56,34 @@ jobs:
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
             :app:assembleRelease --max-workers=4
+      - name: Prepare release notes (no signing secrets)
+        working-directory: mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes=app/and/app/build/outputs/apk/release/release-notes.md
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [[ "$previous" =~ ^mira-[0-9]+$ ]] && git merge-base --is-ancestor "$previous" HEAD; then
+            if ! git diff --quiet "$previous" HEAD -- docs/mira-next-release.md && [[ -s docs/mira-next-release.md ]]; then
+              cat docs/mira-next-release.md > "$notes"
+            else
+              printf '## 変更コミット / Changes\n' > "$notes"
+              git log --no-merges --format='- %s' -30 "$previous..HEAD" >> "$notes"
+            fi
+            printf '\n[ソースの差分](https://github.com/%s/compare/%s...%s)\n' "$GITHUB_REPOSITORY" "$previous" "$GITHUB_SHA" >> "$notes"
+          else
+            printf '## 変更コミット / Changes\n' > "$notes"
+            git log --no-merges --format='- %s' -10 HEAD >> "$notes"
+          fi
+          printf '\nAPKは自動ビルド・署名・検証を経て公開されます。\n' >> "$notes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-mira-apk
-          path: mobile/app/and/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: |
+            mobile/app/and/app/build/outputs/apk/release/app-release-unsigned.apk
+            mobile/app/and/app/build/outputs/apk/release/release-notes.md
           retention-days: 1
           if-no-files-found: error
 
@@ -133,6 +158,6 @@ jobs:
           fi
           gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
             --title "Mira Timeline $VERSION_NAME" \
-            --notes "Automatically built from the mira-timeline branch at $GITHUB_SHA. APK signature and version verified." \
+            --notes-file apk/release-notes.md \
             Mira-Timeline.apk Mira-Timeline.apk.sha256
           gh release edit "$tag" --repo "$repo" --draft=false --latest

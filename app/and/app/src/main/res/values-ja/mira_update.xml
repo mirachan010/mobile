@@ -11,4 +11,5 @@
     <string name="mira_update_check_error">更新確認に失敗しました。時間をおいて再試行してください。</string>
     <string name="mira_update_verify_error">ダウンロードまたはファイル検証に失敗しました。APKはインストールされていません。</string>
     <string name="mira_update_install_error">Androidのインストーラーを開けませんでした。</string>
+    <string name="mira_update_changes">変更点</string>
 </resources>

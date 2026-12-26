@@ -19,6 +19,13 @@ class MiraUpdaterTest {
         assertNull(parseMiraRelease(release(), 2000))
     }
 
+    @Test fun readsBoundedReleaseNotesForTheUpdateDialog() {
+        val body = release().replace("\"assets\":", "\"name\":\"Mira Timeline 1.2.4\",\"body\":\"${"a".repeat(4100)}\",\"assets\":")
+        val parsed = requireNotNull(parseMiraRelease(body, 3))
+        assertEquals("Mira Timeline 1.2.4", parsed.versionLabel)
+        assertEquals(4000, parsed.notes.length)
+    }
+
     @Test fun rejectsUnverifiedUrlsAndMissingDigest() {
         assertThrows(java.io.IOException::class.java) {
             parseMiraRelease(release("https://github.com.example/Mira-Timeline.apk"), 3)
