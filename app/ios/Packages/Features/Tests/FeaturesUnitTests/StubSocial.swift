@@ -100,7 +100,15 @@ final class StubSocial: SocialService {
     func reportPosts(account: String, cursor: String?) async throws -> PostPage { try unused() }
     func report(_ report: ReportDraft, key: String) async throws { try unused() as Void }
 
-    func notificationRequestSummary() async throws -> (accounts: Int64, notifications: Int64) { try unused() }
+    /// How many notifications the server holds back, or nil when it does not answer.
+    var held: (accounts: Int64, notifications: Int64)?
+    /// The replies, boosts and quotes that wait for the reader.
+    var interactions: [AccountRequest] = []
+
+    @MainActor func notificationRequestSummary() async throws -> (accounts: Int64, notifications: Int64) {
+        guard let held else { throw TimelineLoadError.unreachable }
+        return held
+    }
     func notificationRequest(_ id: String) async throws -> AccountRequest { try unused() }
     func requestedNotifications(_ id: String, cursor: String?) async throws -> ItemsPage<NotificationItem> {
         try unused()
@@ -115,8 +123,8 @@ final class StubSocial: SocialService {
     func followedTags() async throws -> [FollowedTag] { try unused() }
     func filters() async throws -> [KeywordRule] { try unused() }
     func announcements() async throws -> [ServerAnnouncement] { try unused() }
-    func requests(_ kind: AccountRequestKind, cursor: String?) async throws -> ItemsPage<AccountRequest> {
-        try unused()
+    @MainActor func requests(_ kind: AccountRequestKind, cursor: String?) async throws -> ItemsPage<AccountRequest> {
+        ItemsPage(interactions)
     }
     func reports(cursor: String?) async throws -> ItemsPage<FiledReport> { try unused() }
 
