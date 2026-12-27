@@ -186,7 +186,13 @@ class StoredListsTest {
         notifications = NotificationRepository(engine, database, accounts, sync)
         social = SocialRepository(engine, database, accounts, sync)
         actions = SocialActionRepository(
-            engine, accounts, database, storage, social::relationship, social::pinned, sync,
+            engine,
+            accounts,
+            database,
+            storage,
+            social::relationship,
+            social::pinned,
+            sync,
         )
         tools = AccountToolRepository(engine, accounts, sync)
     }
