@@ -186,6 +186,7 @@
 "Favourited" = "お気に入りに登録済み";
 "I opened a voice room." = "通話ルームを開きました。";
 "I opened a voice room: %@" = "通話ルームを開きました：%@";
+"Level %lld" = "階層%lld";
 "Reacted" = "リアクション済み";
 "Bookmarks" = "ブックマーク";
 "Boost awaiting approval." = "ブーストの承認待ちです。";
@@ -875,6 +876,7 @@
 "Sending…" = "送信中…";
 "Sensitive content" = "センシティブな内容";
 "Sensitive media" = "センシティブなメディア";
+"Separator" = "区切り線";
 "Server Drafts" = "サーバーの下書き";
 "Server Emoji" = "サーバー絵文字";
 "Server Information" = "サーバー情報";

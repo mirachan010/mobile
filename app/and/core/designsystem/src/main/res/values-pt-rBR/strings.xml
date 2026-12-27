@@ -57,4 +57,6 @@
     <string name="post_reply_waiting">Sua resposta está aguardando aprovação.</string>
     <string name="post_reply_declined">Quem publicou o post recusou sua resposta.</string>
     <string name="post_boost_waiting">Seu impulso está aguardando aprovação.</string>
+    <string name="post_list_level">Nível %1$d,</string>
+    <string name="post_rule">Separador</string>
 </resources>

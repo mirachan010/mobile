@@ -63,4 +63,7 @@
     <string name="post_reply_waiting">Your reply waits for the author’s approval.</string>
     <string name="post_reply_declined">The author declined your reply.</string>
     <string name="post_boost_waiting">Your boost waits for the author’s approval.</string>
+    <!-- Read by accessibility services before an item of a nested list, and for a line between two parts. -->
+    <string name="post_list_level">Level %1$d,</string>
+    <string name="post_rule">Separator</string>
 </resources>

@@ -169,6 +169,7 @@
 "Favourited" = "Favoritado";
 "I opened a voice room." = "Abri uma sala de voz.";
 "I opened a voice room: %@" = "Abri uma sala de voz: %@";
+"Level %lld" = "Nível %lld";
 "Reacted" = "Com sua reação";
 "Bookmarks" = "Salvos";
 "Boost awaiting approval." = "Impulso aguardando aprovação.";
@@ -856,6 +857,7 @@
 "Sending…" = "Enviando…";
 "Sensitive content" = "Conteúdo sensível";
 "Sensitive media" = "Mídia sensível";
+"Separator" = "Separador";
 "Server Drafts" = "Rascunhos no servidor";
 "Server Emoji" = "Emojis do servidor";
 "Server Information" = "Informações do servidor";

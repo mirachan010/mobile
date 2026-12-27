@@ -48,4 +48,6 @@
     <string name="post_reply_waiting">返信は投稿者の承認待ちです。</string>
     <string name="post_reply_declined">投稿者があなたの返信を拒否しました。</string>
     <string name="post_boost_waiting">ブーストは投稿者の承認待ちです。</string>
+    <string name="post_list_level">階層%1$d、</string>
+    <string name="post_rule">区切り線</string>
 </resources>

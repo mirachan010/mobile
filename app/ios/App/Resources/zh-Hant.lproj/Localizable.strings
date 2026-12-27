@@ -186,6 +186,7 @@
 "Favourited" = "已加入最愛";
 "I opened a voice room." = "我開了一個語音聊天室。";
 "I opened a voice room: %@" = "我開了一個語音聊天室：%@";
+"Level %lld" = "第 %lld 層";
 "Reacted" = "已表情回應";
 "Bookmarks" = "書籤";
 "Boost awaiting approval." = "轉發正在等待核准。";
@@ -875,6 +876,7 @@
 "Sending…" = "傳送中…";
 "Sensitive content" = "敏感內容";
 "Sensitive media" = "敏感媒體";
+"Separator" = "分隔線";
 "Server Drafts" = "伺服器草稿";
 "Server Emoji" = "伺服器表情符號";
 "Server Information" = "伺服器資訊";

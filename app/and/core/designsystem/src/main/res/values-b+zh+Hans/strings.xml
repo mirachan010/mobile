@@ -47,4 +47,6 @@
     <string name="post_reply_waiting">你的回复正在等待作者批准。</string>
     <string name="post_reply_declined">作者拒绝了你的回复。</string>
     <string name="post_boost_waiting">你的转发正在等待作者批准。</string>
+    <string name="post_list_level">第 %1$d 层，</string>
+    <string name="post_rule">分隔线</string>
 </resources>

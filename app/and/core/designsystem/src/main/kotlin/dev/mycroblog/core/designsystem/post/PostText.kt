@@ -1,7 +1,11 @@
 package dev.mycroblog.core.designsystem.post
 
+import android.content.res.Resources
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -25,8 +30,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -35,6 +42,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import dev.mycroblog.core.designsystem.R
 import dev.mycroblog.core.designsystem.playImages
 import dev.mycroblog.core.model.BlockType
 import dev.mycroblog.core.model.ContentBlock
@@ -61,21 +69,25 @@ internal fun postTextColors() = PostTextColors(
 
 /**
  * The text of [blocks] as one string: each block a paragraph of its own that takes the direction of its own words,
- * blocks apart by a blank line (list items by a line break), links as [LinkAnnotation.Url]s that open with [openLink], or
- * through the LocalUriHandler without it, and each custom emoji as inline content.
+ * blocks apart by a blank line (those of a list by a line break), links as [LinkAnnotation.Url]s that open with
+ * [openLink], or through the LocalUriHandler without it, each custom emoji as inline content, and what [BlockContent]
+ * draws.
  */
 internal fun postAnnotatedString(
     blocks: List<ContentBlock>,
     colors: PostTextColors,
+    resources: Resources,
     openLink: ((RunLink) -> Unit)? = null,
 ): AnnotatedString = buildAnnotatedString {
     blocks.forEachIndexed { index, block ->
-        withStyle(ParagraphStyle(textDirection = TextDirection.Content)) {
+        withStyle(block.paragraphStyle()) {
             when (block.type) {
                 BlockType.PARAGRAPH -> appendRuns(block.runs, colors, openLink)
 
                 BlockType.LIST_ITEM -> {
-                    append("•\u00A0")
+                    val level = block.level ?: 1
+                    if (level > 1) appendInlineContent(LEVEL_ID, resources.getString(R.string.post_list_level, level))
+                    append(block.mark())
                     appendRuns(block.runs, colors, openLink)
                 }
 
@@ -94,13 +106,53 @@ internal fun postAnnotatedString(
                 }
 
                 BlockType.IMAGE, BlockType.TABLE -> append(block.plainText)
+
+                BlockType.RULE -> appendInlineContent(RULE_ID, resources.getString(R.string.post_rule))
             }
-            // A blank line before the next block, except between the items of a list.
-            val next = blocks.getOrNull(index + 1)?.type
-            if (next != null && !(block.type == BlockType.LIST_ITEM && next == BlockType.LIST_ITEM)) append("\n")
+            // A blank line before the next block, except inside a list.
+            val next = blocks.getOrNull(index + 1)
+            if (next != null && !(block.inList && next.inList)) append("\n")
         }
     }
 }
+
+private val ContentBlock.inList: Boolean
+    get() = type == BlockType.LIST_ITEM || (type == BlockType.PARAGRAPH && level != null)
+
+/** The paragraph of a block. The lines of an item start after its mark, further in at each level of its list. */
+private fun ContentBlock.paragraphStyle(): ParagraphStyle {
+    if (type == BlockType.RULE) return ParagraphStyle(textAlign = TextAlign.Center)
+    if (!inList) return ParagraphStyle(textDirection = TextDirection.Content)
+    val start = ((level ?: 1).coerceIn(1, DEEPEST_INDENT) - 1).toFloat()
+    val text = start + MARK_WIDTH
+    return ParagraphStyle(
+        textDirection = TextDirection.Content,
+        textIndent = TextIndent(firstLine = (if (type == BlockType.LIST_ITEM) start else text).em, restLine = text.em),
+    )
+}
+
+/** The number or the bullet of an item, which ends where a number of two digits does: a figure space is a digit wide. */
+private fun ContentBlock.mark(): String = (ordinal?.let { "$it." } ?: "•").padStart(3, '\u2007') + "\u00A0"
+
+/** The width of the mark of an item in em: two digits, a dot and a space, with the space between letters. */
+private const val MARK_WIDTH = 1.75f
+
+/** The level at which the indent, an em for each level, stops: the text needs the width, above all when it is large. */
+private const val DEEPEST_INDENT = 4
+
+private const val LEVEL_ID = "list-level"
+private const val RULE_ID = "rule"
+
+/**
+ * What the text of blocks draws in the place of words that only accessibility services read: nothing for the level of
+ * an item, which its indent shows, and a short line for a rule.
+ */
+internal val BlockContent: Map<String, InlineTextContent> = mapOf(
+    LEVEL_ID to InlineTextContent(Placeholder(0.01.em, 0.01.em, PlaceholderVerticalAlign.TextCenter)) {},
+    RULE_ID to InlineTextContent(Placeholder(6.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { HorizontalDivider() }
+    },
+)
 
 /** The runs of a line such as a display name or a content warning. */
 internal fun runsAnnotatedString(

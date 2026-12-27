@@ -60,6 +60,7 @@ enum ContentJSON {
         let type: String
         let runs: [Run]?
         let level: Int?
+        let ordinal: Int?
         let src: String?
         let alt: String?
         let width: Int?
@@ -71,6 +72,7 @@ enum ContentJSON {
             type = block.kind.rawValue
             runs = block.runs.isEmpty ? nil : block.runs.map(Run.init)
             level = block.level
+            ordinal = block.ordinal
             src = block.image?.url.absoluteString
             alt = block.image?.description
             width = block.image?.width
@@ -81,7 +83,7 @@ enum ContentJSON {
         }
 
         var description: String {
-            "\(type)\(level.map { " \($0)" } ?? "") \(runs ?? []) \(src ?? "") \(alt ?? "") \(rows ?? [])"
+            "\(type)\(level.map { " \($0)" } ?? "") \(ordinal.map { "\($0)." } ?? "") \(runs ?? []) \(src ?? "") \(alt ?? "") \(rows ?? [])"
         }
     }
 

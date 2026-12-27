@@ -57,4 +57,6 @@
     <string name="post_reply_waiting">Votre réponse est en attente d’approbation.</string>
     <string name="post_reply_declined">L’auteur a refusé votre réponse.</string>
     <string name="post_boost_waiting">Votre boost est en attente d’approbation.</string>
+    <string name="post_list_level">Niveau %1$d,</string>
+    <string name="post_rule">Séparateur</string>
 </resources>

@@ -454,7 +454,10 @@ private fun WithLinks(post: TimelinePost, onOpenLink: ((PostLink) -> Unit)?, con
 private fun Content(post: TimelinePost, open: OpenAction?, more: RowSemantics?) {
     val colors = postTextColors()
     val openLink = LocalOpenLink.current
-    val text = remember(post.content, colors, openLink) { postAnnotatedString(post.content, colors, openLink) }
+    val resources = LocalResources.current
+    val text = remember(post.content, colors, resources, openLink) {
+        postAnnotatedString(post.content, colors, resources, openLink)
+    }
     // Its own element for accessibility services, which offer its links. It is as wide as the post, so that a
     // paragraph aligns to the start of its own direction: a right-to-left paragraph to the right.
     Text(
@@ -465,7 +468,7 @@ private fun Content(post: TimelinePost, open: OpenAction?, more: RowSemantics?) 
         },
         // Each paragraph takes the direction of its own words, whatever the layout's direction.
         style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-        inlineContent = rememberEmojiContent(post.post.emojis),
+        inlineContent = BlockContent + rememberEmojiContent(post.post.emojis),
     )
 }
 

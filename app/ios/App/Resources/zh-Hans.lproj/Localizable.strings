@@ -186,6 +186,7 @@
 "Favourited" = "已喜欢";
 "I opened a voice room." = "我开了一个语音房间。";
 "I opened a voice room: %@" = "我开了一个语音房间：%@";
+"Level %lld" = "第 %lld 层";
 "Reacted" = "已回应";
 "Bookmarks" = "书签";
 "Boost awaiting approval." = "转发正在等待批准。";
@@ -875,6 +876,7 @@
 "Sending…" = "正在发送…";
 "Sensitive content" = "敏感内容";
 "Sensitive media" = "敏感媒体";
+"Separator" = "分隔线";
 "Server Drafts" = "服务器草稿";
 "Server Emoji" = "服务器表情";
 "Server Information" = "服务器信息";
