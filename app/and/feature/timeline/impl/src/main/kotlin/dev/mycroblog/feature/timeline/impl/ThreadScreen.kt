@@ -417,18 +417,7 @@ private fun ThreadItem(
     }
     if (focused) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-            Column {
-                post()
-                if (item.post.post.pendingBoost || item.post.post.pendingApproval) {
-                    Text(
-                        stringResource(R.string.compose_pending),
-                        Modifier.fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            post()
         }
     } else {
         post()

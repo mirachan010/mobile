@@ -264,7 +264,7 @@ extension RetentionPolicy.Exception {
         case .media: "Media"
         case .polls: "Polls"
         case .articles: "Articles"
-        case .visibility(let visibility): visibility.settingsTitle
+        case .visibility(let visibility): visibility.title
         }
     }
 }

@@ -101,6 +101,7 @@ data class PostRecord(
     val approvalRequired: Boolean = false,
     val pendingBoost: Boolean = false,
     val pendingApproval: Boolean = false,
+    val declinedApproval: Boolean = false,
     val favourited: Boolean = false,
     val boosted: Boolean = false,
     val bookmarked: Boolean = false,

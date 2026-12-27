@@ -67,6 +67,7 @@ import dev.mycroblog.core.designsystem.relativeTime
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.ContentRun
 import dev.mycroblog.core.model.PostLink
+import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.RunLink
 import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.model.TimelinePost
@@ -184,11 +185,12 @@ fun PostItem(
                         )
                     }
                 }
-                if (focused) FullTime(post.createdAt)
+                if (focused) FullTime(post)
                 if (!compact && (inlineActions == null || !shown)) Counts(post)
                 if (shown) {
                     if (inlineActions == null) ReactionChips(post.post) else inlineActions()
                 }
+                Approvals(post.post)
             }
         }
         // A post whose content is hidden has no actions, as its row of actions is hidden with it.
@@ -239,11 +241,35 @@ private fun Modifier.onTaps(onTap: () -> Unit, onLongPress: ((Offset) -> Unit)? 
     }
 }
 
-/** The date and time a post was posted, in full, as the post a thread was opened for shows it. */
+/** Who sees a post, and its date and time in full, as the post a thread was opened for shows them. */
 @Composable
-private fun FullTime(createdAt: Long) {
-    val time = dev.mycroblog.core.designsystem.readerDate(createdAt)
-    Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun FullTime(post: TimelinePost) {
+    val time = dev.mycroblog.core.designsystem.readerDate(post.createdAt)
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AudienceIcon(post.post)
+        Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** What the reader's reply or boost still waits for from the author of the other post, or was refused. */
+@Composable
+private fun Approvals(post: PostRecord) {
+    val notes = listOfNotNull(
+        R.string.post_reply_waiting.takeIf { post.pendingApproval },
+        R.string.post_reply_declined.takeIf { post.declinedApproval },
+        R.string.post_boost_waiting.takeIf { post.pendingBoost },
+    )
+    notes.forEach { note ->
+        Text(
+            stringResource(note),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -335,24 +361,18 @@ private fun Header(
         Column(horizontalAlignment = Alignment.End) {
             // The focused post shows its full time under its content instead.
             if (!focused) {
-                val time = @Composable {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Marks(marks, post.id)
+                    AudienceIcon(post.post)
                     Text(
                         relativeTime(post.createdAt),
                         maxLines = 1,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                if (marks.isEmpty()) {
-                    time()
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Marks(marks, post.id)
-                        time()
-                    }
                 }
             }
             if (post.edited) {

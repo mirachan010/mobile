@@ -29,6 +29,7 @@ data class PostQuote(
     val filter: String? = null,
     val warning: String? = null,
     val sensitive: Boolean = false,
+    val visibility: PostVisibility? = null,
 ) {
     val hidden get() = state == "muted_account" || state == "blocked_domain" ||
         filter != null || warning != null || sensitive
@@ -51,6 +52,7 @@ data class PostQuote(
                 post.filterLabel,
                 post.contentWarning?.plainText(),
                 post.sensitive,
+                post.visibility,
             )
         }
     }

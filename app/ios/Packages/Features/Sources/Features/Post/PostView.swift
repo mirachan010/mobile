@@ -346,6 +346,7 @@ struct PostView: View {
         VStack(alignment: .trailing, spacing: 2) {
             HStack(spacing: 4) {
                 if let marks = commands?.marks, !marks.isEmpty { PostMarks(marks: marks) }
+                if let audience = PostAudience(post) { PostAudienceIcon(audience: audience) }
                 PostAge(date: post.createdAt)
             }
             if post.isEdited { Text("Edited") }

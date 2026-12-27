@@ -17,16 +17,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,30 +64,14 @@ import dev.mycroblog.core.designsystem.PersonRow
 import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.deviceLanguages
 import dev.mycroblog.core.designsystem.languageName
+import dev.mycroblog.core.designsystem.post.icon
+import dev.mycroblog.core.designsystem.post.label
 import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.DraftPolicy
 import dev.mycroblog.core.model.DraftRule
 import dev.mycroblog.core.model.EventPoll
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostVisibility
-
-internal val PostVisibility.icon: ImageVector
-    get() = when (this) {
-        PostVisibility.PUBLIC -> Icons.Outlined.Public
-        PostVisibility.LOCAL -> Icons.Outlined.Home
-        PostVisibility.UNLISTED -> Icons.Outlined.VisibilityOff
-        PostVisibility.PRIVATE -> Icons.Outlined.Group
-        PostVisibility.DIRECT -> Icons.Outlined.AlternateEmail
-    }
-
-internal val PostVisibility.label: Int
-    get() = when (this) {
-        PostVisibility.PUBLIC -> R.string.compose_public
-        PostVisibility.LOCAL -> R.string.compose_local
-        PostVisibility.UNLISTED -> R.string.compose_unlisted
-        PostVisibility.PRIVATE -> R.string.compose_private
-        PostVisibility.DIRECT -> R.string.compose_direct
-    }
 
 private val PostVisibility.explanation: Int
     get() = when (this) {

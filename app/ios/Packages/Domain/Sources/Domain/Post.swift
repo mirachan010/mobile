@@ -189,6 +189,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     // Older cached posts have no visibility. Keep a reply private until the original is read again.
     private var storedVisibility: PostVisibility?
     public var visibility: PostVisibility { storedVisibility ?? .direct }
+    /// The visibility as the server gave it, or nil when the app cannot tell what it is.
+    public var knownVisibility: PostVisibility? { storedVisibility }
     /// The post on the web.
     public var url: URL?
     public var createdAt: Date
@@ -250,7 +252,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
         accountID: String,
         boostOf: String? = nil,
         inReplyToID: String? = nil,
-        visibility: PostVisibility = .public,
+        visibility: PostVisibility? = .public,
         url: URL? = nil,
         createdAt: Date,
         editedAt: Date? = nil,

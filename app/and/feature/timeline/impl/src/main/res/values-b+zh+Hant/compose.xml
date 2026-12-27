@@ -8,11 +8,6 @@
     <string name="compose_language">語言</string>
     <string name="compose_language_none">未設定</string>
     <string name="compose_audience">可見範圍</string>
-    <string name="compose_public">公開</string>
-    <string name="compose_local">本站</string>
-    <string name="compose_unlisted">悄悄公開</string>
-    <string name="compose_private">跟隨者</string>
-    <string name="compose_direct">提及的帳號</string>
     <string name="compose_attach">加入媒體</string>
     <string name="compose_description">媒體說明</string>
     <string name="compose_sensitive">敏感媒體</string>

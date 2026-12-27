@@ -7,6 +7,7 @@ struct PostContextCard: View {
     let excerpt: String
     let mediaCount: Int
     let notice: String?
+    let audience: PostAudience?
 
     init(item: TimelineItem) {
         author = item.author
@@ -14,6 +15,7 @@ struct PostContextCard: View {
         excerpt = post.article?.title ?? String(post.content.plainText.prefix(360))
         mediaCount = post.media.count + post.omittedMediaCount
         notice = post.displayedWarning?.spokenText ?? (post.isSensitive ? String(localized: "Sensitive content") : nil)
+        audience = PostAudience(post)
     }
 
     init(quote: PostQuote) {
@@ -21,6 +23,7 @@ struct PostContextCard: View {
         excerpt = quote.articleTitle ?? quote.content.plainText
         mediaCount = quote.mediaCount
         notice = nil
+        audience = quote.visibility.map(PostAudience.visibility)
     }
 
     var body: some View {
@@ -33,10 +36,16 @@ struct PostContextCard: View {
                 }
             } else {
                 if let author {
-                    VStack(alignment: .leading, spacing: 2) {
-                        RunsText(runs: author.displayName, textStyle: .subheadline).fontWeight(.semibold)
-                        if let handle = author.handle { Text(verbatim: handle).foregroundStyle(.secondary) }
-                    }.lineLimit(1).truncationMode(.tail)
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            RunsText(runs: author.displayName, textStyle: .subheadline).fontWeight(.semibold)
+                            if let handle = author.handle { Text(verbatim: handle).foregroundStyle(.secondary) }
+                        }
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if let audience { PostAudienceIcon(audience: audience) }
+                    }
                 }
                 if !excerpt.isEmpty { EmojiText(excerpt).lineLimit(3) }
                 if mediaCount > 0 {

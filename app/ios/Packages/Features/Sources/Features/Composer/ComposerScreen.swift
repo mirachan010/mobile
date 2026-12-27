@@ -253,7 +253,7 @@ struct ComposerScreen: View {
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             if model.draft.eventID != nil {
-                Label("Event Board", systemImage: "calendar")
+                Label(PostAudience.board.title, systemImage: PostAudience.board.symbol)
             } else if model.visibilities.isEmpty || model.visibilities == [model.draft.visibility] {
                 Label(model.draft.visibility.title, systemImage: model.draft.visibility.symbol)
             } else {
@@ -805,26 +805,6 @@ private struct ComposerIconStyle: ButtonStyle {
 }
 
 extension PostVisibility {
-    fileprivate var symbol: String {
-        switch self {
-        case .public: "globe"
-        case .local: "building.2"
-        case .unlisted: "lock.open"
-        case .private: "person.2"
-        case .direct: "lock"
-        }
-    }
-
-    fileprivate var title: LocalizedStringKey {
-        switch self {
-        case .public: "Public"
-        case .local: "Local"
-        case .unlisted: "Unlisted"
-        case .private: "Followers"
-        case .direct: "Direct"
-        }
-    }
-
     fileprivate var audience: LocalizedStringKey {
         switch self {
         case .public: "Anyone can see this post on public timelines."

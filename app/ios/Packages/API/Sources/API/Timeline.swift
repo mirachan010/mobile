@@ -120,7 +120,7 @@ extension Post {
             accountID: status.account.id,
             boostOf: status.boost?.id,
             inReplyToID: status.inReplyToId,
-            visibility: PostVisibility(rawValue: status.visibility.rawValue) ?? .direct,
+            visibility: PostVisibility(rawValue: status.visibility.rawValue),
             url: status.url.flatMap(URL.init(string:)),
             createdAt: status.createdAt,
             editedAt: status.editedAt,

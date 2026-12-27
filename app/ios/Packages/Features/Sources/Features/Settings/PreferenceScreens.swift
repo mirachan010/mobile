@@ -71,7 +71,7 @@ struct PreferenceScreen: View {
                 ForEach(
                     PostVisibility.allCases.filter { $0 != .direct || preferences.visibility == .direct }, id: \.self
                 ) {
-                    Text($0.settingsTitle).tag($0)
+                    Text($0.title).tag($0)
                 }
             }
             LanguagePicker(
@@ -188,16 +188,4 @@ extension InteractionKind {
 extension PostRule.Audience {
     /// In the settings the rule is about every new post, not about one.
     fileprivate var settingsTitle: LocalizedStringKey { self == .everyone ? "Everyone" : title }
-}
-
-extension PostVisibility {
-    var settingsTitle: LocalizedStringKey {
-        switch self {
-        case .public: "Public"
-        case .local: "Local"
-        case .unlisted: "Unlisted"
-        case .private: "Followers"
-        case .direct: "Direct"
-        }
-    }
 }

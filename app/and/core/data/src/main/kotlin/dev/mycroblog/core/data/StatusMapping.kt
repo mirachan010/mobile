@@ -137,6 +137,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
         approvalRequired = permissions?.reply == InteractionPermission.PENDING,
         pendingBoost = boostApproval?.value == "pending",
         pendingApproval = approval?.value == "pending",
+        declinedApproval = approval?.value == "rejected",
         favourited = favourited == true,
         boosted = this.boosted == true,
         bookmarked = bookmarked == true,

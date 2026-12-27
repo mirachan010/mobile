@@ -38,4 +38,13 @@
         <item quantity="other">%1$d 個最愛</item>
     </plurals>
     <string name="post_filtered">符合過濾器：%1$s</string>
+    <string name="post_public">公開</string>
+    <string name="post_local">本站</string>
+    <string name="post_unlisted">悄悄公開</string>
+    <string name="post_private">跟隨者</string>
+    <string name="post_direct">提及的帳號</string>
+    <string name="post_board">活動留言板</string>
+    <string name="post_reply_waiting">你的回覆正在等待作者核准。</string>
+    <string name="post_reply_declined">作者拒絕了你的回覆。</string>
+    <string name="post_boost_waiting">你的轉發正在等待作者核准。</string>
 </resources>

@@ -38,4 +38,13 @@
         <item quantity="other">%1$d 次喜欢</item>
     </plurals>
     <string name="post_filtered">匹配过滤器：%1$s</string>
+    <string name="post_public">公开</string>
+    <string name="post_local">本站</string>
+    <string name="post_unlisted">悄悄公开</string>
+    <string name="post_private">关注者</string>
+    <string name="post_direct">被提及的账号</string>
+    <string name="post_board">活动留言板</string>
+    <string name="post_reply_waiting">你的回复正在等待作者批准。</string>
+    <string name="post_reply_declined">作者拒绝了你的回复。</string>
+    <string name="post_boost_waiting">你的转发正在等待作者批准。</string>
 </resources>

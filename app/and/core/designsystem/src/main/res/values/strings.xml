@@ -53,4 +53,14 @@
         <item quantity="other">%d favourites</item>
     </plurals>
     <string name="post_filtered">Matches filter: %1$s</string>
+    <!-- Who sees a post, as the icon beside its time says it. -->
+    <string name="post_public">Public</string>
+    <string name="post_local">Local</string>
+    <string name="post_unlisted">Unlisted</string>
+    <string name="post_private">Followers</string>
+    <string name="post_direct">Mentioned accounts</string>
+    <string name="post_board">Event board</string>
+    <string name="post_reply_waiting">Your reply waits for the author’s approval.</string>
+    <string name="post_reply_declined">The author declined your reply.</string>
+    <string name="post_boost_waiting">Your boost waits for the author’s approval.</string>
 </resources>
