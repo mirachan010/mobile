@@ -84,6 +84,18 @@ public data class VoiceRoom(
   @SerialName("participants")
   public val participants: List<VoiceRoomParticipant>,
   /**
+   * Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+   * `write:blocks`, and is omitted without them.
+   */
+  @SerialName("blocks_participant")
+  public val blocksParticipant: Boolean? = null,
+  /**
+   * Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+   * `write:mutes`, and is omitted without them.
+   */
+  @SerialName("mutes_participant")
+  public val mutesParticipant: Boolean? = null,
+  /**
    * Whether the user may become a speaker in the room now without raising a hand
    * (`POST /voice/rooms/{id}/speaker`): true for the host and the co-hosts, and for the
    * participants with a permission to speak (a granted raised hand, a grant, or an invitation

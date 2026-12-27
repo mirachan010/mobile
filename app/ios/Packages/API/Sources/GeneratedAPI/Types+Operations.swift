@@ -29882,7 +29882,8 @@ package enum Operations {
     ///
     /// The open voice chat rooms that the user sees: the rooms where the user follows the host or
     /// a speaker first, then by the most participants. With `tag`, only the rooms with that
-    /// hashtag.
+    /// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+    /// those the user is invited to.
     ///
     ///
     /// - Remark: HTTP `GET /voice/rooms`.
@@ -34356,8 +34357,8 @@ package enum Operations {
     /// alive: keep sending its heartbeats. Events:
     ///
     /// - `state`: the room and its participants changed. `data` is a `VoiceRoom`; each
-    ///   participant has its `session` while it is alive, `blocked` marks the participants in a
-    ///   block relation with the user, and `can_speak` is the user's. At most one `state` arrives
+    ///   participant has its `session` while it is alive, and `blocks_participant`,
+    ///   `mutes_participant` and `can_speak` are the user's. At most one `state` arrives
     ///   each second, with the newest room.
     /// - `mic`: a participant turned the microphone on or off. `data` is a `VoiceStreamMic`.
     /// - `reaction`: a participant reacted. `data` is a `VoiceStreamReaction`. The reactions of the
@@ -35646,7 +35647,9 @@ package enum Operations {
     ///
     /// The events that the user sees and that have not ended, the nearest start first; with
     /// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-    /// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+    /// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+    /// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+    /// that the user answered, co-organizes, or is invited to. A
     /// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
     /// list that it came from, so send it with the same `ended`.
     ///
@@ -37268,7 +37271,8 @@ package enum Operations {
     /// search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
     /// vote in it by its ID with the operations of statuses, and its author edits and deletes it
     /// there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-    /// not see). A post whose author and the user block each other is left out.
+    /// not see). A post is left out when its author or the user blocks the
+    /// other, or the user mutes its author.
     ///
     ///
     /// - Remark: HTTP `GET /events/{id}/board`.

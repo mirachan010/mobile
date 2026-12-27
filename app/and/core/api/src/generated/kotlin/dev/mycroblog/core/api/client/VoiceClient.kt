@@ -46,7 +46,8 @@ public class VoiceClient(
    * List the open voice chat rooms
    * The open voice chat rooms that the user sees: the rooms where the user follows the host or
    * a speaker first, then by the most participants. With `tag`, only the rooms with that
-   * hashtag.
+   * hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+   * those the user is invited to.
    *
    *
    * Parameters:
@@ -1600,8 +1601,8 @@ public class VoiceClient(
    * alive: keep sending its heartbeats. Events:
    *
    * - `state`: the room and its participants changed. `data` is a `VoiceRoom`; each
-   *   participant has its `session` while it is alive, `blocked` marks the participants in a
-   *   block relation with the user, and `can_speak` is the user's. At most one `state` arrives
+   *   participant has its `session` while it is alive, and `blocks_participant`,
+   *   `mutes_participant` and `can_speak` are the user's. At most one `state` arrives
    *   each second, with the newest room.
    * - `mic`: a participant turned the microphone on or off. `data` is a `VoiceStreamMic`.
    * - `reaction`: a participant reacted. `data` is a `VoiceStreamReaction`. The reactions of the
