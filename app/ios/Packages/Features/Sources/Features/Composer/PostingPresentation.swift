@@ -194,6 +194,8 @@ final class Posting {
     let browse: () -> Void
     let showOutbox: () -> Void
     let presentWithSource: (PostDraft, TimelineItem?) -> Void
+    /// Who takes part in the conversation on the screen. Its replies are for all of them.
+    private var conversation: [Account] = []
 
     init(
         account: SignedInAccount, outbox: any PostOutbox, share: @escaping (SharedLink) -> Void,
@@ -208,11 +210,23 @@ final class Posting {
         self.presentWithSource = presentWithSource
     }
 
+    /// The same for the screen of a conversation of `accounts`.
+    func within(_ accounts: [Account]) -> Posting {
+        let posting = Posting(
+            account: account, outbox: outbox, share: share, browse: browse, showOutbox: showOutbox,
+            presentWithSource: presentWithSource)
+        posting.conversation = accounts
+        return posting
+    }
+
     func present(_ draft: PostDraft) { presentWithSource(draft, nil) }
 
     func open(_ item: TimelineItem?, _ direct: Bool) {
         guard direct || item?.post.actions?.allowsReply != false else { return }
-        var draft = direct ? PostComposer.newMessage(as: account) : PostComposer.newDraft(replyingTo: item, as: account)
+        var draft =
+            direct
+            ? PostComposer.newMessage(as: account)
+            : PostComposer.newDraft(replyingTo: item, in: conversation, as: account)
         if direct, let defaults = account.postingDefaults { draft.apply(defaults) }
         presentWithSource(draft, direct ? nil : item)
     }

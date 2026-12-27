@@ -311,9 +311,13 @@ public struct TimelineItem: Sendable, Hashable, Identifiable {
         self.boostedBy = boostedBy
     }
 
-    /// What a reply that `reader` writes starts with: the author and the accounts that the post mentions, but the reader.
-    /// The server notifies those whom the text of a reply mentions, and nobody else.
-    public func replyMentions(for reader: String) -> String {
+    /// Whether `reader` may still vote in the poll of the post. The author sees how it stands instead.
+    public func takesVote(of reader: String) -> Bool { post.poll?.isOpen() == true && author.id != reader }
+
+    /// What a reply that `reader` writes starts with: the author and the accounts that the post mentions, and in a
+    /// direct message the others of its `conversation`, but the reader. The server notifies those whom the text of a
+    /// reply mentions, and nobody else.
+    public func replyMentions(for reader: String, in conversation: [Account] = []) -> String {
         var others = post.actions?.mentions ?? [:]
         others.removeValue(forKey: author.id)
         others.removeValue(forKey: reader)
@@ -321,6 +325,10 @@ public struct TimelineItem: Sendable, Hashable, Identifiable {
         if author.id != reader, let handle = author.handle {
             handles.removeAll { $0 == handle }
             handles.insert(handle, at: 0)
+        }
+        if post.visibility == .direct {
+            for case let handle? in conversation.filter({ $0.id != reader }).map(\.handle)
+            where !handles.contains(handle) { handles.append(handle) }
         }
         return handles.map { $0 + " " }.joined()
     }

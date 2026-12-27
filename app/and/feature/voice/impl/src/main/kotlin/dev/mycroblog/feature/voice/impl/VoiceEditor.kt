@@ -94,13 +94,18 @@ private fun RoomForm(
     var limit by rememberSaveable { mutableStateOf(original.capacity?.toString().orEmpty()) }
     var visibility by rememberSaveable { mutableStateOf(original.visibility) }
     var speakers by rememberSaveable { mutableStateOf(original.speakers) }
-    var publishes by rememberSaveable { mutableStateOf(false) }
+    var publishes by rememberSaveable { mutableStateOf(true) }
     // The post says the name of the room until the person writes their own.
     var post by rememberSaveable { mutableStateOf<String?>(null) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val language = chosen ?: model.postLanguage
     val hashtags = tags.split(Regex("[,\\s]+")).map { it.removePrefix("#") }.filter(String::isNotBlank)
     val linked = new && visibility in LINKED
+    val opening = post ?: if (name.isBlank()) {
+        stringResource(R.string.voice_opening_text_unnamed)
+    } else {
+        stringResource(R.string.voice_opening_text, name.trim())
+    }
     val value = VoiceSettings(
         name.trim(),
         icon,
@@ -109,7 +114,7 @@ private fun RoomForm(
         visibility,
         speakers,
         limit.toIntOrNull(),
-        if (linked && publishes) post ?: name.trim() else null,
+        if (linked && publishes) opening else null,
         if (linked && publishes) language else "",
     )
     // The server has no way back to "no limit of its own" for a room that is open.
@@ -175,7 +180,7 @@ private fun RoomForm(
             if (publishes) {
                 FormField(
                     stringResource(R.string.voice_opening_post),
-                    post ?: name,
+                    opening,
                     { post = it },
                     singleLine = false,
                 )

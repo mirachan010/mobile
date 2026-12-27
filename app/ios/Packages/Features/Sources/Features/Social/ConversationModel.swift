@@ -8,6 +8,8 @@ final class ConversationModel {
     let id: String
     /// The message whose thread is shown.
     private(set) var postID: String?
+    /// Who takes part in it.
+    private(set) var accounts: [Account] = []
     private(set) var error: String?
     private let social: SocialModel
     /// Whether the thread of a post, as the reader has it, shows a message.
@@ -44,7 +46,7 @@ final class ConversationModel {
                             nil
                         }
                     }.first
-                    if let stored { show(stored.latest.post) }
+                    if let stored { show(stored) }
                     if !hasAsked || stored?.unread == true { read() }
                     hasAsked = true
                 }
@@ -73,7 +75,7 @@ final class ConversationModel {
                 do {
                     let conversation = try await social.markRead(id)
                     guard !Task.isCancelled else { return }
-                    show(conversation.latest.post)
+                    show(conversation)
                 } catch {
                     guard !Task.isCancelled else { return }
                     if postID == nil { self.error = socialError(error) }
@@ -85,7 +87,9 @@ final class ConversationModel {
 
     /// A message that answers one of the thread shown enters it. For any other one the thread is that of the message:
     /// the server gives a post the messages above and below it, not the other branches of the conversation.
-    private func show(_ message: Post) {
+    private func show(_ conversation: Conversation) {
+        if accounts != conversation.accounts { accounts = conversation.accounts }
+        let message = conversation.latest.post
         guard message.id != latest?.id, message.createdAt >= latest?.createdAt ?? .distantPast else { return }
         latest = message
         if let postID, thread(postID, message) { return }

@@ -154,10 +154,13 @@ final class PostComposer: Identifiable {
         return draft
     }
 
-    static func newDraft(replyingTo item: TimelineItem?, as account: SignedInAccount) -> PostDraft {
+    /// `conversation` is who takes part in the one that the reply starts from.
+    static func newDraft(
+        replyingTo item: TimelineItem?, in conversation: [Account] = [], as account: SignedInAccount
+    ) -> PostDraft {
         var draft = PostDraft(replyTo: item?.post.id)
         draft.language = LanguageNames.forNewPosts(account.postingDefaults?.language)
-        if let item { draft.text = item.replyMentions(for: account.accountID) }
+        if let item { draft.text = item.replyMentions(for: account.accountID, in: conversation) }
         if let event = item?.post.eventID {
             draft.eventID = event
             return draft

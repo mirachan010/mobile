@@ -166,6 +166,8 @@
 "Bookmarked" = "Mit Lesezeichen";
 "Boosted" = "Geboostet";
 "Favourited" = "Favorisiert";
+"I opened a voice room." = "Ich habe einen Sprachraum geöffnet.";
+"I opened a voice room: %@" = "Ich habe einen Sprachraum geöffnet: %@";
 "Reacted" = "Reagiert";
 "Bookmarks" = "Lesezeichen";
 "Boost awaiting approval." = "Boost wartet auf Genehmigung.";

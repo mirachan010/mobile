@@ -183,6 +183,8 @@
 "Bookmarked" = "已加书签";
 "Boosted" = "已转发";
 "Favourited" = "已喜欢";
+"I opened a voice room." = "我开了一个语音房间。";
+"I opened a voice room: %@" = "我开了一个语音房间：%@";
 "Reacted" = "已回应";
 "Bookmarks" = "书签";
 "Boost awaiting approval." = "转发正在等待批准。";

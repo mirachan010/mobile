@@ -137,6 +137,7 @@ private struct MessageThread: View {
     let id: String
     @State private var conversation: ConversationModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.posting) private var posting
 
     init(session: ReaderSession, model: SocialModel, id: String) {
         self.session = session
@@ -152,6 +153,7 @@ private struct MessageThread: View {
         Group {
             if let postID = conversation.postID {
                 SocialThread(session: session, model: model, id: postID).id(postID)
+                    .environment(\.posting, posting?.within(conversation.accounts))
             } else if let error = conversation.error {
                 FailureView(message: error, retry: conversation.retry)
             } else {

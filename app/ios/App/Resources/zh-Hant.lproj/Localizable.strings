@@ -183,6 +183,8 @@
 "Bookmarked" = "已加入書籤";
 "Boosted" = "已轉發";
 "Favourited" = "已加入最愛";
+"I opened a voice room." = "我開了一個語音聊天室。";
+"I opened a voice room: %@" = "我開了一個語音聊天室：%@";
 "Reacted" = "已表情回應";
 "Bookmarks" = "書籤";
 "Boost awaiting approval." = "轉發正在等待核准。";

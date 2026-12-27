@@ -63,6 +63,7 @@ class ComposeViewModelTest {
     private val server = FakeServer()
     private val composer = FakeComposer()
     private var threads = unused<ThreadStore>()
+    private var people = unused<Notifications>()
 
     private fun editing(
         key: ComposeKey = ComposeKey(origin, "me"),
@@ -79,7 +80,7 @@ class ComposeViewModelTest {
                     outbox,
                     accounts,
                     threads,
-                    unused<Notifications>(),
+                    people,
                     server,
                     composer,
                     unused<Socials>(),
@@ -169,6 +170,19 @@ class ComposeViewModelTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun aReplyFromAConversationIsForAllOfIt() {
+        people = object : Notifications by unused() {
+            override fun account(context: ReaderContext, id: String) =
+                flowOf(Account(id, emptyList(), "@$id", null, emptyList(), null))
+        }
+        val key = ComposeKey(origin, "me", replyId = "post", conversation = listOf("zoe", "me", "ann"))
+        answering(PostVisibility.DIRECT)
+        editing(key) { assertEquals("@zoe @bob@two.example @ann ", it.draft?.text) }
+        answering(PostVisibility.PUBLIC)
+        editing(key) { assertEquals("@zoe @bob@two.example ", it.draft?.text) }
     }
 
     /** Has the device hold the post "post" of Zoe, which mentions Zoe, the reader and Bob. */

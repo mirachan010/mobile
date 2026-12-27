@@ -264,7 +264,9 @@ struct PostView: View {
     @ViewBuilder private var closing: some View {
         if !isContentHidden {
             // Below, the actions of a signed-in reader take the votes of an open poll.
-            if let poll = post.poll, socialModel == nil || !poll.isOpen() { PollView(poll: poll) }
+            if let poll = post.poll, !(socialModel.map { item.takesVote(of: $0.account.accountID) } ?? false) {
+                PollView(poll: poll)
+            }
             if let card = post.card {
                 PostLinkPreview(card: card, hidden: post.isSensitive && !isMediaShown)
                 if post.isSensitive && card.image != nil {

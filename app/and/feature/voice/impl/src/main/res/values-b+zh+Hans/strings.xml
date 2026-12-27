@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">谁可以加入</string>
     <string name="voice_who_can_speak">谁可以发言</string>
     <string name="voice_opening_post">开场帖子</string>
+    <string name="voice_opening_text">我开了一个语音房间：%1$s</string>
+    <string name="voice_opening_text_unnamed">我开了一个语音房间。</string>
     <string name="voice_save">保存</string>
     <string name="voice_restricted">此房间正在进行，但此账号无法使用。</string>
     <string name="voice_room_ended">此房间已结束</string>

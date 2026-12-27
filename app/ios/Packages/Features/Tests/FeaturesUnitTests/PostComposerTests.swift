@@ -495,6 +495,35 @@ struct PostComposerTests {
         #expect(!PostComposer(account: author, outbox: RecordingOutbox(), draft: draft) {}.hasContent)
     }
 
+    @Test func aReplyFromAConversationIsForAllOfIt() {
+        func person(_ id: String) -> Account { Account(id: id, displayName: [], handle: "@" + id, avatar: nil) }
+        let all = [person("bob"), person("zoe"), person(author.accountID)]
+        func text(_ visibility: PostVisibility) -> String {
+            let post = Post(id: "post", accountID: "zoe", visibility: visibility, createdAt: .now, content: [])
+            let item = TimelineItem(id: post.id, post: post, author: person("zoe"))
+            return PostComposer.newDraft(replyingTo: item, in: all, as: author).text
+        }
+        #expect(text(.direct) == "@zoe @bob ")
+        #expect(text(.public) == "@zoe ")
+    }
+
+    @Test func onlyOthersVoteInAPoll() {
+        let zoe = Account(id: "zoe", displayName: [], handle: "@zoe", avatar: nil)
+        var post = Post(id: "post", accountID: zoe.id, createdAt: .now, content: [])
+        #expect(!TimelineItem(id: post.id, post: post, author: zoe).takesVote(of: author.accountID))
+        post.poll = PostPoll(
+            id: "poll", options: [.init(title: "A", votes: 1), .init(title: "B", votes: 0)], multiple: false,
+            voted: false, ownVotes: [], expired: false, expiresAt: nil, votes: 1)
+        let item = TimelineItem(id: post.id, post: post, author: zoe)
+        #expect(item.takesVote(of: author.accountID))
+        #expect(!item.takesVote(of: zoe.id))
+    }
+
+    @Test func thePostAboutANewRoomNamesIt() {
+        #expect(RoomEditor.opening(of: "Tea ") == "I opened a voice room: Tea")
+        #expect(RoomEditor.opening(of: " ") == "I opened a voice room.")
+    }
+
     @Test func aReplyToMyOwnPostThatMentionsNobodyStartsEmpty() {
         let me = Account(id: author.accountID, displayName: [], handle: "@alice", avatar: nil)
         let post = Post(id: "mine", accountID: me.id, visibility: .public, createdAt: .now, content: [])
