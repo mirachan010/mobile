@@ -106,6 +106,7 @@ class CompactFeedTest {
         profile = {},
         hashtag = {},
         voice = {},
+        event = {},
         reselected = emptyFlow(),
     )
 

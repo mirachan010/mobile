@@ -296,7 +296,7 @@ extension RoomOptions {
 }
 
 extension Components.Schemas.VoiceRoomIcon {
-    fileprivate var runs: [ContentRun] {
+    var runs: [ContentRun] {
         [ContentRun(content: emoji.flatMap { CustomEmoji($0) }.map { .emoji($0) } ?? .text(name))]
     }
 }

@@ -246,6 +246,7 @@ public struct RootView: View {
         .environment(\.openMedia, mediaViewer)
         .modifier(KeepsPlaces(positions: threadPositions, screens: window.screens))
         .environment(\.socialModel, session.social(in: shownContext))
+        .environment(\.serverOrigin, shownContext?.origin)
         .opensScreens(open)
         .opensLinksInAppBrowser()
         .fullScreenCover(item: $mediaViewer.request) { request in

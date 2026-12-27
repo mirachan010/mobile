@@ -42,6 +42,7 @@ class ReaderActions(
     val profile: (String) -> Unit,
     val hashtag: (String) -> Unit,
     val voice: (String) -> Unit,
+    val event: (String) -> Unit,
     val reselected: Flow<Unit>,
     /** Whether an account that is not shown has unread notifications. Only what shows it reads it. */
     val unreadElsewhere: () -> Boolean = { false },
@@ -49,6 +50,8 @@ class ReaderActions(
     fun open(link: PostLink) = when (link) {
         is PostLink.Profile -> profile(link.accountId)
         is PostLink.Hashtag -> hashtag(link.name)
+        is PostLink.Room -> voice(link.id)
+        is PostLink.Event -> event(link.id)
     }
 }
 

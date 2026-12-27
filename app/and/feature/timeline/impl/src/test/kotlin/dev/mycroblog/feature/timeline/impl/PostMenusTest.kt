@@ -146,7 +146,7 @@ class PostMenusTest {
             override fun <T : ViewModel> create(modelClass: Class<T>): T = model as T
         }
         ViewModelProvider(owner.viewModelStore, factory)[SocialViewModel::class.java]
-        val reader = ReaderActions(account, {}, {}, {}, {}, {}, {}, emptyFlow())
+        val reader = ReaderActions(account, {}, {}, {}, {}, {}, {}, {}, emptyFlow())
         screen.setup().get().setContent {
             MaterialTheme {
                 CompositionLocalProvider(

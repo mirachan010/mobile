@@ -18,7 +18,6 @@
         <item quantity="one">%d participant</item>
         <item quantity="other">%d participants</item>
     </plurals>
-    <string name="voice_ended">This voice room has ended</string>
     <string name="voice_join">Join</string>
     <string name="poll_vote">Vote</string>
     <plurals name="poll_votes">

@@ -1,7 +1,5 @@
 package dev.mycroblog.core.designsystem.post
 
-import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
@@ -16,18 +14,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Reply
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -39,12 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -60,18 +51,23 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.Avatar
+import dev.mycroblog.core.designsystem.LocalReaderOptions
 import dev.mycroblog.core.designsystem.LocalRevealedRow
-import dev.mycroblog.core.designsystem.MotionImage
 import dev.mycroblog.core.designsystem.R
 import dev.mycroblog.core.designsystem.relativeTime
 import dev.mycroblog.core.model.Account
+import dev.mycroblog.core.model.ContentBlock
 import dev.mycroblog.core.model.ContentRun
+import dev.mycroblog.core.model.CustomEmoji
+import dev.mycroblog.core.model.LinkedPage
 import dev.mycroblog.core.model.PostLink
+import dev.mycroblog.core.model.PostLinkCard
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.RunLink
 import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.model.TimelinePost
 import dev.mycroblog.core.model.inApp
+import dev.mycroblog.core.model.leavingOut
 
 /**
  * A post as every list of posts shows it (#41): who boosted it, its author and time, its content warning, its content
@@ -86,9 +82,9 @@ import dev.mycroblog.core.model.inApp
  * opened for, shows its full time. A reply in a thread at [replyLevel] (1 for a direct reply, 0 for none) says its
  * level to accessibility services, which do not see its indent.
  *
- * A poll can be answered with [onVote], and a voice room is entered with [onOpenVoice]. The focused article shows its
- * body in [article]. A mention or a hashtag in the text opens with [onOpenLink]; every other link, and all without
- * it, opens through the LocalUriHandler. The counts stand beside the [inlineActions], which draw them; without any,
+ * A poll can be answered with [onVote]. The focused article shows its body in [article]. A mention or a hashtag in the
+ * text, and the card of a page of the server at [origin], open with [onOpenLink], or a post with [onOpenQuote]; every
+ * other link, and all without them, opens through the LocalUriHandler. The counts stand beside the [inlineActions], which draw them; without any,
  * they have their line.
  *
  * A [compact] post (#246) has neither the counts nor a row of actions: its [inlineActions] draw what is left of them,
@@ -110,11 +106,11 @@ fun PostItem(
     onProfile: (() -> Unit)? = null,
     inlineActions: (@Composable () -> Unit)? = null,
     onVote: ((List<Int>) -> Unit)? = null,
-    onOpenVoice: ((String) -> Unit)? = null,
     onOpenLink: ((PostLink) -> Unit)? = null,
     article: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     swipe: PostSwipe? = null,
+    origin: String? = null,
 ) {
     val filter = post.post.filterLabel
     // The stored CW choice is independent of each visit's filter reveal. The thread manages
@@ -133,6 +129,11 @@ fun PostItem(
     }
     val warning = post.contentWarning
     val shown = warning == null || expanded
+    // The card of a page stands for the link to it that ends the text.
+    val text = remember(post.post, origin) {
+        val page = post.post.page
+        if (page == null || origin == null) post.content else post.content.leavingOut(page, origin)
+    }
     dev.mycroblog.core.designsystem.MotionRegion(post.id, modifier) { input ->
         val openLabel = stringResource(R.string.post_open_thread)
         val level = if (replyLevel > 0) stringResource(R.string.post_reply_level, replyLevel) else null
@@ -153,14 +154,11 @@ fun PostItem(
                     val articleSummary = post.post.article
                     if (articleSummary != null) {
                         ArticleHeading(articleSummary, open.takeIf { article == null })
-                    } else if (post.content.isNotEmpty()) {
-                        WithLinks(post, onOpenLink) { Content(post, open, more) }
+                    } else if (text.isNotEmpty()) {
+                        WithLinks(post, onOpenLink) { Content(text, post.post.emojis, open, more) }
                     }
                     post.post.poll?.let { PollBlock(it, onVote) }
-                    post.post.voiceRoom?.let { VoiceRoomRow(it, onOpenVoice) }
-                    post.post.card?.let { card ->
-                        PostLinkPreview(card, post.post.sensitive, mediaShown, onToggleMedia)
-                    }
+                    PostCard(post.post, origin, mediaShown, onToggleMedia, onOpenQuote, onOpenLink)
                     post.post.quote?.let { QuotePreview(it, onOpenQuote) }
                     if (post.hasUnshownContent) UnshownContent(post.url)
                     if (post.media.isNotEmpty()) {
@@ -451,12 +449,12 @@ private fun WithLinks(post: TimelinePost, onOpenLink: ((PostLink) -> Unit)?, con
 }
 
 @Composable
-private fun Content(post: TimelinePost, open: OpenAction?, more: RowSemantics?) {
+private fun Content(blocks: List<ContentBlock>, emojis: List<CustomEmoji>, open: OpenAction?, more: RowSemantics?) {
     val colors = postTextColors()
     val openLink = LocalOpenLink.current
     val resources = LocalResources.current
-    val text = remember(post.content, colors, resources, openLink) {
-        postAnnotatedString(post.content, colors, resources, openLink)
+    val text = remember(blocks, colors, resources, openLink) {
+        postAnnotatedString(blocks, colors, resources, openLink)
     }
     // Its own element for accessibility services, which offer its links. It is as wide as the post, so that a
     // paragraph aligns to the start of its own direction: a right-to-left paragraph to the right.
@@ -468,7 +466,7 @@ private fun Content(post: TimelinePost, open: OpenAction?, more: RowSemantics?) 
         },
         // Each paragraph takes the direction of its own words, whatever the layout's direction.
         style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-        inlineContent = BlockContent + rememberEmojiContent(post.post.emojis),
+        inlineContent = BlockContent + rememberEmojiContent(emojis),
     )
 }
 
@@ -503,64 +501,79 @@ private fun Count(icon: ImageVector, count: Int) {
 }
 
 @Composable
-private fun PostLinkPreview(
-    card: dev.mycroblog.core.model.PostLinkCard,
-    sensitive: Boolean,
-    shown: Boolean,
-    toggle: () -> Unit,
-) {
+private fun PostLinkPreview(card: PostLinkCard, hidden: Boolean) {
     val handler = LocalUriHandler.current
-    val small = dev.mycroblog.core.designsystem.LocalReaderOptions.current.smallCards
-    val hidden = sensitive && !shown
+    val small = LocalReaderOptions.current.smallCards
     val preview = remember(card, small, hidden) { card.preview(small, hidden) }
-    OutlinedCard(onClick = { handler.openUri(card.url) }, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            preview.banner?.let {
-                MotionImage(it, card.alt, Modifier.fillMaxWidth().heightIn(max = 260.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                preview.thumbnail?.let {
-                    MotionImage(
-                        it,
-                        card.alt,
-                        Modifier.size(72.dp).clip(RoundedCornerShape(6.dp)),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        preview.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Start,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    preview.summary?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Start,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    preview.site?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Start,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
+    PostCardFrame(preview.banner, preview.thumbnail, card.alt, onClick = { handler.openUri(card.url) }) {
+        Text(
+            preview.title,
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Start,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        preview.summary?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Start,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        preview.site?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
-    if (sensitive && card.image != null) {
-        TextButton(onClick = toggle) {
-            Text(stringResource(if (shown) R.string.post_show_less else R.string.post_show_more))
+}
+
+/**
+ * The one card of the [post]: that of the page of the server at [origin] it links to, or else that of another page. A
+ * page opens in the app, with [openPost] or [openLink], or else on the web.
+ */
+@Composable
+private fun PostCard(
+    post: PostRecord,
+    origin: String?,
+    mediaShown: Boolean,
+    onToggleMedia: () -> Unit,
+    openPost: ((String) -> Unit)?,
+    openLink: ((PostLink) -> Unit)?,
+) {
+    val page = post.page
+    val card = post.card
+    val hidden = post.sensitive && !mediaShown
+    val browser = LocalUriHandler.current
+    val image = if (page != null) {
+        LinkedPageCard(page, hidden) {
+            val link = when (page) {
+                is LinkedPage.Room -> PostLink.Room(page.id)
+                is LinkedPage.Event -> PostLink.Event(page.id)
+                is LinkedPage.Profile -> PostLink.Profile(page.account.id)
+                is LinkedPage.Post -> null
+            }
+            when {
+                page is LinkedPage.Post && openPost != null -> openPost(page.id)
+                link != null && openLink != null -> openLink(link)
+                else -> origin?.let(page::address)?.let(browser::openUri)
+            }
+        }
+        (page as? LinkedPage.Post)?.image
+    } else {
+        if (card != null) PostLinkPreview(card, hidden)
+        card?.image
+    }
+    if (post.sensitive && image != null) {
+        TextButton(onClick = onToggleMedia) {
+            Text(stringResource(if (mediaShown) R.string.post_show_less else R.string.post_show_more))
         }
     }
 }

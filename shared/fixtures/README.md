@@ -11,6 +11,8 @@ fails both.
   host it shows, or `null` for both when the address is invalid.
 - `post-content/cases.json`: the HTML of a post's content, and the plain text of a content warning or a display
   name, with its custom emoji, and the blocks of styled and linked runs a client shows of it.
+- `own-pages/cases.json`: the HTML of a post, the page of the server at `origin` that a card shows with it, and the text
+  a client shows: a link to that page that ends the text is left out, since the card stands for it.
 - `timeline-page/`: a page of `GET /api/v1/timelines/local`, and what a client shows of each post: the author,
   who boosted it, the content warning, what is hidden, the media, and the counts. An empty display name shows
   the username, or the domain when that is empty too; the handle is `@` and `acct`, or none when `acct` is empty; the
