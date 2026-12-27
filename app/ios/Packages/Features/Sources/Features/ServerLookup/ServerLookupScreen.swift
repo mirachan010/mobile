@@ -46,6 +46,7 @@ public struct ServerLookupScreen: View {
                         scanning = true
                     } label: {
                         Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+                            .labelStyle(.titleAndIcon)  // A list tints the icon of its own style like the button (#271).
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
