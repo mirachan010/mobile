@@ -158,6 +158,16 @@ struct TimelinePageFixtureTests {
         )
     }
 
+    /// A link that is no hashtag by its class is one when `tags[].links` names it (#290).
+    @Test func aLinkTheServerNamesIsAHashtag() throws {
+        let posts = try Self.page().items.map(\.post)
+        let post = try #require(posts.first { $0.hashtagLinks != nil }, "the page has no named hashtag")
+        #expect(post.hashtagLinks == ["https://remote.example/tags/dogs": "dogs"])
+        let links = post.content.flatMap(\.runs).compactMap(\.link)
+        #expect(links.contains(ContentLink(kind: .url, href: "https://remote.example/tags/dogs")))
+        #expect(try JSONDecoder().decode(Post.self, from: JSONEncoder().encode(post)) == post)
+    }
+
     /// A boost is one entry of the timeline with its own ID, whose post is the boosted one.
     @Test func aBoostShowsTheBoostedPostUnderItsOwnID() throws {
         let boost = try #require(try Self.page().items.first { $0.boostedBy != nil }, "the page has no boost")

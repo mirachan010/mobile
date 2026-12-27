@@ -116,6 +116,8 @@ data class PostRecord(
     val mentionedHandles: Map<String, String> = emptyMap(),
     /** The IDs of the accounts the server names in the post, by the addresses of their links. */
     val mentionLinks: Map<String, String> = emptyMap(),
+    /** The hashtags the server names in the post, by the addresses of their links on another server. */
+    val hashtagLinks: Map<String, String> = emptyMap(),
     /** What the list that shows the post says of it ([marks]), as [followedTags] is. */
     val filterTitles: List<String> = emptyList(),
     val language: String? = null,

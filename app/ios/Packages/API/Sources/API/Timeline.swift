@@ -181,6 +181,8 @@ extension Post {
         actions?.muted = status.muted
         actions?.reaction = summary.first(where: \.me)?.name
         actions?.allowsQuote = status.permissions?.value1.quote.value1 != .denied
+        let tagLinks = status.tags.flatMap { tag in (tag.links ?? []).map { ($0, tag.name) } }
+        if !tagLinks.isEmpty { hashtagLinks = Dictionary(tagLinks, uniquingKeysWith: { first, _ in first }) }
         if includingQuote, let payload = status.quote?.value1 {
             let state = payload.state.rawValue
             var item: TimelineItem?

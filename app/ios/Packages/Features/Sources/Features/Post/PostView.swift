@@ -381,7 +381,7 @@ struct PostView: View {
             openMedia(item, index, from: previews)
         } else if socialModel != nil, let openSocial, !isContentHidden,
             let link = post.content.flatMap(\.allRuns).compactMap(\.link).first(where: { $0.url == url }),
-            let route = link.route(mentions: post.actions?.mentionLinks)
+            let route = link.route(mentions: post.actions?.mentionLinks, hashtags: post.hashtagLinks)
         {
             openSocial.open(route)
         } else {

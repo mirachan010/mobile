@@ -583,8 +583,11 @@ enum CommunityRoute: Sendable, Hashable, Codable {
 }
 
 extension ContentLink {
-    func route(mentions: [String: String]?) -> SocialRoute? {
+    /// What the link opens in the app, or nil when it opens in the browser: the account or the hashtag that the server
+    /// names for its address in `mentions` or `hashtags`, or else the hashtag at the end of a hashtag's address.
+    func route(mentions: [String: String]?, hashtags: [String: String]?) -> SocialRoute? {
         guard let url else { return nil }
+        if let name = hashtags?[href] { return .hashtag(name) }
         switch kind {
         case .mention:
             return mentions?[href].map(SocialRoute.profile)

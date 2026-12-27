@@ -40,11 +40,20 @@ struct SocialModelTests {
     @Test func routesOnlyStructuredServerLinks() {
         let url = "https://example.org/@alice"
         let mention = ContentLink(kind: .mention, href: url)
-        #expect(mention.route(mentions: [url: "123"]) == .profile("123"))
-        #expect(mention.route(mentions: [:]) == nil)
-        #expect(
-            ContentLink(kind: .hashtag, href: "https://example.org/tags/cats").route(mentions: nil) == .hashtag("cats"))
-        #expect(ContentLink(kind: .url, href: url).route(mentions: [url: "123"]) == nil)
+        #expect(mention.route(mentions: [url: "123"], hashtags: nil) == .profile("123"))
+        #expect(mention.route(mentions: [:], hashtags: nil) == nil)
+        let hashtag = ContentLink(kind: .hashtag, href: "https://example.org/tags/cats")
+        #expect(hashtag.route(mentions: nil, hashtags: nil) == .hashtag("cats"))
+        #expect(ContentLink(kind: .url, href: url).route(mentions: [url: "123"], hashtags: nil) == nil)
+    }
+
+    /// Misskey does not mark the links of its hashtags; the server names them (#290).
+    @Test(arguments: [ContentLink.Kind.url, .hashtag, .mention])
+    func aLinkTheServerNamesOpensItsHashtag(_ kind: ContentLink.Kind) {
+        let href = "https://misskey.example/search?tag=dogs"
+        let link = ContentLink(kind: kind, href: href)
+        #expect(link.route(mentions: nil, hashtags: [href: "Dogs"]) == .hashtag("Dogs"))
+        #expect(link.route(mentions: nil, hashtags: ["https://misskey.example/": "Dogs"]) != .hashtag("Dogs"))
     }
 
     @Test func restoredNavigationIsScopedToAccountServerAndTab() throws {

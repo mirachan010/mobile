@@ -155,6 +155,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
         rules = interactionPolicy?.postRules().orEmpty(),
         mentionedHandles = mentions.associate { it.id.toString() to "@${it.acct}" },
         mentionLinks = mentions.associate { it.url.toString() to it.id.toString() },
+        hashtagLinks = tags.flatMap { tag -> tag.links.orEmpty().map { it to tag.name } }.toMap(),
         poll = poll?.let { ballot ->
             PostPoll(
                 ballot.id.toString(),

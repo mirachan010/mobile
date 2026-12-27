@@ -244,6 +244,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     public var voiceRoomID: String?
     public var actions: PostActions?
     public var poll: PostPoll?
+    /// The hashtags the server names in the post, by the addresses of their links on another server.
+    public var hashtagLinks: [String: String]?
     /// The parts of the post this app does not show yet, such as an article.
     public var unshownParts: [UnshownPart]?
 
