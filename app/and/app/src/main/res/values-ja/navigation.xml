@@ -6,7 +6,8 @@
     <string name="destination_funding">運営資金</string>
     <string name="destination_supporters">支援者</string>
     <string name="navigation_title">ナビゲーション</string>
-    <string name="navigation_help">ハンドルをドラッグするか、矢印で並べ替えます。区切りより上の項目はナビゲーションに表示され、スマートフォンでは横にスクロールできます。下の項目は「その他」に表示されます。個別リストの追加・解除はリスト一覧から行います。</string>
+    <string name="navigation_help">ハンドルをドラッグするか、矢印で並べ替えます。1つ目の区切りより上は全画面で表示され、2つの区切りの間は大画面でのみ表示されます。2つ目より下はすべての画面で「その他」に表示されます。個別リストの追加・解除はリスト一覧から行います。</string>
+    <string name="navigation_phone_divider">ここから下はスマートフォンでは「その他」</string>
     <string name="navigation_divider">ここから下は「その他」</string>
     <string name="navigation_reset">サーバーの並び順に戻す</string>
     <string name="navigation_drag">%1$sをドラッグ</string>

@@ -5,7 +5,8 @@
     <string name="destination_funding">Fondos</string>
     <string name="destination_supporters">Mecenas</string>
     <string name="navigation_title">Navegación</string>
-    <string name="navigation_help">Arrastra un control o usa las flechas. Todos los elementos por encima del separador aparecen en la barra de navegación o lateral; desplázate para ver más. Los de abajo aparecen en Más. Fija listas desde la vista de listas.</string>
+    <string name="navigation_help">Arrastra un control o usa las flechas. Los elementos por encima del primer separador aparecen en todas las pantallas, entre separadores solo en pantallas grandes y debajo en Más. Fija listas desde la vista de listas.</string>
+    <string name="navigation_phone_divider">Desde aquí, en Más en teléfonos</string>
     <string name="navigation_divider">Aquí empieza “Más”</string>
     <string name="navigation_reset">Usar el orden del servidor</string>
     <string name="navigation_drag">Arrastrar %1$s</string>

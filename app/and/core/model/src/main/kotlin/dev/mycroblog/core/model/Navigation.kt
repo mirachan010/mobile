@@ -4,7 +4,12 @@ import kotlinx.serialization.Serializable
 
 /** The server's stable place names. Persist the entire order, including temporarily unavailable places. */
 @Serializable
-data class NavigationOrder(val bar: List<String>, val menu: List<String>)
+data class NavigationOrder(
+    val bar: List<String>,
+    val menu: List<String>,
+    /** Local compact boundary: number of stored bar rows preceding it. Null preserves older orders. */
+    val phoneBarCount: Int? = null,
+)
 
 @Serializable
 data class ServerNavigation(

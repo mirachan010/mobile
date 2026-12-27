@@ -72,10 +72,10 @@ internal fun NavigationEditor(
                     Text(stringResource(R.string.navigation_retry), color = MaterialTheme.colorScheme.error)
                 }
             }
-            val rows = layout.tabRows(lists)
-            rows.forEachIndexed { index, row ->
-                key(row?.place) {
-                    OrderRow(row, index, rows.lastIndex) { save(layout.moveTab(row, it, lists)) }
+            val rows = layout.editorRows(lists)
+            rows.forEach { row ->
+                key(row.place) {
+                    OrderRow(row, layout.editorMoveRange(row, lists)) { save(layout.moveEditorRow(row, it, lists)) }
                 }
             }
         }
@@ -83,28 +83,28 @@ internal fun NavigationEditor(
 }
 
 @Composable
-private fun OrderRow(row: MiraNavigationTab?, index: Int, lastIndex: Int, move: (Int) -> Unit) {
-    val label = row?.list?.name ?: stringResource(row?.destination?.label ?: R.string.navigation_divider)
+private fun OrderRow(row: NavigationEditorRow, range: IntRange, move: (Int) -> Unit) {
+    val label = row.tab?.list?.name ?: stringResource(
+        row.tab?.destination?.label ?: if (row.phoneBoundary) R.string.navigation_phone_divider else R.string.navigation_divider,
+    )
     var offset by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
     val drag = rememberDraggableState { delta ->
         if (height > 0) {
             offset += delta
-            val steps = (offset / height).toInt().coerceIn(-index, lastIndex - index)
+            val steps = (offset / height).toInt().coerceIn(range)
             if (steps != 0) {
                 offset -= steps * height
                 move(steps)
             }
-            if ((index == 0 && offset < 0) || (index == lastIndex && offset > 0)) offset = 0f
+            if ((range.first == 0 && offset < 0) || (range.last == 0 && offset > 0)) offset = 0f
         }
     }
     Row(
         modifier = Modifier.fillMaxWidth().onSizeChanged { height = it.height }.zIndex(if (offset == 0f) 0f else 1f)
             .graphicsLayer { translationY = offset }
             .background(
-                if (row ==
-                    null
-                ) {
+                if (row.tab == null) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
                     MaterialTheme.colorScheme.surface
@@ -118,7 +118,7 @@ private fun OrderRow(row: MiraNavigationTab?, index: Int, lastIndex: Int, move: 
             modifier = Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { offset = 0f }).padding(12.dp),
         )
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            if (row == null) {
+            if (row.tab == null) {
                 Text(
                     label,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -128,10 +128,10 @@ private fun OrderRow(row: MiraNavigationTab?, index: Int, lastIndex: Int, move: 
                 Text(label)
             }
         }
-        IconButton(onClick = { move(-1) }, enabled = index > 0) {
+        IconButton(onClick = { move(-1) }, enabled = range.first < 0) {
             Icon(Icons.Filled.ArrowUpward, stringResource(R.string.navigation_up, label))
         }
-        IconButton(onClick = { move(1) }, enabled = index < lastIndex) {
+        IconButton(onClick = { move(1) }, enabled = range.last > 0) {
             Icon(Icons.Filled.ArrowDownward, stringResource(R.string.navigation_down, label))
         }
     }

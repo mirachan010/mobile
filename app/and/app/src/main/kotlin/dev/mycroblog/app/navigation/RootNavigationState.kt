@@ -82,7 +82,7 @@ class RootNavigationState(
     val allStacks: List<NavBackStack<NavKey>>
         get() = stacks.values.toList() + listStacks.values + listOf(moreStack)
 
-    val orderRows get() = layout.tabRows(listTabs)
+    val orderRows get() = layout.tabRows(listTabs, compact = barLayout)
     val tabs: List<MiraNavigationTab> get() = orderRows.takeWhile { it != null }.filterNotNull()
     val moreTabs: List<MiraNavigationTab> get() = orderRows.drop(tabs.size + 1).filterNotNull()
     private val flickTabs get() = tabs
@@ -117,10 +117,10 @@ class RootNavigationState(
     }
 
     val items: List<TopLevelDestination>
-        get() = if (barLayout) layout.compact else layout.bar
+        get() = tabs.filter { it.list == null }.map { it.destination }
 
     val moreItems: List<TopLevelDestination>
-        get() = if (barLayout) layout.overflow else layout.menu
+        get() = moreTabs.filter { it.list == null }.map { it.destination }
 
     val moreSelected: Boolean
         get() = showingMore || currentTab in moreTabs
@@ -299,7 +299,7 @@ class RootNavigationState(
         if (listSelection.value != null && selectedListId == null) listSelection.value = null
         if (selected !in layout.visible) {
             val list = showingMore
-            select(layout.start)
+            selectTab(firstTab)
             showingMore = list
         }
         if (moreTabs.isEmpty()) showingMore = false

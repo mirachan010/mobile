@@ -5,7 +5,8 @@
     <string name="destination_funding">Finanzierung</string>
     <string name="destination_supporters">Unterstützende</string>
     <string name="navigation_title">Navigation</string>
-    <string name="navigation_help">Ziehe am Griff oder nutze die Pfeile. Alle Einträge über der Trennlinie erscheinen in der Navigations- oder Seitenleiste. Scrolle, um weitere zu sehen. Einträge darunter erscheinen unter „Mehr“. Listen werden in der Listenübersicht angeheftet.</string>
+    <string name="navigation_help">Ziehe an einem Griff oder nutze die Pfeile. Einträge oberhalb der ersten Trennlinie erscheinen auf allen Geräten, zwischen den Linien nur auf großen Bildschirmen, darunter immer unter „Mehr“. Listen werden in der Listenübersicht angeheftet.</string>
+    <string name="navigation_phone_divider">Ab hier auf Smartphones unter „Mehr“</string>
     <string name="navigation_divider">Ab hier unter „Mehr“</string>
     <string name="navigation_reset">Reihenfolge des Servers verwenden</string>
     <string name="navigation_drag">%1$s ziehen</string>

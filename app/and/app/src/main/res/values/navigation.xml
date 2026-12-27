@@ -6,7 +6,8 @@
     <string name="destination_funding">Funding</string>
     <string name="destination_supporters">Supporters</string>
     <string name="navigation_title">Navigation</string>
-    <string name="navigation_help">Drag a handle or use the arrows. All items above the divider appear in the navigation bar or side rail; scroll to see more. Items below it appear in More. Pin individual lists from the list overview.</string>
+    <string name="navigation_help">Use the arrows or drag to reorder. Items above the first divider appear on phones and larger screens. Items between the dividers appear only on larger screens; items below the second divider are in More everywhere. Pin individual lists from the list overview.</string>
+    <string name="navigation_phone_divider">In More on phones from here</string>
     <string name="navigation_divider">More starts here</string>
     <string name="navigation_reset">Use server order</string>
     <string name="navigation_drag">Drag %1$s</string>

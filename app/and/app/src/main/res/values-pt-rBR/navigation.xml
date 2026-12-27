@@ -5,7 +5,8 @@
     <string name="destination_funding">Financiamento</string>
     <string name="destination_supporters">Quem apoia</string>
     <string name="navigation_title">Navegação</string>
-    <string name="navigation_help">Arraste uma alça ou use as setas. Todos os itens acima do divisor aparecem na barra de navegação ou lateral; role para ver mais. Os itens abaixo aparecem em Mais. Fixe listas na visão geral de listas.</string>
+    <string name="navigation_help">Arraste uma alça ou use as setas. Os itens acima do primeiro divisor aparecem em todas as telas, entre os divisores apenas em telas grandes e abaixo sempre em Mais. Fixe listas na visão geral de listas.</string>
+    <string name="navigation_phone_divider">A partir daqui, em Mais no celular</string>
     <string name="navigation_divider">“Mais” começa aqui</string>
     <string name="navigation_reset">Usar ordem do servidor</string>
     <string name="navigation_drag">Arrastar %1$s</string>

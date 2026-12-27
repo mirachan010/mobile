@@ -38,7 +38,7 @@ class NavigationStoreTest {
         var preferences = ReaderPreferences(folder)
         val first = SignedInAccount("https://example.social", "one", "first", "First")
         val second = first.copy(id = "two", username = "second")
-        val custom = Json.decodeFromString<NavigationOrder>(Fixtures.read("navigation/order.json"))
+        val custom = Json.decodeFromString<NavigationOrder>(Fixtures.read("navigation/order.json")).copy(phoneBarCount = 2)
         fun launch() = AccountRepository(
             my.engine,
             preferences.store,

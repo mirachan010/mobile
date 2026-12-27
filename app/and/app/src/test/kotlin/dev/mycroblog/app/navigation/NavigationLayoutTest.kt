@@ -76,14 +76,72 @@ class NavigationLayoutTest {
     }
 
     @Test
-    fun theDividerIsTheSameOnPhoneAndRail() {
+    fun theDefaultPhoneBoundaryAndCommonBoundaryAreDifferent() {
         val layout = resolve()
-        assertEquals(order.bar, layout.compact.map { it.place })
-        assertEquals(order.menu + "mixed", layout.overflow.map { it.place })
+        assertEquals(order.bar.take(4), layout.compact.map { it.place })
+        assertEquals(order.bar.drop(4) + order.menu + "mixed", layout.overflow.map { it.place })
         assertEquals(order.bar, layout.bar.map { it.place })
         assertEquals(order.menu + "mixed", layout.menu.map { it.place })
         assertEquals(17, (layout.bar + layout.menu).distinctBy { it.key }.size)
         assertEquals(TopLevelDestination.EVENTS, layout.start)
+    }
+
+    @Test
+    fun twoMovableBoundariesKeepTheirOrderAndPersistAnIndependentPhoneThreshold() {
+        val old = NavigationOrder(listOf("home", "local", "mixed", "notifications", "search"), listOf("lists"))
+        val legacy = resolve(old)
+        assertEquals(old.bar, legacy.compact.map { it.place })
+        val phone = legacy.editorRows(emptyList()).single { it.phoneBoundary }
+        val moved = legacy.moveEditorRow(phone, -2, emptyList())
+        assertEquals(3, moved.phoneBarCount)
+        assertEquals(old.bar, moved.bar)
+        val reopened = resolve(Json.decodeFromString<NavigationOrder>(Json.encodeToString(NavigationOrder.serializer(), moved)))
+        assertEquals(old.bar.take(3), reopened.compact.map { it.place })
+        assertEquals(old.bar, reopened.bar.map { it.place })
+        assertEquals(old.bar.drop(3) + reopened.menu.map { it.place }, reopened.overflow.map { it.place })
+        val rows = reopened.editorRows(emptyList())
+        val p = rows.single { it.phoneBoundary }
+        val common = rows.single { it.place == null }
+        assertEquals(2, reopened.editorMoveRange(p, emptyList()).last)
+        val adjoining = resolve(reopened.moveEditorRow(p, 99, emptyList()))
+        assertEquals(adjoining.bar, adjoining.compact)
+        val pulled = resolve(reopened.moveEditorRow(common, -99, emptyList()))
+        assertEquals(pulled.bar, pulled.compact)
+        assertEquals(3, pulled.order().phoneBarCount)
+    }
+
+    @Test
+    fun phoneAndWideTabsAndMoreRespectBothBoundariesIncludingPinnedLists() {
+        val list = MiraListTab("a", "Friends")
+        val navigation = resolve(NavigationOrder(
+            listOf("home", "local", list.place, "search"), listOf("lists"), phoneBarCount = 2,
+        ))
+        val width = mutableStateOf(true)
+        val state = RootNavigationState(
+            TopLevelDestination.entries.associateWith { NavBackStack<NavKey>(it.key) },
+            NavBackStack<NavKey>(MoreKey), mutableStateOf(TopLevelDestination.HOME), mutableStateOf(false),
+            mutableStateOf(null), width, mutableStateOf(navigation),
+            mutableStateOf(listOf(list)), mutableStateOf(mapOf(list.id to NavBackStack<NavKey>(list.key))),
+        )
+        assertEquals(listOf("home", "local"), state.tabs.map { it.place })
+        assertEquals(list.place, state.moreTabs.first().place)
+        state.flick(1)
+        state.flick(1)
+        assertEquals(TopLevelDestination.LOCAL, state.selected)
+        state.tap(state.moreTabs.first())
+        assertTrue(state.moreSelected)
+        assertFalse(state.canFlick)
+        width.value = false
+        state.reconcile()
+        assertEquals(listOf("home", "local", list.place, "search"), state.tabs.map { it.place })
+        assertFalse(state.moreSelected)
+        assertTrue(state.canFlick)
+        state.flick(1)
+        assertEquals(TopLevelDestination.SEARCH, state.selected)
+        width.value = true
+        state.reconcile()
+        assertTrue(state.moreSelected)
+        assertNotNull(state.navigateUp(TopLevelDestination.SEARCH.key))
     }
 
     @Test
@@ -408,9 +466,9 @@ class NavigationLayoutTest {
             ),
         )
         val layout = NavigationLayout.resolve(shown, false)
-        assertEquals(listOf("events", "home", "notifications", "lists", "favourites"), layout.compact.map { it.place })
+        assertEquals(listOf("events", "home", "notifications", "lists"), layout.compact.map { it.place })
         assertEquals(11, layout.bar.size + layout.menu.size)
-        assertEquals(order.bar, NavigationLayout.resolve(shown, true).compact.map { it.place })
+        assertEquals(order.bar.take(4), NavigationLayout.resolve(shown, true).compact.map { it.place })
         val moved = layout.move(TopLevelDestination.EVENTS, 1)
         assertEquals("home", NavigationLayout.resolve(shown, false, moved).start.place)
         assertEquals(17, (moved.bar + moved.menu).distinct().size)
@@ -421,8 +479,8 @@ class NavigationLayoutTest {
         val down = resolve().move(TopLevelDestination.FAVOURITES, 1)
         assertEquals(order.bar.dropLast(1), down.bar)
         assertEquals("favourites", down.menu.first())
-        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(null, 1))
-        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(TopLevelDestination.FAVOURITES, -1))
+        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(null, 1).copy(phoneBarCount = null))
+        assertEquals(order.copy(menu = order.menu + "mixed"), resolve(down).move(TopLevelDestination.FAVOURITES, -1).copy(phoneBarCount = null))
         val custom = resolve().move(TopLevelDestination.HOME, -2)
         assertEquals(TopLevelDestination.HOME, resolve(custom).start)
         assertEquals(TopLevelDestination.EVENTS, resolve(null).start)
@@ -483,7 +541,7 @@ class NavigationLayoutTest {
         assertEquals(NavigationEditorKey, state.shownStacks.last().last())
         compact.value = true
         state.reconcile()
-        assertFalse(state.moreSelected)
+        assertTrue(state.moreSelected)
         layout.value = resolve(layout.value.move(TopLevelDestination.SETTINGS, 1))
         state.reconcile()
         assertTrue(state.moreSelected)

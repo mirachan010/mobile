@@ -5,7 +5,8 @@
     <string name="destination_funding">运营资金</string>
     <string name="destination_supporters">赞助者</string>
     <string name="navigation_title">导航</string>
-    <string name="navigation_help">拖动手柄或使用箭头排序。分隔线上方的所有项目都显示在导航栏或侧栏中，可以滚动查看更多。下方的项目显示在“更多”中。请在列表总览中固定列表。</string>
+    <string name="navigation_help">拖动手柄或使用箭头排序。第一条分隔线上方的项目在所有屏幕显示，两条分隔线之间仅在大屏幕显示，第二条下方始终归入“更多”。请在列表总览中固定列表。</string>
+    <string name="navigation_phone_divider">以下在手机上归入“更多”</string>
     <string name="navigation_divider">以下归入“更多”</string>
     <string name="navigation_reset">使用服务器的顺序</string>
     <string name="navigation_drag">拖动 %1$s</string>
