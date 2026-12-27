@@ -502,6 +502,33 @@ struct PostComposerTests {
         #expect(draft.text.isEmpty)
     }
 
+    @Test(arguments: [
+        ("やった", "", "やった :blob:"), ("a1", "b", "a1 :blob: b"), ("note:", "", "note: :blob:"),
+        ("x:cat:", "", "x:cat: :blob:"), (":cat:", "", ":cat::blob:"), ("!", ":cat: b", "!:blob::cat: b"),
+        ("", ":cat:b", ":blob: :cat:b"), ("(", ")", "(:blob:)"),
+    ])
+    func aPickedShortcodeIsSetApartFromWordsAndColonsOnly(_ before: String, _ after: String, _ expected: String) {
+        #expect(before + EmojiInsertion.spaced(":blob:", after: before[...], before: after[...]) + after == expected)
+        #expect(EmojiInsertion.spaced("🎉", after: before[...], before: after[...]) == "🎉")
+    }
+
+    @Test func mediaAreSensitiveUnderAWarningAndATextNever() {
+        var draft = PostDraft()
+        draft.sensitive = true
+        draft.spoilerText = "Spoiler"
+        #expect(!draft.marksSensitive)
+        draft.media = [DraftMedia(id: "a", name: "a", mimeType: "image/png")]
+        #expect(draft.marksSensitive)
+        draft.sensitive = false
+        #expect(draft.marksSensitive)
+        draft.spoilerText = " "
+        #expect(!draft.marksSensitive)
+        draft.article = ArticleDraft()
+        draft.sensitive = true
+        draft.media = []
+        #expect(draft.marksSensitive)
+    }
+
     @Test func aFailedWriteKeepsTheEditorOpen() {
         let outbox = RecordingOutbox()
         let model = PostComposer(account: author, outbox: outbox, draft: PostDraft()) {}

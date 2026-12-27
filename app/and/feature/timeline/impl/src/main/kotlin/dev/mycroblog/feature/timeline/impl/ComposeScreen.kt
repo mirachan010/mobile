@@ -413,7 +413,7 @@ private fun Toolbar(
     }
     if (emoji) {
         EmojiDialog(rememberEmojiCatalog(view.context), { emoji = false }) {
-            view.insert(it)
+            view.insertEmoji(it)
             chosen++
         }
     }

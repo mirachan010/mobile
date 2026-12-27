@@ -97,7 +97,7 @@ struct ComposerScreen: View {
             .sheet(isPresented: $pickingEmoji, onDismiss: { writing = true }) {
                 if let client {
                     EmojiPicker(client: client, catalog: emoji) { value in
-                        insert(prefix: value, at: emojiSelection)
+                        insertEmoji(value)
                     }
                 }
             }
@@ -617,7 +617,11 @@ struct ComposerScreen: View {
         }
         if model.needsDescriptions { Text("Describe each attachment before posting.").foregroundStyle(.orange) }
         if model.draft.attachmentCount > 0 || model.draft.article != nil {
-            Toggle("Sensitive media", isOn: $model.draft.sensitive)
+            // A content warning covers the media too.
+            Toggle(
+                "Sensitive media",
+                isOn: model.draft.hasWarning ? .constant(true) : $model.draft.sensitive
+            ).disabled(model.draft.hasWarning)
         }
     }
 
@@ -661,6 +665,15 @@ struct ComposerScreen: View {
             guard !uploaded.isEmpty, model.draft.article != nil, !model.isFinished else { return }
             insert(prefix: "![", suffix: "](media:" + uploaded.joined(separator: ")\n\n![](media:") + ")")
         }
+    }
+
+    private func insertEmoji(_ value: String) {
+        var place = model.draft.text.endIndex..<model.draft.text.endIndex
+        if case .selection(let range)? = emojiSelection?.indices, range.upperBound <= place.upperBound { place = range }
+        let text = model.draft.text
+        insert(
+            prefix: EmojiInsertion.spaced(value, after: text[..<place.lowerBound], before: text[place.upperBound...]),
+            at: emojiSelection)
     }
 
     private func insert(prefix: String, suffix: String = "", at saved: TextSelection? = nil) {

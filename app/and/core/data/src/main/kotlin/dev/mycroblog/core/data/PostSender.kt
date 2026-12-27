@@ -158,12 +158,12 @@ internal class PostSender(
                 draft.text,
                 article.hashtags,
                 language,
-                draft.sensitive,
+                draft.marksSensitive,
             )
             api.editArticle(body, id, post.id).accepted()
         } else {
             api.editStatus(
-                EditStatusRequest(draft.text, draft.spoilerText, draft.sensitive, language, media),
+                EditStatusRequest(draft.text, draft.spoilerText, draft.marksSensitive, language, media),
                 id,
                 post.id,
             ).accepted()
@@ -177,7 +177,7 @@ internal class PostSender(
             val request = EventBoardPostCreate(
                 text = draft.text,
                 spoilerText = draft.spoilerText.ifBlank { null },
-                sensitive = draft.sensitive,
+                sensitive = draft.marksSensitive,
                 language = language,
                 inReplyToId = post.replyId,
                 media = media.ifEmpty { null },
@@ -194,7 +194,7 @@ internal class PostSender(
                 article.hashtags,
                 language,
                 Visibility.valueOf(draft.visibility.name),
-                draft.sensitive,
+                draft.marksSensitive,
                 draft.policy?.request(),
             )
             return StatusesClient(client).createArticle(request, post.id).accepted()
@@ -205,7 +205,7 @@ internal class PostSender(
             interactionPolicy = draft.policy?.request(),
             text = draft.text,
             spoilerText = draft.spoilerText.ifEmpty { null },
-            sensitive = draft.sensitive,
+            sensitive = draft.marksSensitive,
             language = language,
             visibility = Visibility.valueOf(draft.visibility.name),
             inReplyToId = post.replyId?.let(UUID::fromString),

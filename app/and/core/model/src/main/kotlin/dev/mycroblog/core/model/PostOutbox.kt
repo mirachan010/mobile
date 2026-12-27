@@ -70,6 +70,12 @@ data class PostDraft(
             }
         }
 
+    val hasWarning: Boolean get() = spoilerText.isNotBlank()
+
+    /** What the server is told: a content warning covers the media too, and without media there is nothing to cover. */
+    val marksSensitive: Boolean
+        get() = if (article != null) sensitive else media.isNotEmpty() && (sensitive || hasWarning)
+
     val validQuote: Boolean get() = visibility in quoteAudiences
 }
 

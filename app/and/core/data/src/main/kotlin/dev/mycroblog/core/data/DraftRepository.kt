@@ -145,7 +145,7 @@ internal class DraftClient(client: HttpClient) {
 internal fun PostDraft.request(reply: String?, items: List<StatusMediaItem>) = DraftRequest(
     text = text,
     spoilerText = spoilerText.ifBlank { null },
-    sensitive = sensitive,
+    sensitive = marksSensitive,
     language = language.chosenLanguage(),
     visibility = Visibility.valueOf(visibility.name),
     inReplyToId = reply,

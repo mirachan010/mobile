@@ -263,7 +263,7 @@ extension APIClient: EventService {
         }
         let request = Components.Schemas.EventBoardPostCreate(
             text: draft.text, spoilerText: draft.spoilerText,
-            sensitive: draft.sensitive, language: draft.language.isEmpty ? nil : draft.language,
+            sensitive: draft.marksSensitive, language: draft.language.isEmpty ? nil : draft.language,
             inReplyToId: draft.replyTo.map { .init(value1: $0) },
             media: media.isEmpty ? nil : media, poll: poll)
         do {
