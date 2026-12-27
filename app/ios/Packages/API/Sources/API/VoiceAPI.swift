@@ -126,9 +126,9 @@ extension APIClient: VoiceService {
         }
     }
 
-    public func leaveRoom(_ id: String, session: String, next: String?) async throws {
+    public func leaveRoom(_ id: String, session: String, next: String?, end: Bool) async throws {
         switch try await generated.leaveVoiceRoom(
-            path: .init(id: id), query: .init(session: session, nextHostId: next),
+            path: .init(id: id), query: .init(session: session, nextHostId: next, end: end ? true : nil),
             headers: .init(idempotencyKey: UUID().uuidString))
         {
         case .noContent: return
