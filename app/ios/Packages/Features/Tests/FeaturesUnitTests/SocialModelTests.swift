@@ -152,6 +152,20 @@ struct SocialModelTests {
         #expect(await told.audiences == 2)
     }
 
+    @Test func aReadAnnouncementIsToldForItsNotificationOnceTheServerTookIt() async throws {
+        let told = Told()
+        let service = StubSocial()
+        let model = SocialModel(
+            account: StubSocial.account,
+            session: SocialSession(service: service, changed: { change in await told.add(change) }))
+        service.fails = true
+        await #expect(throws: TimelineLoadError.self) { try await model.perform(.markAnnouncementRead("news")) }
+        #expect(await told.announcements.isEmpty)
+        service.fails = false
+        try await model.perform(.markAnnouncementRead("news"))
+        #expect(await told.announcements == ["news"])
+    }
+
     @Test func aRefreshReadsAsManyPagesAsTheReaderHadLoaded() async {
         let service = StubSocial()
         service.people = ["a", "b", "c", "d", "e", "f", "g"]
@@ -239,8 +253,10 @@ struct SocialModelTests {
 
 private actor Told {
     var audiences = 0
+    var announcements: [String] = []
 
     func add(_ change: SocialChange) {
         if case .audience = change { audiences += 1 }
+        if case .announcementRead(let id) = change { announcements.append(id) }
     }
 }

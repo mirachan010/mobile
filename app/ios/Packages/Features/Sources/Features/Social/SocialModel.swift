@@ -381,7 +381,7 @@ final class SocialModel {
     func changed(_ change: SocialChange) async {
         switch change {
         case .audience, .filters: audience += 1
-        case .post, .deleted, .profile, .relationship, .notificationRequests, .languages: break
+        case .post, .deleted, .profile, .relationship, .notificationRequests, .languages, .announcementRead: break
         }
         await session.changed(change)
     }
@@ -412,6 +412,7 @@ final class SocialModel {
         case .markAnnouncementRead(let id):
             readAnnouncements.insert(id)
             touch(.announcements)
+            await changed(.announcementRead(id))
         case .saveFilter, .deleteFilter:
             touch(.filters)
             await changed(.filters)

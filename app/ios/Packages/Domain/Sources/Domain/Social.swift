@@ -303,6 +303,8 @@ public enum SocialChange: Sendable {
     case post(PostPage)
     case deleted(String)
     case profile, notificationRequests
+    /// The reader has read the announcement with this ID.
+    case announcementRead(String)
     /// Whom the reader follows, and what of them Home shows. It hides nothing that is stored.
     case relationship
     /// A block, a mute or a muted server began, or `ended`. What the store knows of them decides what it shows, but not

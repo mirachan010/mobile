@@ -319,6 +319,11 @@ extension NotificationItem {
         }
     }
 
+    /// The event it is about, or the board of the event when someone posted there.
+    var eventRoute: SocialRoute? {
+        eventID.map { type == .eventBoardPosted ? .eventPart($0, .board) : .event($0) }
+    }
+
     var community: CommunityRoute? {
         switch kind {
         case "report_resolved": .reports

@@ -283,6 +283,14 @@ class NotificationRepository @Inject constructor(
         it.forEach { id -> dao.deleteNotification(context.key, id) }
     }
 
+    /** Reads what tells of the announcement [id], which the reader has read. */
+    internal suspend fun announcementRead(context: ReaderContext, id: String) {
+        val ids = dao.notificationRows(context.key).first()
+            .filter { row -> !row.seen && row.details?.let(details::decode)?.announcementId == id }
+            .map { it.id }
+        if (ids.isNotEmpty()) markRead(context, ids)
+    }
+
     override suspend fun markRead(context: ReaderContext, ids: List<String>): NotificationChange {
         accounts.writeForContext(context) { dao.setNotificationsSeen(context.key, ids, true) }
         val change = change(
@@ -387,7 +395,7 @@ class NotificationRepository @Inject constructor(
         coroutineScope {
             val opened = Channel<Unit>(Channel.CONFLATED)
             val arrived = Channel<Unit>(Channel.CONFLATED)
-            launch { for (open in opened) onRefresh(refresh(context)) }
+            launch { for (open in opened) catchUp(onRefresh) { refresh(context) } }
             launch {
                 for (arrival in arrived) {
                     delay(BURST_MILLIS)
@@ -530,14 +538,6 @@ class NotificationRepository @Inject constructor(
     private fun Long.count(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 }
 
-/** The feed whose head holds what waits for a decision. */
-private const val REQUESTS = "REQUESTS"
-
-/** The number of notifications held back, which events tell. */
-private val HELD = Part.Entry(REQUESTS, "held")
-
-/** The SSE payload also identifies the notifications read beyond the shared marker, one alone or several together. */
-@Serializable
 /** What the notification of a tapped alert turned out to be. */
 sealed interface AlertTarget {
     data class Found(val item: NotificationItem) : AlertTarget
@@ -548,6 +548,14 @@ sealed interface AlertTarget {
     data class Failed(val failure: TimelineFailure) : AlertTarget
 }
 
+/** The feed whose head holds what waits for a decision. */
+private const val REQUESTS = "REQUESTS"
+
+/** The number of notifications held back, which events tell. */
+private val HELD = Part.Entry(REQUESTS, "held")
+
+/** The SSE payload also identifies the notifications read beyond the shared marker, one alone or several together. */
+@Serializable
 private data class NotificationsRead(
     val id: String? = null,
     val ids: List<String> = emptyList(),

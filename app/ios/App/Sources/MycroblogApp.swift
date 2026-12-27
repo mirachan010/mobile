@@ -151,8 +151,21 @@ private final class TransferDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.banner, .list, .sound])
-        Task { @MainActor in await badge?.arrived() }
+        let userInfo = notification.request.content.userInfo
+        let registration = userInfo["registration"] as? String
+        let id = userInfo["notificationID"] as? String
+        Task { @MainActor in
+            // One that was read before its alert came shows nothing: no later read would take it away.
+            completionHandler(hasRead(id, of: registration) ? [] : [.banner, .list, .sound])
+            await badge?.arrived()
+        }
+    }
+
+    private func hasRead(_ id: String?, of registration: String?) -> Bool {
+        guard let id, let registration, let context = subscriptions?.destination(for: registration) else {
+            return false
+        }
+        return session?.hasRead(id, in: context) == true
     }
 
     private func open(_ tap: NotificationTap) {

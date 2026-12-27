@@ -157,6 +157,13 @@ extension TimelineSync {
         return failed
     }
 
+    /// Reads what tells of the announcement `id`, which the reader has read.
+    @concurrent public func readAnnouncement(_ id: String, in context: ReaderContext) async throws {
+        let ids = try await store.notifications(in: context).items
+            .filter { !$0.isRead && $0.details.announcementID == id }.map(\.id)
+        if !ids.isEmpty { _ = try await readNotifications(ids, in: context) }
+    }
+
     /// The failures of a change of `ids`. The server changes all or none: when it does not know one of them any more,
     /// or as a server before 0.4.1 no request for several, each is sent on its own.
     private static func change(

@@ -628,6 +628,18 @@ class StoreOrderTest {
     }
 
     @Test
+    fun aCatchUpOfTheNotificationsThatFailedIsTriedAgain() = test {
+        notices = listOf(3)
+        refused["notifications"] = HttpStatusCode.ServiceUnavailable
+        val loads = ConcurrentLinkedQueue<TimelineLoad>()
+        val following = launch { notifications.stream(context) { loads += it } }
+        eventually { notifications.items(context).first().size == 1 }
+        assertTrue(loads.first() is TimelineLoad.Failed)
+        assertEquals(1, notifications.state(context).first().unreadCount)
+        following.cancelAndJoin()
+    }
+
+    @Test
     fun aBurstOfNotificationsReadsTheMarkerOnceAndNothingWaitsForIt() = test {
         val following = launch { notifications.stream(context) {} }
         waitFor("notifications/marker")

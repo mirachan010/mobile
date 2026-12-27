@@ -99,6 +99,8 @@ extension TimelineSync {
             try? await apply(.delete(id), to: .home, in: context)
         case .notificationRequests:
             try? await refreshNotifications(in: context)
+        case .announcementRead(let id):
+            try? await readAnnouncement(id, in: context)
         case .profile:
             try? await refresh(.home, in: context)
         case .relationship:

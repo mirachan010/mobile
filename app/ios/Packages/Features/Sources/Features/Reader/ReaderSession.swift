@@ -464,6 +464,11 @@ public final class ReaderSession {
         return model
     }
 
+    /// Whether the reader has read the notification `id`, as far as the app knows.
+    public func hasRead(_ id: String, in context: ReaderContext) -> Bool {
+        notificationModels[context]?.hasRead(id) == true
+    }
+
     /// The model of `timeline` of the server read without an account; see ``model(of:in:)``.
     public func model(of timeline: PublicTimeline) -> TimelineModel? {
         server.flatMap { model(of: timeline, in: $0.context) }

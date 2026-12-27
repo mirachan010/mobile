@@ -81,6 +81,7 @@ class SocialRepository @Inject constructor(
     database: StoreDatabase,
     private val accounts: AccountRepository,
     private val timelines: TimelineSync? = null,
+    private val notifications: NotificationRepository? = null,
 ) : Socials {
     private val dao = database.timelines()
     private val options = ConcurrentHashMap<ReaderContext, SearchOptions>()
@@ -943,6 +944,7 @@ class SocialRepository @Inject constructor(
                         }
                     }
                 }
+        if (action is CommunityAction.Read) notifications?.announcementRead(context, action.id)
                 dao.removeSocial(context.key, feed.key, action.id)
             }
 

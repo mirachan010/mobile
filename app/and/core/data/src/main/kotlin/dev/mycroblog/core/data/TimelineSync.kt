@@ -246,7 +246,7 @@ class TimelineSync @Inject constructor(
             val opened = Channel<Unit>(Channel.CONFLATED)
             launch {
                 for (open in opened) {
-                    catchUp(context, timeline, onRefresh)
+                    catchUp(onRefresh) { refresh(context, timeline) }
                     if (timeline == HomeTimeline) refreshExclusions(context)
                 }
             }
@@ -273,20 +273,6 @@ class TimelineSync @Inject constructor(
                 hold?.let { dao.journal.drop(context.key, timeline.apiName, it) }
                 opened.close()
             }
-        }
-    }
-
-    /** New posts wait for this, so one that fails is tried again, after a longer time each. */
-    private suspend fun catchUp(context: ReaderContext, timeline: Timeline, onRefresh: (TimelineLoad) -> Unit) {
-        var attempt = 0
-        while (true) {
-            val load = refresh(context, timeline)
-            onRefresh(load)
-            val failure = (load as? TimelineLoad.Failed)?.failure ?: return
-            if (failure == TimelineFailure.NotOffered) return
-            val now = System.currentTimeMillis()
-            val until = (failure as? TimelineFailure.RateLimited)?.retryAtMillis ?: now
-            delay(maxOf(until - now, streamRetryMillis(0, null, attempt++, now)))
         }
     }
 
@@ -398,6 +384,23 @@ internal enum class Renewal(val timelines: List<Timeline>, val feeds: List<Strin
 
 /** The event that tells the open lists, as the stream does, that they are no longer current. */
 internal const val RENEWED = "renewed"
+
+/**
+ * Reads with [refresh] what a stream missed before it opened. What the stream brings waits for this, so one that fails
+ * is tried again, after a longer time each.
+ */
+internal suspend fun catchUp(onRefresh: (TimelineLoad) -> Unit, refresh: suspend () -> TimelineLoad) {
+    var attempt = 0
+    while (true) {
+        val load = refresh()
+        onRefresh(load)
+        val failure = (load as? TimelineLoad.Failed)?.failure ?: return
+        if (failure == TimelineFailure.NotOffered) return
+        val now = System.currentTimeMillis()
+        val until = (failure as? TimelineFailure.RateLimited)?.retryAtMillis ?: now
+        delay(maxOf(until - now, streamRetryMillis(0, null, attempt++, now)))
+    }
+}
 
 internal fun NetworkError.toFailure(retryAfter: String?): TimelineFailure = when (this) {
     is NetworkError.Http -> when (statusCode) {
