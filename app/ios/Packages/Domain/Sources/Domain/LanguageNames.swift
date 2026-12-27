@@ -25,7 +25,8 @@ public enum LanguageNames {
 
     /// The language of a new post: the first one chosen among `choices`, or the first language of the device.
     public static func forNewPosts(_ choices: String?..., device: [String] = Locale.preferredLanguages) -> String {
-        choices.lazy.compactMap(chosen).first.map { former[$0] ?? $0 } ?? device.lazy.compactMap(tag(for:)).first ?? undetermined
+        choices.lazy.compactMap(chosen).first.map { former[$0] ?? $0 } ?? device.lazy.compactMap(tag(for:)).first
+            ?? undetermined
     }
 
     /// What defaults and drafts of earlier versions of the app name Chinese by.

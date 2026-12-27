@@ -10,7 +10,9 @@ struct SocialTests {
     @Test func searchesByPrefixAskForAllThatTheServerGives() async throws {
         let transport = ThreadRequestTests.answer(.ok, body: #"{"items":[]}"#)
         let client = APIClient(origin: URL(string: "https://example.org")!, transport: transport)
-        for feed in [SocialFeed.accounts("yu"), .followedAccounts("yu"), .tags("yu")] { _ = try await client.page(feed) }
+        for feed in [SocialFeed.accounts("yu"), .followedAccounts("yu"), .tags("yu")] {
+            _ = try await client.page(feed)
+        }
         let paths = transport.sent.compactMap(\.request.path)
         #expect(paths.count == 3)
         #expect(paths.allSatisfy { $0.contains("limit=20") })

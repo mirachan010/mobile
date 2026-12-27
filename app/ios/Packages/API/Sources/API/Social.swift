@@ -53,7 +53,8 @@ extension APIClient: SocialService {
         case .accounts(let query):
             return try await accountMatches(query)
         case .followedAccounts(let query):
-            switch try await generated.searchAccounts(query: .init(q: query, following: true, limit: Self.searchLimit)) {
+            switch try await generated.searchAccounts(query: .init(q: query, following: true, limit: Self.searchLimit))
+            {
             case .ok(let response):
                 return SocialPage(entries: try response.body.json.items.map { .account(Account($0)) })
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
