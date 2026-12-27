@@ -6,11 +6,11 @@ import org.junit.Test
 
 class ReplyAudienceTest {
     @Test
-    fun directRepliesMentionOnlyOtherParticipantsOnceIncludingWhenReplyingToSelf() {
+    fun repliesMentionOnlyOtherParticipantsOnceIncludingWhenReplyingToSelf() {
         val mentions = mapOf("me" to "@alice", "other" to "@bob", "third" to "@cat@remote")
         val expected = listOf("@bob", "@cat@remote")
-        assertEquals(expected, directRecipients("me", "me", "@alice", mentions))
-        assertEquals(expected, directRecipients("me", "other", "@bob", mentions))
+        assertEquals(expected, replyRecipients("me", "me", "@alice", mentions))
+        assertEquals(expected, replyRecipients("me", "other", "@bob", mentions))
     }
 
     @Test

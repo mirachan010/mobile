@@ -483,6 +483,25 @@ struct PostComposerTests {
         #expect(draft.replyTo == post.id)
     }
 
+    @Test(arguments: PostVisibility.allCases)
+    func aReplyStartsWithTheAuthorAndThoseThePostMentions(_ visibility: PostVisibility) {
+        let zoe = Account(id: "zoe", displayName: [], handle: "@zoe", avatar: nil)
+        var post = Post(id: "post", accountID: zoe.id, visibility: visibility, createdAt: .now, content: [])
+        post.actions = PostActions(
+            favourited: false, boosted: false, bookmarked: false, allowsBoost: true, allowsReply: true,
+            mentions: ["zoe": "@zoe", "bob": "@bob@two.example", author.accountID: "@alice"])
+        let draft = PostComposer.newDraft(replyingTo: TimelineItem(id: post.id, post: post, author: zoe), as: author)
+        #expect(draft.text == "@zoe @bob@two.example ")
+        #expect(!PostComposer(account: author, outbox: RecordingOutbox(), draft: draft) {}.hasContent)
+    }
+
+    @Test func aReplyToMyOwnPostThatMentionsNobodyStartsEmpty() {
+        let me = Account(id: author.accountID, displayName: [], handle: "@alice", avatar: nil)
+        let post = Post(id: "mine", accountID: me.id, visibility: .public, createdAt: .now, content: [])
+        let draft = PostComposer.newDraft(replyingTo: TimelineItem(id: post.id, post: post, author: me), as: author)
+        #expect(draft.text.isEmpty)
+    }
+
     @Test func aFailedWriteKeepsTheEditorOpen() {
         let outbox = RecordingOutbox()
         let model = PostComposer(account: author, outbox: outbox, draft: PostDraft()) {}
