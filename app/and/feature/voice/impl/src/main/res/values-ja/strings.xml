@@ -42,8 +42,8 @@
     <string name="voice_who_can_join">参加できる人</string>
     <string name="voice_who_can_speak">発言できる人</string>
     <string name="voice_opening_post">ルーム開始時の投稿</string>
-    <string name="voice_opening_text">通話ルームを開きました：%1$s</string>
-    <string name="voice_opening_text_unnamed">通話ルームを開きました。</string>
+    <string name="voice_opening_text">ボイスルームを開きました：%1$s</string>
+    <string name="voice_opening_text_unnamed">ボイスルームを開きました。</string>
     <string name="voice_save">保存</string>
     <string name="voice_restricted">このルームは開催中ですが、このアカウントでは利用できません。</string>
     <string name="voice_room_ended">このルームは終了しました</string>
