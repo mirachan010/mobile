@@ -193,7 +193,8 @@ struct MediaGrid: View {
     }
 }
 
-/// One preview: the image, its blurhash while it loads or while it is hidden, and a badge for its kind.
+/// One preview: the image, its blurhash while it loads or while it is hidden, and a badge for its kind. Behind an image
+/// that loaded there is only a plain fill, which shows through its transparent parts.
 private struct MediaTile: View {
     let attachment: MediaAttachment
     let isHidden: Bool
@@ -203,12 +204,11 @@ private struct MediaTile: View {
         // The tile takes the size it is given; the image fills it in an overlay, so its own size never widens the tile.
         Color.clear
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay { placeholder }
+            .overlay { Rectangle().fill(.fill.secondary) }
             .overlay {
-                if !isHidden, let preview = attachment.preview {
-                    MotionImage(url: preview, pixels: pixels) { Color.clear }
-                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                }
+                // One view whether hidden or not, so that the blurhash stays as it is until the image takes its place.
+                MotionImage(url: isHidden ? nil : attachment.preview, pixels: pixels) { placeholder }
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             }
             .overlay {
                 if !isHidden, let badge {
@@ -230,7 +230,7 @@ private struct MediaTile: View {
         if let blurhash = attachment.blurhash {
             BlurhashImage(hash: blurhash)
         } else {
-            Rectangle().fill(.fill.secondary)
+            Color.clear
         }
     }
 

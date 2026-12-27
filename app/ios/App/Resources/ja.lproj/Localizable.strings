@@ -184,8 +184,8 @@
 "Bookmarked" = "ブックマーク済み";
 "Boosted" = "ブースト済み";
 "Favourited" = "お気に入りに登録済み";
-"I opened a voice room." = "通話ルームを開きました。";
-"I opened a voice room: %@" = "通話ルームを開きました：%@";
+"I opened a voice room." = "ボイスルームを開きました。";
+"I opened a voice room: %@" = "ボイスルームを開きました：%@";
 "Level %lld" = "階層%lld";
 "Reacted" = "リアクション済み";
 "Bookmarks" = "ブックマーク";
