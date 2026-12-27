@@ -404,7 +404,8 @@ public final class TimelineStore: ReaderStore {
             journal.answered(part, asked: asked, in: context)
             return true
         }
-        for (post, record) in posts where !isRemoved(post, since: asked, in: context) && takes(.post(post.id)) {
+        for (post, answer) in posts where !isRemoved(post, since: asked, in: context) && takes(.post(post.id)) {
+            let record = try withStoredBody(db, of: post, in: context) ?? answer
             try db.execute(
                 sql: "INSERT OR REPLACE INTO post (context, id, accountID, boostOf, record) VALUES (?, ?, ?, ?, ?)",
                 arguments: [context.key, post.id, post.accountID, post.boostOf, record])
@@ -416,6 +417,21 @@ public final class TimelineStore: ReaderStore {
         }
         guard let asked else { return }
         for id in journal.removedPosts(since: asked, in: context) { try clearQuotes(db, source: id, in: context) }
+    }
+
+    /// The record of the article `post` with the body that the store has, when the answer came without one: the server
+    /// gives the body only where that one article is asked for.
+    private func withStoredBody(_ db: Database, of post: Post, in context: ReaderContext) throws -> Data? {
+        guard post.article != nil, post.content.isEmpty,
+            let data = try Data.fetchOne(
+                db, sql: "SELECT record FROM post WHERE context = ? AND id = ?", arguments: [context.key, post.id]),
+            let stored = try? JSONDecoder().decode(Post.self, from: data), !stored.content.isEmpty
+        else { return nil }
+        var whole = post
+        whole.content = stored.content
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(whole)
     }
 
     /// Whether `post`, or the post it boosts, was deleted after `asked`.

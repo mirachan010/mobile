@@ -40,6 +40,12 @@ class LanguagesTest {
     }
 
     @Test
+    fun theTagsWithARegionAreThoseOfTheWeb() {
+        val tags = languageChoices("", emptyList(), Locale.ENGLISH)
+        assertEquals(setOf("pt-BR", "zh-CN", "zh-TW"), tags.filter { '-' in it }.toSet())
+    }
+
+    @Test
     fun noLanguageIsNoChoice() {
         assertEquals("ja", languageChoices("", listOf("und", "", "ja"), Locale.ENGLISH).first())
         assertFalse("und" in languageChoices("und", emptyList(), Locale.ENGLISH))
@@ -51,6 +57,6 @@ class LanguagesTest {
         var tags = emptyList<String>()
         compose.setContent { tags = deviceLanguages() }
         compose.waitForIdle()
-        assertEquals("zh-Hant", tags.first())
+        assertEquals("zh-TW", tags.first())
     }
 }

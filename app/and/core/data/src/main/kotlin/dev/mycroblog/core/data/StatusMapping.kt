@@ -124,7 +124,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
         counts = PostCounts(replies = repliesCount, boosts = boostsCount, favourites = favouritesCount),
         emojis = emojis,
         allowsBoost = eventBoard == null && permissions?.announce != InteractionPermission.DENIED,
-        allowsReply = eventBoard == null && permissions?.reply != InteractionPermission.DENIED,
+        allowsReply = permissions?.reply != InteractionPermission.DENIED,
         approvalRequired = permissions?.reply == InteractionPermission.PENDING,
         pendingBoost = boostApproval?.value == "pending",
         pendingApproval = approval?.value == "pending",

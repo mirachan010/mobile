@@ -155,7 +155,10 @@ class VoiceSession internal constructor(
             }
         }
 
-    private var departing: Call? = null
+    /** A call that this one replaces, and its room as it was last seen. */
+    private class Departure(val call: Call, val room: Room?)
+
+    private var departing: Departure? = null
 
     /** Replace just the call under the existing foreground service. Only a confirmation for this exact
      * session authorizes the move. The server leaves the former room when the new join succeeds. */
@@ -163,7 +166,7 @@ class VoiceSession internal constructor(
         val old = call ?: return false
         if (movableSession != previous || old.id == destination) return false
         silence()
-        departing = old
+        departing = Departure(old, room)
         call = null
         old.scope.cancel()
         old.media.close()
@@ -404,7 +407,7 @@ class VoiceSession internal constructor(
     }
 
     private fun fail() {
-        finish(true, RoomExit.LOST)
+        lose()
         failure = TimelineFailure.NoAnswer
     }
 
@@ -497,8 +500,22 @@ class VoiceSession internal constructor(
         }
     }
 
-    /** Leaves at once, whatever the network does, and tells the server in the background. */
+    /** Whether a host is asked what becomes of the people who stay. The screen of the room shows the question. */
+    internal var leaving by mutableStateOf(false)
+
+    /** Leaves, or asks first when the person hosts others. */
+    internal fun leave() {
+        if (room?.hostedWithOthers(context) == true) leaving = true else hangUp()
+    }
+
+    /**
+     * Leaves at once, whatever the network does, and tells the server in the background. The room of a host goes to a
+     * co-host, or ends.
+     */
     fun hangUp() = finish(true, RoomExit.LEFT)
+
+    /** Ends a call that cannot go on. A host has the time that the server gives to come back. */
+    fun lose() = finish(true, RoomExit.LOST)
 
     internal fun finish(notify: Boolean, exit: RoomExit) {
         if (closed) return
@@ -521,21 +538,50 @@ class VoiceSession internal constructor(
             release(this)
             foreground.stop(token)
         }
-        val retiring = old ?: departing
+        val retiring = old?.let { Departure(it, room) } ?: departing
         departing = null
+        // The person chose to leave: this room, or the former one for another.
+        val chosen = exit == RoomExit.LEFT || old == null
         if (notify && retiring != null) {
             CoroutineScope(Dispatchers.IO).launch {
                 withTimeoutOrNull(LEAVE_MILLIS) {
                     try {
-                        retrying({ true }, { it.passing }) {
-                            api.leave(retiring.context, retiring.id, retiring.session)
-                        }
+                        depart(retiring, chosen)
                     } catch (_: VoiceFailure) {
                         // The server ends a silent session by itself.
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Leaves without asking. When the person has [chosen] to, a host's room goes on as the server decides for a host who
+     * disappears: a co-host takes over, or the room ends.
+     * The room can have changed since it was last seen, so what the server refuses is followed by the next way out.
+     */
+    private suspend fun depart(from: Departure, chosen: Boolean) {
+        val call = from.call
+        suspend fun leave(nextHost: String? = null, end: Boolean = false) {
+            retrying({ true }, { it.passing }) {
+                api.leave(call.context, call.id, call.session, nextHost, end)
+            }
+        }
+        if (!chosen) return leave()
+        val heir = from.room?.people?.firstOrNull { it.cohost && !it.blocked && it.id != call.context.accountId }?.id
+        val ways = buildList<suspend () -> Unit> {
+            if (from.room?.hostedWithOthers(call.context) != true) add { leave() }
+            if (heir != null) add { leave(nextHost = heir) }
+        }
+        for (way in ways) {
+            try {
+                return way()
+            } catch (e: VoiceFailure) {
+                if (!e.refusesTheWay) throw e
+            }
+        }
+        // For someone who no longer hosts this only leaves.
+        leave(end = true)
     }
 
     private companion object {
@@ -547,6 +593,13 @@ class VoiceSession internal constructor(
 
 /** The server no longer knows this session or its account. */
 private val VoiceFailure.endsCall get() = status == 401 || status == 403 || status == 404
+
+/** The server wants the person to leave in another way. */
+private val VoiceFailure.refusesTheWay get() = !endsCall && !passing && status in 400..499
+
+/** Whether [context] is the host and not alone, so that leaving decides about the room. */
+private fun Room.hostedWithOthers(context: ReaderContext) =
+    count > 1 && people.any { it.id == context.accountId && it.hosting }
 
 /** The same request can succeed later. */
 private val VoiceFailure.passing

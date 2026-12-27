@@ -180,7 +180,8 @@ public protocol VoiceService: ServerEmojiSource {
     func startRoom(_ options: RoomOptions) async throws -> RoomJoin
     func editRoom(_ id: String, options: RoomOptions) async throws -> RoomInfo
     func joinRoom(_ id: String) async throws -> RoomJoin
-    func leaveRoom(_ id: String, session: String, next: String?) async throws
+    /// The host of others names the `next` host or ends the room with `end`; the server refuses a leave with neither.
+    func leaveRoom(_ id: String, session: String, next: String?, end: Bool) async throws
     func heartbeat(_ id: String, session: String) async throws
     func renewGrant(_ id: String, session: String) async throws -> RoomGrant
     func mic(_ id: String, session: String, on: Bool) async throws

@@ -4,7 +4,6 @@ import dev.mycroblog.core.api.RetryAfterRecorder
 import dev.mycroblog.core.api.installApi
 import dev.mycroblog.core.api.recordRetryAfter
 import dev.mycroblog.core.data.auth.AccountSession
-import dev.mycroblog.core.data.auth.RefreshResult
 import dev.mycroblog.core.model.ReaderContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -37,8 +36,9 @@ internal fun apiClient(
 
 /**
  * A client of the shared [engine] for the account of [session]: each request carries its access token, refreshed
- * first when it has expired, and a request the server answers with 401 is sent once more after a refresh. Without a
- * token, public reads can continue. A write must wait for the account's credentials.
+ * first when it has expired, and a request the server answers with 401 is sent once more after a refresh. A refresh that
+ * fails for now fails the request like a lost connection. Once the sign-in has ended, public reads can continue without
+ * a token. A write must wait for the account's credentials.
  */
 internal fun authorizedClient(
     engine: HttpClientEngine,
@@ -52,8 +52,8 @@ internal fun authorizedClient(
         if (token != null) request.headers[HttpHeaders.Authorization] = "Bearer $token"
         val call = execute(request)
         if (token == null || call.response.status != HttpStatusCode.Unauthorized) return@intercept call
-        val fresh = session.refresh(token) as? RefreshResult.Refreshed ?: return@intercept call
-        request.headers[HttpHeaders.Authorization] = "Bearer ${fresh.accessToken}"
+        val fresh = session.refreshedAccessToken(token) ?: return@intercept call
+        request.headers[HttpHeaders.Authorization] = "Bearer $fresh"
         execute(request)
     }
     return client

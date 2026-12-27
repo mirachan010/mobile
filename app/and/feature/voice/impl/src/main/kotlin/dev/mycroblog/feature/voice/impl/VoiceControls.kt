@@ -88,12 +88,11 @@ internal fun CallControls(context: ReaderContext, model: VoiceRoomViewModel, ses
     val me = room.people.find { it.id == context.accountId }
     var reacting by rememberSaveable { mutableStateOf(false) }
     var routing by rememberSaveable { mutableStateOf(false) }
-    var leaving by rememberSaveable { mutableStateOf(false) }
     if (reacting) {
         EmojiDialog(rememberEmojiCatalog(context), { reacting = false }) { model.act(RoomAction.REACT, it) }
     }
     if (routing) OutputSheet(session) { routing = false }
-    if (leaving) LeaveSheet(model, room, me) { leaving = false }
+    if (session.leaving) LeaveSheet(model, room, me) { session.leaving = false }
     val microphone = rememberMicrophone(session, model::speak)
     Surface(tonalElevation = 3.dp) {
         Column(Modifier.navigationBarsPadding()) {
@@ -151,8 +150,7 @@ internal fun CallControls(context: ReaderContext, model: VoiceRoomViewModel, ses
                 ) { routing = true }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     FilledIconButton(
-                        // A host chooses first what becomes of the people who stay.
-                        onClick = { if (me?.hosting == true && room.count > 1) leaving = true else session.hangUp() },
+                        onClick = session::leave,
                         modifier = Modifier.size(56.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.error,
@@ -388,7 +386,10 @@ private fun LeaveSheet(model: VoiceRoomViewModel, room: Room, me: RoomMember?, c
     }
 }
 
-/** The running call under every other screen, clear of [insets]: a tap on it returns to the room. */
+/**
+ * The running call under every other screen, clear of [insets]: a tap on it returns to the room, and so does Leave when
+ * the room asks a host first.
+ */
 @Composable
 fun VoiceCallBar(session: VoiceSession, insets: WindowInsets, modifier: Modifier = Modifier, onReturn: () -> Unit) {
     val microphone = rememberMicrophone(session)
@@ -420,7 +421,12 @@ fun VoiceCallBar(session: VoiceSession, insets: WindowInsets, modifier: Modifier
                     )
                 }
             }
-            IconButton(session::hangUp) {
+            IconButton(
+                {
+                    session.leave()
+                    if (session.leaving) onReturn()
+                },
+            ) {
                 Icon(
                     Icons.Filled.CallEnd,
                     stringResource(R.string.voice_leave),

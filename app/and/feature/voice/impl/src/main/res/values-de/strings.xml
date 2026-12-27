@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">Wer beitreten darf</string>
     <string name="voice_who_can_speak">Wer sprechen darf</string>
     <string name="voice_opening_post">Beitrag zur Eröffnung</string>
+    <string name="voice_opening_text">Ich habe einen Sprachraum geöffnet: %1$s</string>
+    <string name="voice_opening_text_unnamed">Ich habe einen Sprachraum geöffnet.</string>
     <string name="voice_save">Speichern</string>
     <string name="voice_restricted">Dieser Raum ist offen, aber für dieses Konto nicht verfügbar.</string>
     <string name="voice_room_ended">Dieser Raum wurde beendet</string>

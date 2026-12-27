@@ -642,7 +642,7 @@ class SocialRepository @Inject constructor(
             val matches = if (url) {
                 emptyList()
             } else {
-                users.searchAccounts(queryValue(name), following = true.takeIf { feed.followed }).socialResult().items
+                users.searchAccounts(queryValue(name), true.takeIf { feed.followed }, SEARCH_LIMIT).socialResult().items
             }
             if (feed.kind == SocialKind.SEARCH_ACCOUNTS && !feed.resolve) return matches
             val parts = name.split('@')
@@ -715,7 +715,8 @@ class SocialRepository @Inject constructor(
                 SocialKind.POSTS -> statuses(statuses.searchStatuses(queryValue(value), cursor = cursor).socialResult())
 
                 SocialKind.TAGS -> {
-                    for (tag in statuses.searchTags(queryValue(value.removePrefix("#"))).socialResult().items) {
+                    val tags = statuses.searchTags(queryValue(value.removePrefix("#")), SEARCH_LIMIT).socialResult()
+                    for (tag in tags.items) {
                         rows += row(tag.name).copy(metadata = tag.statusesCount.toString())
                     }
                     null
@@ -1018,3 +1019,6 @@ internal fun <T> NetworkResult<T>.socialResult(): T = when (this) {
     is NetworkResult.Success -> data
     is NetworkResult.Failure -> throw SocialFailure(error)
 }
+
+/** The most that a search by prefix gives. It has no further pages. */
+private const val SEARCH_LIMIT = 20

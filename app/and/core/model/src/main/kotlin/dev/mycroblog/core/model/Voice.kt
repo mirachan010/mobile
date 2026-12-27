@@ -144,7 +144,15 @@ interface VoiceRooms {
     /** Sends only the settings that differ from [original], so that a co-host's other changes stay. */
     suspend fun edit(context: ReaderContext, id: String, original: VoiceSettings, settings: VoiceSettings)
     suspend fun join(context: ReaderContext, id: String): RoomJoin
-    suspend fun leave(context: ReaderContext, id: String, session: String, nextHost: String? = null)
+
+    /** A host with others in the room names the [nextHost] or makes it [end]: the server refuses anything else. */
+    suspend fun leave(
+        context: ReaderContext,
+        id: String,
+        session: String,
+        nextHost: String? = null,
+        end: Boolean = false,
+    )
     suspend fun heartbeat(context: ReaderContext, id: String, session: String)
     suspend fun renew(context: ReaderContext, id: String, session: String): RoomGrant
     suspend fun mic(context: ReaderContext, id: String, session: String, on: Boolean)

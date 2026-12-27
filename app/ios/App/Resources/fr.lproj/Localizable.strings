@@ -165,6 +165,8 @@
 "Bookmarked" = "Dans mes marque-pages";
 "Boosted" = "Boostée";
 "Favourited" = "Ajoutée aux favoris";
+"I opened a voice room." = "J’ai ouvert un salon vocal.";
+"I opened a voice room: %@" = "J’ai ouvert un salon vocal : %@";
 "Reacted" = "Réaction ajoutée";
 "Bookmarks" = "Marque-pages";
 "Boost awaiting approval." = "Boost en attente d’approbation.";

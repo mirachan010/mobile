@@ -1,6 +1,7 @@
 package dev.mycroblog.core.data.auth
 
 import dev.mycroblog.core.model.ReaderContext
+import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,12 +43,21 @@ class AccountSession internal constructor(
 
     /**
      * An access token that has not expired yet as far as the device's clock knows: the stored one, or a new one when
-     * it is about to expire. Null when the account has none, or the refresh failed.
+     * it is about to expire. Null when the account has none and must sign in again.
+     *
+     * @throws IOException when the refresh failed for now, as a request that the server does not answer.
      */
     suspend fun validAccessToken(): String? {
-        val tokens = vault.read(name) ?: return (refresh(null) as? RefreshResult.Refreshed)?.accessToken
-        if (tokens.expiresAtMillis - EARLY_MILLIS > now()) return tokens.accessToken
-        return (refresh(tokens.accessToken) as? RefreshResult.Refreshed)?.accessToken
+        val tokens = vault.read(name)
+        if (tokens != null && tokens.expiresAtMillis - EARLY_MILLIS > now()) return tokens.accessToken
+        return refreshedAccessToken(tokens?.accessToken)
+    }
+
+    /** The access token after [used] was refused, with the outcomes of [validAccessToken]. */
+    suspend fun refreshedAccessToken(used: String?): String? = when (val result = refresh(used)) {
+        is RefreshResult.Refreshed -> result.accessToken
+        RefreshResult.Expired -> null
+        RefreshResult.Failed -> throw IOException("The access token could not be refreshed for now")
     }
 
     /**

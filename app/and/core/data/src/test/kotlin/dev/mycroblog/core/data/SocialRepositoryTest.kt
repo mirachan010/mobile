@@ -90,12 +90,14 @@ class SocialRepositoryTest {
 
             "accounts/search" -> {
                 assertEquals(query, FakeMy.queryValue(request, "q"))
+                assertEquals("20", FakeMy.queryValue(request, "limit"))
                 followed += FakeMy.queryValue(request, "following")
                 """{"items":[${FakeMy.status(3).getValue("account")}]}"""
             }
 
             "tags/search" -> {
                 assertEquals(query, FakeMy.queryValue(request, "q"))
+                assertEquals("20", FakeMy.queryValue(request, "limit"))
                 """{"items":[{"name":"topic","statuses_count":8}]}"""
             }
 

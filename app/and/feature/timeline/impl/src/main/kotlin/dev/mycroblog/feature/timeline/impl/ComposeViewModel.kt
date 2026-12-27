@@ -298,6 +298,9 @@ class ComposeViewModel @AssistedInject constructor(
                 addAll(
                     replyRecipients(accountId, parent.author.id, parent.author.handle, parent.post.mentionedHandles),
                 )
+                if (parent.post.visibility == PostVisibility.DIRECT) {
+                    for (id in key.conversation - accountId) people.account(context, id).first()?.handle?.let(::add)
+                }
             }
         }.distinct()
         recipient = if (recipients.isEmpty()) parent?.author?.handle else recipients.joinToString(" ")

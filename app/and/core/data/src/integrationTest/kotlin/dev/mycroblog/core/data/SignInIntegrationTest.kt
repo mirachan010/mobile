@@ -408,7 +408,7 @@ class SignInIntegrationTest {
             val item = read(board).posts.single().post
             assertEquals(id, item.eventId)
             assertFalse(item.allowsBoost)
-            assertFalse(item.allowsReply)
+            assertTrue(item.allowsReply)
             assertTrue(TimelineRepository(database).posts(context, HomeTimeline).first().none { it.id == item.id })
             act(EventChange.Approval(guest.id, false))
             act(EventChange.Invitation(guest.id, false))

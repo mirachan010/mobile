@@ -166,6 +166,8 @@
 "Bookmarked" = "Guardadas en marcadores";
 "Boosted" = "Impulsada";
 "Favourited" = "Marcada como favorita";
+"I opened a voice room." = "He abierto una sala de voz.";
+"I opened a voice room: %@" = "He abierto una sala de voz: %@";
 "Reacted" = "Con tu reacción";
 "Bookmarks" = "Marcadores";
 "Boost awaiting approval." = "Impulso pendiente de aprobación.";

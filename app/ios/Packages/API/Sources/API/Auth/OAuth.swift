@@ -89,7 +89,7 @@ public struct Credential: Sendable, Hashable, Codable {
 
 /// Why signing in, refreshing or revoking failed.
 public enum OAuthError: Error, Sendable, Hashable {
-    /// The server did not answer.
+    /// The server did not answer, or failed (5xx).
     case unreachable
     /// The server does not sign in apps as this app does: no metadata, no `client_id` documents, or no S256.
     case unsupportedServer
@@ -272,6 +272,8 @@ public struct OAuthClient: Sendable {
                 throw OAuthError.rateLimited(
                     retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) })
             }
+            // A server that fails, or a proxy in front of one that restarts, is tried again like one that is away.
+            if http.statusCode >= 500 { throw OAuthError.unreachable }
             return (data, http.statusCode)
         } catch let error as OAuthError {
             throw error

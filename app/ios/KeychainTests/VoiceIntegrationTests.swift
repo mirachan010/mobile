@@ -37,9 +37,9 @@ extension AccountIntegrationTests {
             try await listener.mic(id, session: joined.session, on: false)
             _ = try await listener.perform(.listen, in: id)
             let replacement = try await listener.joinRoom(id)
-            try await listener.leaveRoom(id, session: joined.session, next: nil)
+            try await listener.leaveRoom(id, session: joined.session, next: nil, end: false)
             try await listener.heartbeat(id, session: replacement.session)
-            try await listener.leaveRoom(id, session: replacement.session, next: nil)
+            try await listener.leaveRoom(id, session: replacement.session, next: nil, end: false)
             let alone = try await host.room(id)
             XCTAssertEqual(alone.count, 1)
         } catch {

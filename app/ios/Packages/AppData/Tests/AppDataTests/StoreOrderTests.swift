@@ -264,6 +264,28 @@ struct StoreOrderTests {
         #expect(try await store.thread(of: "b", in: context).isGone)
     }
 
+    @Test func anArticleKeepsItsBodyThroughAnswersWithoutOne() async throws {
+        func article(_ body: String?) -> Post {
+            var post = liked("article")
+            post.article = PostArticle(title: "Title", summary: "Summary")
+            post.content =
+                body.map { [ContentBlock(kind: .paragraph, runs: [ContentRun(content: .text($0))])] } ?? []
+            return post
+        }
+        func body() async throws -> String? {
+            try await store.snapshot(of: .home, in: context).items.first?.post.content.plainText
+        }
+        await server.set(home: [article("The body")])
+        try await sync.refresh(.home, in: context)
+        try await sync.apply(.edit(Self.page([article(nil)])), to: .home, in: context)
+        #expect(try await body() == "The body")
+        await server.set(home: [article(nil)])
+        try await sync.refresh(.home, in: context)
+        #expect(try await body() == "The body")
+        try await sync.apply(.edit(Self.page([article("Corrected")])), to: .home, in: context)
+        #expect(try await body() == "Corrected")
+    }
+
     @Test func theLaterOfTwoRefreshesStays() async throws {
         try await duringHomeRefresh {
             await server.set(home: [liked("c"), StubServer.post("b")])

@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">Who can join</string>
     <string name="voice_who_can_speak">Who can speak</string>
     <string name="voice_opening_post">Opening post</string>
+    <string name="voice_opening_text">I opened a voice room: %1$s</string>
+    <string name="voice_opening_text_unnamed">I opened a voice room.</string>
     <string name="voice_save">Save</string>
     <string name="voice_restricted">This room is open but unavailable to this account.</string>
     <string name="voice_room_ended">This room has ended</string>

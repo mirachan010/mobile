@@ -217,13 +217,12 @@ final class VoiceModel {
         guard let previous = calls?.current, previous !== self, previous.account.id == account.id,
             previous.movableSession == session, let old = previous.join, old.room.id != id
         else { throw TimelineLoadError.invalidAnswer }
+        let room = previous.room ?? old.room
         previous.stop(notify: false)
         do {
             try await enter { try await service.joinRoom(id) }
         } catch {
-            Task { [service] in
-                try? await service.leaveRoom(old.room.id, session: session, next: nil)
-            }
+            depart(room, session: session)
             throw error
         }
     }
@@ -234,7 +233,7 @@ final class VoiceModel {
         defer { if join == nil { calls.release(self) } }
         let entry = try await request()
         guard !Task.isCancelled, calls.current === self else {
-            try? await service.leaveRoom(entry.room.id, session: entry.session, next: nil)
+            depart(entry.room, session: entry.session)
             throw CancellationError()
         }
         connect(entry)
@@ -514,7 +513,7 @@ final class VoiceModel {
         guard let join else { return }
         silence()
         run { [self] in
-            try await service.leaveRoom(join.room.id, session: join.session, next: next)
+            try await service.leaveRoom(join.room.id, session: join.session, next: next, end: false)
             stop(notify: false)
         }
     }
@@ -541,10 +540,41 @@ final class VoiceModel {
         for task in reactionTimers.values { task.cancel() }
         reactionTimers.removeAll()
         reactions.removeAll()
-        if notify {
+        guard notify else { return }
+        guard end == .left else {
+            // The server keeps the room of a host whose call broke for a while, so that the host can come back.
             Task { [service] in
-                try? await service.leaveRoom(entry.room.id, session: entry.session, next: nil)
+                try? await service.leaveRoom(entry.room.id, session: entry.session, next: nil, end: false)
             }
+            return
+        }
+        depart(room ?? entry.room, session: entry.session)
+    }
+
+    /// Takes `session` out of the `room` that the person chose to leave, in the background, in a task that a cancelled
+    /// caller does not cancel. Nobody is asked here, so a host leaves the others as the server would after a while: to
+    /// a co-host, or with the room ended.
+    private func depart(_ room: RoomInfo, session: String) {
+        let me = account.accountID
+        let next = room.people.first { $0.cohost && !$0.blocked && $0.id != me }?.id
+        Task { [service] in
+            if room.host.id != me || room.count <= 1 {
+                do {
+                    return try await service.leaveRoom(room.id, session: session, next: nil, end: false)
+                } catch TimelineLoadError.problem(_, 409) {
+                    // Someone joined, or the host changed, since the last state.
+                } catch { return }
+            }
+            if let next {
+                do {
+                    return try await service.leaveRoom(room.id, session: session, next: next, end: false)
+                } catch TimelineLoadError.problem(_, let status)
+                    where (400..<500).contains(status) && ![401, 403].contains(status)
+                {
+                    // The co-host left or may not host rooms.
+                } catch { return }
+            }
+            try? await service.leaveRoom(room.id, session: session, next: nil, end: true)
         }
     }
 }
