@@ -50,8 +50,7 @@ public struct EventPlace: Sendable, Hashable, Codable, Identifiable {
             name.count <= 100, !name.contains(where: \.isNewline)
         else { return false }
         if kind == .url { return link != nil }
-        return (url.isEmpty || link != nil) && !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && address.count <= 500
+        return (url.isEmpty || link != nil) && address.count <= 500
     }
 }
 
@@ -62,6 +61,12 @@ public struct EventTime: Sendable, Hashable, Codable {
     public init(start: Date, end: Date? = nil) {
         self.start = start
         self.end = end ?? start.addingTimeInterval(3600)
+    }
+
+    /// Moves the start to `date`, and the end with it.
+    public mutating func move(to date: Date) {
+        end = date.addingTimeInterval(max(60, end.timeIntervalSince(start)))
+        start = date
     }
 
     public func isValid(at now: Date) -> Bool {
@@ -157,6 +162,12 @@ public struct EventInfo: Sendable, Hashable, Identifiable, Codable {
     public var editable: Bool { manages && state != .canceled }
     public var hasDate: Bool { state != .unscheduled }
     public var canAnswer: Bool { state == .scheduled && dates.start > .now }
+
+    /// Whether the voice room of the event is about to appear: the server opens it soon after the start.
+    public func opensRoom(at now: Date) -> Bool {
+        state == .scheduled && dates.start <= now && dates.end > now
+            && settings.places.contains { $0.kind == .voice && $0.roomID == nil && $0.roomUnavailable == nil }
+    }
 }
 
 public struct EventCandidate: Sendable, Hashable, Identifiable {

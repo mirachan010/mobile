@@ -195,6 +195,13 @@ final class EventDetail {
         }
     }
 
+    /// Reads the event again while its voice room is about to appear. The event's page runs it while it is on screen.
+    func followRoom(every pause: Duration = .seconds(10)) async {
+        while (try? await Task.sleep(for: pause)) != nil {
+            if event?.opensRoom(at: .now) == true { await refresh() }
+        }
+    }
+
     func replace(with event: EventInfo) async {
         guard event.id == id else { return }
         self.event = event

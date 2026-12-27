@@ -52,7 +52,6 @@ import dev.mycroblog.core.model.EventInfo
 import dev.mycroblog.core.model.EventPlaces
 import dev.mycroblog.core.model.EventSettings
 import java.net.URI
-import java.time.ZoneId
 
 /** The form of an event. It opens once the event is read, and never from an older copy on this device. */
 @Composable
@@ -176,9 +175,12 @@ private fun EventForm(model: EventEditorViewModel, base: EventInfo?, close: () -
             )
         }
         if (base?.state == "unscheduled") SwitchRow(stringResource(R.string.event_fix), fix, { fix = it })
-        ZoneField(zone) { zone = it }
+        ZoneField(zone) {
+            times = times.inZone(clocksOf(zone), clocksOf(it), kept)
+            zone = it
+        }
         if (fix) {
-            val clocks = remember(zone) { runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault()) }
+            val clocks = remember(zone) { clocksOf(zone) }
             dates.forEachIndexed { index, date ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -310,7 +312,7 @@ private fun PlaceFields(places: EventPlaces, change: (EventPlaces) -> Unit) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         field(R.string.event_venue, places.venue, PlaceProblem.VENUE, MAX_NAME) { change(places.copy(venue = it)) }
-        field(R.string.event_address, places.address, PlaceProblem.ADDRESS, MAX_ADDRESS, multi = true) {
+        field(R.string.event_address, places.address, null, MAX_ADDRESS, multi = true) {
             change(places.copy(address = it))
         }
         field(R.string.event_map, places.map, PlaceProblem.MAP, keyboard = KeyboardType.Uri) {
@@ -354,7 +356,6 @@ private fun PlaceFields(places: EventPlaces, change: (EventPlaces) -> Unit) {
 /** What is wrong with the places, each with the field that has to change. */
 internal enum class PlaceProblem(val message: Int) {
     VENUE(R.string.event_venue_error),
-    ADDRESS(R.string.event_address_error),
     MAP(R.string.event_map_error),
     LINK(R.string.event_link_wrong),
     LINK_NAME(R.string.event_link_name_error),
@@ -362,7 +363,6 @@ internal enum class PlaceProblem(val message: Int) {
 
 internal fun EventPlaces.errors(): Set<PlaceProblem> = buildSet {
     if (venue.isBlank() && (address.isNotBlank() || map.isNotBlank())) add(PlaceProblem.VENUE)
-    if (address.isBlank() && venue.isNotBlank()) add(PlaceProblem.ADDRESS)
     if (map.isNotBlank() && !validUrl(map)) add(PlaceProblem.MAP)
     if (if (link.isBlank()) linkName.isNotBlank() else !validUrl(link)) add(PlaceProblem.LINK)
     if (link.isNotBlank() && linkName.isBlank()) add(PlaceProblem.LINK_NAME)

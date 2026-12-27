@@ -52,6 +52,10 @@ data class EventInfo(
 ) {
     val active get() = state != "canceled"
     val manager get() = organizer || coorganizer
+
+    /** Whether the voice room of the event is about to appear: the server opens it soon after the start. */
+    fun opensRoom(now: Long): Boolean = state == "scheduled" && now >= date.start && now < date.end &&
+        settings.places.speakers != null && voiceRoom == null && unavailable == null
 }
 
 @Serializable

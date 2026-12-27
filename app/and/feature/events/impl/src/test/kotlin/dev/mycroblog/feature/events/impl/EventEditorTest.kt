@@ -111,6 +111,76 @@ class EventEditorTest {
     }
 
     @Test
+    fun anAnswerThatOthersFollowedIsSentAnew() {
+        val model = EventViewModel(context, server, unusedOutbox, writes)
+        val details = EventFeed(EventSection.DETAILS, "party")
+        val going = EventChange.Respond("going")
+        val maybe = EventChange.Respond("maybe")
+        val lost = TimelineLoad.Failed(TimelineFailure.NoAnswer)
+        fun send(change: EventChange, name: String, outcome: TimelineLoad): String {
+            server.outcome = outcome
+            model.change(details, name, change)
+            return server.changes.last().second
+        }
+        val first = send(going, "answer", lost)
+        assertEquals(first, send(going, "answer", lost))
+        send(maybe, "answer", TimelineLoad.Loaded)
+        val again = send(going, "answer", lost)
+        assertNotEquals(first, again)
+        send(maybe, "answer", lost)
+        assertNotEquals(again, send(going, "answer", TimelineLoad.Loaded))
+
+        val yes = EventChange.Vote("one", "yes")
+        val vote = send(yes, "one", lost)
+        send(EventChange.Vote("two", "no"), "two", TimelineLoad.Loaded)
+        assertEquals(vote, send(yes, "one", lost))
+        send(EventChange.Vote("one", "no"), "one", TimelineLoad.Loaded)
+        assertNotEquals(vote, send(yes, "one", TimelineLoad.Loaded))
+    }
+
+    @Test
+    fun anEventIsReadAgainUntilItsVoiceRoomIsThere() = runTest {
+        val now = System.currentTimeMillis()
+        val waiting = event.copy(
+            settings = settings.copy(places = EventPlaces(speakers = "manual")),
+            date = EventDate(now - HOUR, now + HOUR),
+        )
+        val feed = EventFeed(EventSection.DETAILS, "party")
+        val model = EventViewModel(context, server, unusedOutbox, writes)
+        server.stored.value = EventPage(loaded = true, events = listOf(waiting))
+        var reads = 0
+        var answer = waiting
+        server.answer = {
+            reads++
+            server.stored.value = EventPage(loaded = true, events = listOf(answer))
+            TimelineLoad.Loaded
+        }
+        backgroundScope.launch(Dispatchers.Main) { model.observe(feed).collect {} }
+        val following = launch { model.followRoom("party") }
+        runCurrent()
+        assertEquals(0, reads)
+        advanceTimeBy(20_001)
+        assertEquals(2, reads)
+        answer = waiting.copy(voiceRoom = "room")
+        advanceTimeBy(60_000)
+        assertEquals(3, reads)
+        following.cancel()
+    }
+
+    @Test
+    fun aVoiceRoomIsAwaitedOnlyBetweenTheStartAndTheEndOfTheEvent() {
+        val waiting = event.copy(
+            settings = settings.copy(places = EventPlaces(speakers = "manual")),
+            date = EventDate(10, 20),
+        )
+        assertEquals(listOf(false, true, true, false), listOf(9L, 10L, 19L, 20L).map(waiting::opensRoom))
+        assertFalse(event.copy(date = waiting.date).opensRoom(10))
+        assertFalse(waiting.copy(state = "canceled").opensRoom(10))
+        assertFalse(waiting.copy(voiceRoom = "room").opensRoom(10))
+        assertFalse(waiting.copy(unavailable = "disabled").opensRoom(10))
+    }
+
+    @Test
     fun theFormWaitsForTheEventAsTheServerHasIt() {
         server.stored.value = EventPage(loaded = true, events = listOf(event))
         val waiting = CompletableDeferred<Unit>()

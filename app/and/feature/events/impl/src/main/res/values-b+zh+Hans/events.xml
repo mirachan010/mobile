@@ -4,7 +4,6 @@
     <string name="event_add_host">设为共同组织者</string>
     <string name="event_add_reminder">添加提醒</string>
     <string name="event_address">地址</string>
-    <string name="event_address_error">请输入场地的地址</string>
     <string name="event_all">全部</string>
     <string name="event_already_invited">已邀请</string>
     <string name="event_approval">参加者审批</string>

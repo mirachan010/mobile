@@ -106,6 +106,7 @@ internal fun EventScreen.Details(id: String) {
     val load = model.load(feed)
     val failure = load.failure
     Follow(feed)
+    FollowRoom(id)
     EventFrame(R.string.event_event, actions = { if (event != null) DetailActions(event) }) {
         Column {
             if (failure != null && event != null) FailureBanner(failure, { model.refresh(feed, pulled = false) })
@@ -368,7 +369,7 @@ private fun EventScreen.Places(event: EventInfo) {
     if (places.venue.isNotEmpty()) {
         ListItem(
             leadingContent = { Icon(Icons.Outlined.Place, null) },
-            supportingContent = { Text(places.address) },
+            supportingContent = places.address.takeIf(String::isNotEmpty)?.let { { Text(it) } },
         ) { Text(places.venue) }
         open(places.map)?.let {
             SectionRow(Icons.Outlined.Map, stringResource(R.string.event_map_open), external = true, onClick = it)
