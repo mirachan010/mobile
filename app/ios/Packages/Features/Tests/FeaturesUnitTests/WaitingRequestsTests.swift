@@ -48,6 +48,14 @@ struct WaitingRequestsTests {
         #expect(!waiting.isPending(item("3", "quote_request", interaction: "answered")))
     }
 
+    @Test func aRequestOnALaterPageHasItsAnswersToo() async {
+        server.people = ["e", "d", "c", "b", "a"]
+        await waiting.load(from: server.model)
+        #expect(waiting.isPending(item("1", "follow_request")))
+        #expect(waiting.follows.count == 5)
+        #expect(!waiting.hasMoreFollows)
+    }
+
     /// A request that arrived together with something newer is read too, and all are when the app is back.
     @Test func theRequestsAreReadAgainForEveryNewOne() {
         func occasion(_ items: [NotificationItem], isOnScreen: Bool = true) -> WaitingRequests.Occasion {

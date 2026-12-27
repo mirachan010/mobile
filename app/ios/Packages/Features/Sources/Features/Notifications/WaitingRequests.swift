@@ -18,20 +18,40 @@ final class WaitingRequests {
         revision += 1
         let started = revision
         async let held: Void = loadHeld(from: social)
-        if let page = try? await social.client.page(.followRequests, cursor: nil), !Task.isCancelled,
-            started == revision
-        {
-            follows = Set(page.entries.map(\.id))
-            hasMoreFollows = page.nextCursor != nil
+        let asked = try? await Self.all { cursor in
+            let page = try await social.client.page(.followRequests, cursor: cursor)
+            return (page.entries.map(\.id), page.nextCursor)
+        }
+        if let asked, !Task.isCancelled, started == revision {
+            follows = asked.ids
+            hasMoreFollows = asked.hasMore
         }
         if !Task.isCancelled, started == revision,
-            let page = try? await social.client.requests(.interaction(nil), cursor: nil), !Task.isCancelled,
-            started == revision
+            let asked = try? await Self.all({ cursor in
+                let page = try await social.client.requests(.interaction(nil), cursor: cursor)
+                return (page.items.map(\.id), page.cursor)
+            }), !Task.isCancelled, started == revision
         {
-            interactions = Set(page.items.map(\.id))
-            hasMoreInteractions = page.cursor != nil
+            interactions = asked.ids
+            hasMoreInteractions = asked.hasMore
         }
         await held
+    }
+
+    /// The IDs on the pages that `read` gives, so that every request in the list has its answers. `hasMore` when they
+    /// are more than anyone goes through there.
+    private static func all(_ read: (_ cursor: String?) async throws -> (ids: [String], next: String?)) async throws
+        -> (ids: Set<String>, hasMore: Bool)
+    {
+        var ids = Set<String>()
+        var cursor: String?
+        for _ in 1...10 {
+            let page = try await read(cursor)
+            ids.formUnion(page.ids)
+            cursor = page.next
+            if cursor == nil { break }
+        }
+        return (ids, cursor != nil)
     }
 
     /// Counts again what is held back whenever the stream says that it changed, or may have missed that.

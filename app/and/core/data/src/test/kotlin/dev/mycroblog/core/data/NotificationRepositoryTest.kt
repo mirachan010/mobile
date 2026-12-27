@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -82,7 +83,14 @@ class NotificationRepositoryTest {
 
             "/api/v1/notifications/requests/summary" -> """{"notifications_count":5,"accounts_count":2}"""
 
-            "/api/v1/follow_requests" -> """{"items":[${FakeMy.status(1).getValue("account")}]}"""
+            "/api/v1/follow_requests" -> {
+                val account = FakeMy.status(1).getValue("account").jsonObject
+                if (FakeMy.queryValue(request, "cursor") == cursor) {
+                    """{"items":[${JsonObject(account + ("id" to JsonPrimitive(FakeMy.id(9))))}]}"""
+                } else {
+                    """{"items":[$account],"next_cursor":"$cursor"}"""
+                }
+            }
 
             "/api/v1/interaction_requests" -> """{"items":[]}"""
 
@@ -304,7 +312,8 @@ class NotificationRepositoryTest {
         assertEquals(NotificationRequests(), notifications.requests(context).first())
         notifications.refreshRequests(context)
         val known = notifications.requests(context).first()
-        assertEquals(1, known.follows.size)
+        assertEquals(2, known.follows.size)
+        assertFalse(known.moreFollows)
         assertEquals(5L, known.held)
         refused += REQUEST_PATHS
         notifications.refreshRequests(context)

@@ -111,17 +111,42 @@ class NotificationRepository @Inject constructor(
             }
         }
 
+    /**
+     * The IDs on the pages that [read] gives, so that every request in the list has its answers, and whether they are
+     * more than anyone goes through there. Null when one cannot be read.
+     */
+    private suspend fun waiting(read: suspend (String?) -> Pair<List<String>, String?>?): Pair<Set<String>, Boolean>? {
+        val ids = mutableSetOf<String>()
+        var cursor: String? = null
+        for (number in 1..MAX_REQUEST_PAGES) {
+            val (some, next) = read(cursor?.let(::queryValue)) ?: return null
+            ids += some
+            cursor = next ?: return ids to false
+        }
+        return ids to true
+    }
+
     override suspend fun refreshRequests(context: ReaderContext) = withContext(Dispatchers.Default) {
         require(context.accountId != null)
         dao.journal.asking { asked ->
             contextClient(engine, accounts, context).use { client ->
                 coroutineScope {
                     val held = async { NotificationsClient(client).getNotificationRequestSummary() }
-                    val follows = async { AccountsClient(client).listFollowRequests() }
-                    val interactions = async { StatusesClient(client).listInteractionRequests() }
+                    val follows = async {
+                        waiting { cursor ->
+                            (AccountsClient(client).listFollowRequests(cursor = cursor) as? NetworkResult.Success)
+                                ?.data?.let { page -> page.items.map { it.id.toString() } to page.nextCursor }
+                        }
+                    }
+                    val interactions = async {
+                        waiting { cursor ->
+                            (StatusesClient(client).listInteractionRequests(cursor = cursor) as? NetworkResult.Success)
+                                ?.data?.let { page -> page.items.map { it.id.toString() } to page.nextCursor }
+                        }
+                    }
                     val summary = (held.await() as? NetworkResult.Success)?.data
-                    val followers = (follows.await() as? NetworkResult.Success)?.data
-                    val waiting = (interactions.await() as? NetworkResult.Success)?.data
+                    val following = follows.await()
+                    val interacting = interactions.await()
                     accounts.writeForContext(context) {
                         dao.atomically {
                             val order = Part.Order(REQUESTS)
@@ -132,13 +157,10 @@ class NotificationRepository @Inject constructor(
                             writeRequests(
                                 context,
                                 NotificationRequests(
-                                    follows = followers?.items?.mapTo(mutableSetOf()) { it.id.toString() }
-                                        ?: known.follows,
-                                    interactions = waiting?.items?.mapTo(mutableSetOf()) { it.id.toString() }
-                                        ?: known.interactions,
-                                    moreFollows = followers?.let { it.nextCursor != null } ?: known.moreFollows,
-                                    moreInteractions = waiting?.let { it.nextCursor != null }
-                                        ?: known.moreInteractions,
+                                    follows = following?.first ?: known.follows,
+                                    interactions = interacting?.first ?: known.interactions,
+                                    moreFollows = following?.second ?: known.moreFollows,
+                                    moreInteractions = interacting?.second ?: known.moreInteractions,
                                     held = count?.notificationsCount ?: known.held,
                                     senders = count?.accountsCount ?: known.senders,
                                 ),
@@ -550,6 +572,7 @@ sealed interface AlertTarget {
 
 /** The feed whose head holds what waits for a decision. */
 private const val REQUESTS = "REQUESTS"
+private const val MAX_REQUEST_PAGES = 10
 
 /** The number of notifications held back, which events tell. */
 private val HELD = Part.Entry(REQUESTS, "held")
