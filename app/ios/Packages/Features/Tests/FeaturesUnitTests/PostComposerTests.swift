@@ -170,7 +170,7 @@ struct PostComposerTests {
     @Test func postsCarryLanguagesWithoutTheRegion() {
         #expect(LanguageNames.tag(for: "ja-JP") == "ja")
         #expect(LanguageNames.tag(for: "en_GB") == "en")
-        #expect(LanguageNames.tag(for: "zh-Hant-TW") == "zh-Hant")
+        #expect(LanguageNames.tag(for: "zh-Hant-TW") == "zh-TW")
         #expect(LanguageNames.unique(["ja", "en", "ja"]) == ["ja", "en"])
     }
 

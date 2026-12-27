@@ -15,8 +15,8 @@ import java.util.Locale
 /** The code of a text in several languages. */
 private const val SEVERAL = "mul"
 
-/** The languages written in more than one way, which their code alone does not tell apart. */
-private val variants = listOf("en-GB", "en-US", "es-419", "pt-BR", "pt-PT", "zh-Hans", "zh-Hant")
+/** The tags with a region that posts use, on the web too ([postLanguage]). */
+private val variants = listOf("pt-BR", "zh-CN", "zh-TW")
 
 /** The name of the language [tag] in the language of [reader], such as "Japanese", or null when it names none. */
 fun languageName(tag: String, reader: Locale): String? {

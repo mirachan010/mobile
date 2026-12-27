@@ -14,6 +14,7 @@ class LanguagesTest {
             assertEquals("ja", defaults.newPostLanguage(Locale.JAPAN, none))
             assertEquals("fr", defaults.newPostLanguage(Locale.JAPAN, "fr"))
             assertEquals("en", PostingDefaults(language = "en").newPostLanguage(Locale.JAPAN, none))
+            assertEquals("zh-CN", PostingDefaults(language = "zh-Hans").newPostLanguage(Locale.JAPAN, none))
             assertNull(none.chosenLanguage())
         }
         assertNull(null.chosenLanguage())
@@ -25,12 +26,14 @@ class LanguagesTest {
             "ja-JP" to "ja",
             "en-US" to "en",
             "sr-Latn-RS" to "sr",
-            "zh-CN" to "zh-Hans",
-            "zh" to "zh-Hans",
-            "zh-TW" to "zh-Hant",
-            "zh-HK" to "zh-Hant",
-            "zh-Hans-HK" to "zh-Hans",
-            "zh-Hant-TW" to "zh-Hant",
+            "zh-CN" to "zh-CN",
+            "zh" to "zh-CN",
+            "zh-TW" to "zh-TW",
+            "zh-HK" to "zh-TW",
+            "zh-Hans-HK" to "zh-CN",
+            "zh-Hant-TW" to "zh-TW",
+            "pt-BR" to "pt-BR",
+            "pt-PT" to "pt",
             "iw-IL" to "he",
             "he-IL" to "he",
             "in-ID" to "id",

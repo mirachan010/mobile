@@ -21,8 +21,8 @@ nonisolated struct LanguageName: Hashable, Identifiable, Sendable {
 
     /// The languages the system can name and those already `chosen`, by their names.
     @concurrent static func all(in locale: Locale, chosen: [String]) async -> [Self] {
-        let known = Locale.availableIdentifiers.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
-        return Set(known).subtracting(["und", "mul"]).union(chosen)
+        // Posts from elsewhere may name Chinese or Portuguese by the bare code.
+        return Set(LanguageNames.all).union(["zh", "pt"]).union(chosen)
             .map { Self($0, in: locale) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

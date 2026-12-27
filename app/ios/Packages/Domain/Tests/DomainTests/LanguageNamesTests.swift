@@ -13,12 +13,21 @@ struct LanguageNamesTests {
     }
 
     @Test(arguments: [
-        ("ja-JP", "ja"), ("en_GB", "en"), ("zh-Hans-CN", "zh-Hans"), ("zh-Hant-TW", "zh-Hant"),
-        ("zh-TW", "zh-Hant"), ("zh-HK", "zh-Hant"), ("zh-CN", "zh-Hans"),
+        ("ja-JP", "ja"), ("en_GB", "en"), ("zh-Hans-CN", "zh-CN"), ("zh-Hant-TW", "zh-TW"),
+        ("zh-TW", "zh-TW"), ("zh-HK", "zh-TW"), ("zh-CN", "zh-CN"), ("zh-Hans-HK", "zh-CN"), ("zh", "zh-CN"),
+        ("pt-BR", "pt-BR"), ("pt-PT", "pt"),
         ("he-IL", "he"), ("iw-IL", "he"), ("id-ID", "id"), ("in-ID", "id"),
     ])
     func theLanguageOfTheDeviceIsTheTagThatPostsUse(identifier: String, tag: String) {
         #expect(LanguageNames.forNewPosts(nil, device: [identifier]) == tag)
+    }
+
+    /// The tags that the web offers beside those of a language alone.
+    @Test func theListOffersTheTagsOfTheWebAndAFormerChoiceIsPostedAsOne() {
+        for tag in ["zh-CN", "zh-TW", "pt-BR", "pt", "ja"] { #expect(LanguageNames.all.contains(tag), "\(tag)") }
+        #expect(!LanguageNames.all.contains { $0.hasPrefix("zh-Han") })
+        #expect(LanguageNames.forNewPosts("zh-Hans") == "zh-CN")
+        #expect(LanguageNames.forNewPosts(nil, "zh-Hant") == "zh-TW")
     }
 
     @Test(arguments: ["", "  ", "und", "UND", "mul", "und-Latn", "mul_JP"])
