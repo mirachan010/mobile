@@ -300,7 +300,7 @@ private struct MediaFailure: View {
     }
 }
 
-/// The preview of a medium, or its blurhash, fitted to the page.
+/// The preview of a medium, or its blurhash until that loads, fitted to the page.
 private struct MediaPlaceholder: View {
     let attachment: MediaAttachment
 
@@ -308,12 +308,11 @@ private struct MediaPlaceholder: View {
         Color.clear
             .aspectRatio(attachment.aspectRatio.map { CGFloat($0) } ?? 1, contentMode: .fit)
             .overlay {
-                if let blurhash = attachment.blurhash { BlurhashImage(hash: blurhash) }
-            }
-            .overlay {
-                if let preview = attachment.preview {
-                    AsyncImage(url: preview) { phase in
-                        if let image = phase.image { image.resizable().scaledToFit() }
+                AsyncImage(url: attachment.preview) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit()
+                    } else if let blurhash = attachment.blurhash {
+                        BlurhashImage(hash: blurhash)
                     }
                 }
             }
