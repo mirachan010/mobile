@@ -31,6 +31,7 @@ import dev.mycroblog.core.model.CommunityItem
 import dev.mycroblog.core.model.ContentBlock
 import dev.mycroblog.core.model.FollowedResult
 import dev.mycroblog.core.model.PostContentParser
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ProfileDetails
 import dev.mycroblog.core.model.ProfileDraft
@@ -79,6 +80,7 @@ class SocialRepository @Inject constructor(
     private val engine: HttpClientEngine,
     database: StoreDatabase,
     private val accounts: AccountRepository,
+    private val timelines: TimelineSync? = null,
 ) : Socials {
     private val dao = database.timelines()
     private val options = ConcurrentHashMap<ReaderContext, SearchOptions>()
@@ -204,6 +206,8 @@ class SocialRepository @Inject constructor(
         when {
             event == null -> return true
 
+            event.kind == RENEWED -> return feed.kind == SocialKind.LIST_POSTS
+
             event.kind == "conversation" && feed.kind == SocialKind.MESSAGES -> {
                 val message = ApiJson.decodeFromString<Conversation>(event.data)
                 val row = SocialEntity(context.key, feed.key, 0, message.id.toString())
@@ -249,6 +253,9 @@ class SocialRepository @Inject constructor(
             val header = stored.firstOrNull() ?: return@write
             val previous = stored.drop(1)
             val current = previous.find { it.id == row.id }
+            if (row.postId == row.id) {
+                dao.writeMarks(context.key, row.feed, mapOf(row.id to records.marks))
+            }
             dao.journal.wrote(context.key, Part.Entry(row.feed, row.id))
             val rows = if (current?.postId == row.postId) {
                 // A read receipt or a duplicate must not reorder the feed.
@@ -423,6 +430,8 @@ class SocialRepository @Inject constructor(
                 val known = before.drop(1).mapTo(mutableSetOf()) { it.id }
                 val joined = known - dao.journal.loose(context.key, feed.key)
                 val older = reason == Read.OLDER
+                val isStale = before.firstOrNull()?.stale == true
+                val place = if (isStale) placeIn(context, feed, before.drop(1).map { it.id }) else -1
                 val requested = if (older) before.firstOrNull()?.cursor ?: return@request else null
                 val header = SocialEntity(context.key, feed.key, -1, "", loadedAt = System.currentTimeMillis())
                 val incoming = Batch(client, context, feed, header)
@@ -430,13 +439,17 @@ class SocialRepository @Inject constructor(
                 val keepsTail = when (feed.kind) {
                     SocialKind.PROFILE -> false
                     in managed -> reason == Read.CATCH_UP
-                    else -> true
+                    else -> !isStale
                 }
                 var cursor = requested
                 for (number in 1..TimelineSync.MAX_PAGES) {
                     cursor = incoming.fetch(cursor?.let(::queryValue))
-                    if (older || !keepsTail || joined.isEmpty() || cursor == null) break
-                    if (incoming.rows.any { it.id in joined }) break
+                    if (older || cursor == null) break
+                    if (isStale) {
+                        if (before.drop(1).indexOfLast { row -> incoming.rows.any { it.id == row.id } } >= place) break
+                    } else if (!keepsTail || joined.isEmpty() || incoming.rows.any { it.id in joined }) {
+                        break
+                    }
                 }
                 val hidden = hidden(context, feed)
                 write(context) {
@@ -452,6 +465,7 @@ class SocialRepository @Inject constructor(
                         dao.journal.answered(context.key, order, asked)
                         dao.journal.release(context.key, feed.key, asked)
                     }
+                    dao.writeMarks(context.key, feed.key, incoming.marks, asked)
                     val current = stored.drop(1).associateBy { it.id }
                     val answered = incoming.rows.distinctBy { it.id }.map { row ->
                         val relation = row.relation ?: return@map row
@@ -491,8 +505,14 @@ class SocialRepository @Inject constructor(
                         else -> emptyList()
                     }
                     val list = arrived + keeping(hidden - arrived.toSet(), covered, ids) + tail
+                    // A change made after the request asks for another one.
+                    val stale = stored.firstOrNull()?.stale == true &&
+                        (!isStale || dao.journal.isChanged(context.key, Part.Stale(feed.key), asked))
                     dao.writeSocial(
-                        incoming.header.copy(cursor = if (tail.isEmpty()) cursor else stored.first().cursor),
+                        incoming.header.copy(
+                            cursor = if (tail.isEmpty()) cursor else stored.first().cursor,
+                            stale = stale,
+                        ),
                         list.distinct().map(rows::getValue),
                         emptyList(),
                         emptyList(),
@@ -500,6 +520,12 @@ class SocialRepository @Inject constructor(
                 }
             }
         }
+
+    /** How far down in [ids], the entries of [feed], its readers are, or -1. */
+    private fun placeIn(context: ReaderContext, feed: SocialFeed, ids: List<String>): Int {
+        val seen = dao.open.places(context.key, feed.key).flatten().toSet()
+        return ids.indexOfLast { it in seen }
+    }
 
     /** Whether the entry [row] of an answer asked for at [asked] left the feed since, or its post was deleted. */
     private fun WriteJournal.isGone(context: ReaderContext, feed: SocialFeed, row: SocialEntity, asked: Long) =
@@ -627,6 +653,7 @@ class SocialRepository @Inject constructor(
         val rows = mutableListOf<SocialEntity>()
         val posts = mutableListOf<PostRecord>()
         val people = mutableListOf<Account>()
+        val marks = mutableMapOf<String, PostMarks>()
         val relationships = mutableListOf<RelationshipEntity>()
 
         private suspend fun keep(values: List<Relationship>) {
@@ -678,6 +705,7 @@ class SocialRepository @Inject constructor(
             val records = value.toRecords()
             posts += records.posts
             people += records.accounts
+            marks[records.id] = records.marks
         }
 
         private fun statuses(page: StatusPage): String? {
@@ -881,8 +909,15 @@ class SocialRepository @Inject constructor(
         val relation = client.manageCommunity(feed.kind, action, key)
         accounts.writeIfSignedIn(context) {
             relation?.let { relationship(context, it, null) }
-            if (action is CommunityAction.SaveFilter) dao.expireQuotes(context.key, null)
             applyChange(context, feed, action)
+        }
+        when (action) {
+            is CommunityAction.SaveFilter, is CommunityAction.DeleteFilter, is CommunityAction.Restore ->
+                timelines?.renew(context, Renewal.ALL)
+
+            is CommunityAction.ShowBoosts, is CommunityAction.Hashtag -> timelines?.renew(context, Renewal.FOLLOWED)
+
+            else -> Unit
         }
         if (action is CommunityAction.Restore) accounts.refreshUnread(context, client)
     }

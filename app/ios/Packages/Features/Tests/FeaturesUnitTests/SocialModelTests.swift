@@ -107,9 +107,25 @@ struct SocialModelTests {
         // A block can change every list of posts, but no list of accounts except the blocks.
         await model.changed(.relationship)
         #expect(model.version(of: .hashtag("tag")) == before[1])
-        await model.changed(.audience)
+        await model.changed(.audience(ended: false))
         #expect(model.version(of: .hashtag("tag")) == before[1] + 1)
         #expect(model.version(of: .followers("a")) == before[4])
+    }
+
+    /// The lists of posts under the screen that changed something read again, each kind when it is concerned.
+    @Test(arguments: [SocialRefresh.followedPosts, .openPosts])
+    func aListThatIsNoLongerCurrentReadsAgain(_ target: SocialRefresh) async {
+        let stored = StubFeeds()
+        stored.stale = [target]
+        let model = SocialModel(
+            account: StubSocial.account,
+            session: SocialSession(service: StubSocial(), feeds: stored, changed: { _ in }))
+        let feeds: [SocialFeed] = [.list("list"), .hashtag("tag"), .posts("word"), .bookmarks]
+        let before = feeds.map(model.version(of:))
+        let observing = Task { await model.observe() }
+        let changes = target == .followedPosts ? [1, 0, 0, 0] : [0, 1, 1, 0]
+        #expect(await eventually { feeds.map(model.version(of:)) == zip(before, changes).map(+) })
+        observing.cancel()
     }
 
     @Test func aChangedRelationshipIsKeptAndToldByWhatItDoes() async throws {

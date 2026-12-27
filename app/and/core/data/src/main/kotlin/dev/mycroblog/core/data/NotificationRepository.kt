@@ -28,6 +28,7 @@ import dev.mycroblog.core.model.NotificationDetails
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.NotificationRequests
 import dev.mycroblog.core.model.Notifications
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostReaction
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ReaderContext
@@ -202,8 +203,11 @@ class NotificationRepository @Inject constructor(
         require(notification.id == uuid)
         // The list may not have been read down to it.
         dao.journal.addLoose(context.key, NOTIFICATIONS, id)
-        val (rows, posts, people) = records(context, listOf(notification))
-        accounts.writeForContext(context) { dao.addNotifications(context.key, rows, posts, people, asked) }
+        val (rows, posts, people, marks) = records(context, listOf(notification))
+        accounts.writeForContext(context) {
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
+            dao.addNotifications(context.key, rows, posts, people, asked)
+        }
     }
 
     override suspend fun refresh(context: ReaderContext): TimelineLoad = load(context) { api, asked ->
@@ -229,9 +233,10 @@ class NotificationRepository @Inject constructor(
         }
         val older = if (cursor == null || last == null) emptySet() else stored.drop(last + 1).toSet()
         val hidden = hidden(context, covered)
-        val (rows, posts, people) = records(context, newest)
+        val (rows, posts, people, marks) = records(context, newest)
         accounts.writeForContext(context) {
             val through = marker.lastReadId?.toString()
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
             dao.refreshNotifications(state, through, rows, posts, people, older, hidden, asked)
         }
     }
@@ -248,8 +253,9 @@ class NotificationRepository @Inject constructor(
     override suspend fun loadOlder(context: ReaderContext): TimelineLoad = load(context) { api, asked ->
         val cursor = dao.notificationState(context.key)?.nextCursor ?: return@load
         val page = api.listNotifications(cursor = queryValue(cursor)).result()
-        val (rows, posts, people) = records(context, page.items)
+        val (rows, posts, people, marks) = records(context, page.items)
         accounts.writeForContext(context) {
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
             dao.addNotifications(context.key, rows, posts, people, asked, after = cursor, next = page.nextCursor)
         }
     }
@@ -413,13 +419,14 @@ class NotificationRepository @Inject constructor(
         when (event.kind) {
             "notification" -> {
                 val notification = ApiJson.decodeFromString(Notification.serializer(), event.data)
-                val (rows, posts, people) = records(context, listOf(notification))
+                val (rows, posts, people, marks) = records(context, listOf(notification))
                 accounts.writeForContext(context) {
                     // Until the list caught up with the stream, something may be missing below it.
                     val id = rows.single().id
                     if (dao.journal.holds(context.key, NOTIFICATIONS, id)) {
                         dao.journal.addLoose(context.key, NOTIFICATIONS, id)
                     }
+                    dao.writeMarks(context.key, NOTIFICATIONS, marks)
                     dao.receiveNotification(rows.single(), posts, people)
                 }
             }
@@ -438,11 +445,15 @@ class NotificationRepository @Inject constructor(
         }
     }
 
+    private data class Records(
+        val rows: List<NotificationEntity>,
+        val posts: List<PostEntity>,
+        val accounts: List<AccountEntity>,
+        val marks: Map<String, PostMarks>,
+    )
+
     /** Keep the status and actor records separate from the notification that refers to them. */
-    private fun records(
-        context: ReaderContext,
-        notifications: List<Notification>,
-    ): Triple<List<NotificationEntity>, List<PostEntity>, List<AccountEntity>> {
+    private fun records(context: ReaderContext, notifications: List<Notification>): Records {
         val records = notifications.mapNotNull { it.status?.toRecords() }
         val actors = notifications.mapNotNull { it.account?.toAccount() }
         val rows = notifications.map {
@@ -459,10 +470,11 @@ class NotificationRepository @Inject constructor(
                 it.details().takeUnless { extra -> extra == NotificationDetails() }?.let(json::encodeToString),
             )
         }
-        return Triple(
+        return Records(
             rows.distinctBy { it.id },
             records.flatMap { it.posts }.distinctBy { it.id }.map { it.toEntity(context) },
             (actors + records.flatMap { it.accounts }).distinctBy { it.id }.map { it.toEntity(context) },
+            records.associate { it.id to it.marks },
         )
     }
 

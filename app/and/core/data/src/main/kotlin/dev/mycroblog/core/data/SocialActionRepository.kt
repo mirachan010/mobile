@@ -55,6 +55,7 @@ class SocialActionRepository(
     database: StoreDatabase,
     private val storage: OutboxStorage,
     private val relationship: suspend (ReaderContext, Relationship, MuteSettings?) -> Unit,
+    private val timelines: TimelineSync? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : SocialActions {
     private val cache = database.timelines()
@@ -205,6 +206,11 @@ class SocialActionRepository(
                     else -> if (action.kind == ActionKind.DELETE) cache.removePost(context.key, action.id)
                 }
             }
+        }
+        when (action.kind) {
+            ActionKind.FOLLOW, ActionKind.UNFOLLOW -> timelines?.renew(context, Renewal.FOLLOWED)
+            ActionKind.UNBLOCK, ActionKind.UNMUTE -> timelines?.renew(context, Renewal.ALL)
+            else -> Unit
         }
         if (action.kind in AUDIENCE) {
             authorizedClient(engine, session).use { accounts.refreshUnread(context, it) }

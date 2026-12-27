@@ -132,10 +132,9 @@ class PostInteractionTest {
             dao.upsertPosts(listOf(post.toEntity(first), post.toEntity(second)))
             dao.removePost(first.key, original.id.toString())
             assertTrue(dao.hasPost(first.key, post.id))
-            assertTrue(dao.quotingPosts(first.key).isEmpty())
-            assertEquals(post.id, dao.quotingPosts(second.key).single().id)
-            dao.expireQuotes(second.key, null)
-            assertTrue(dao.quotingPosts(second.key).isEmpty())
+            val source = original.id.toString()
+            assertTrue(dao.quotingPosts(first.key, source).isEmpty())
+            assertEquals(post.id, dao.quotingPosts(second.key, source).single().id)
         } finally {
             database.close()
         }

@@ -13,7 +13,7 @@ struct AccountSettingsScreen: View {
             Section {
                 ForEach(PreferenceScreen.Purpose.allCases, id: \.self) { purpose in
                     NavigationLink {
-                        PreferenceScreen(purpose: purpose, tools: tools)
+                        PreferenceScreen(purpose: purpose, tools: tools, model: model)
                     } label: {
                         Label(purpose.title, systemImage: purpose.symbol)
                     }.menuRowSeparator()

@@ -14,7 +14,9 @@ import androidx.room3.Transaction
 import dev.mycroblog.core.data.keeping
 import dev.mycroblog.core.data.store.WriteJournal.Part
 import dev.mycroblog.core.data.storeJson
+import dev.mycroblog.core.data.stored
 import dev.mycroblog.core.model.OpenLists
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ThreadRole
@@ -39,13 +41,15 @@ import kotlinx.coroutines.flow.Flow
         ThreadEntryEntity::class,
         RelationshipEntity::class,
         MutedServerEntity::class,
+        MarksEntity::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11, spec = MarksMigration::class),
     ],
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -82,7 +86,8 @@ data class TimelineEntryEntity(
 /**
  * The state of a timeline of a context: the cursor of its next older page (null at its end or before the first
  * load), and the reading position as an anchor post and the offset from it (ADR-0008 §3). A [trimmed] timeline lost its
- * oldest entries here, and with them the place its cursor continues from.
+ * oldest entries here, and with them the place its cursor continues from. Something changed what the server lists in a
+ * [stale] one, so that nothing stored tells what it lists now.
  */
 @Entity(tableName = "timelines", primaryKeys = ["context", "timeline"])
 data class TimelineEntity(
@@ -93,6 +98,7 @@ data class TimelineEntity(
     @ColumnInfo(name = "anchor_id") val anchorId: String?,
     @ColumnInfo(name = "anchor_offset") val anchorOffset: Int,
     @ColumnInfo(name = "trimmed", defaultValue = "0") val trimmed: Boolean = false,
+    @ColumnInfo(name = "stale", defaultValue = "0") val stale: Boolean = false,
 )
 
 /**
@@ -131,15 +137,19 @@ data class ThreadEntryEntity(
     val depth: Int,
 )
 
-/** A row of a thread: its post and author, and the post's role and reply depth. */
-data class ThreadRow(val post: String, val account: String, val role: String, val depth: Int)
+/** A row of a thread: its post and author, the post's role and reply depth, and what the thread says of it. */
+data class ThreadRow(val post: String, val account: String, val role: String, val depth: Int, val marks: String?)
 
-/** A row of a timeline: its entry's post and author, and for a boost the boosted post and its author. */
+/**
+ * A row of a timeline: its entry's post and author, for a boost the boosted post and its author, and what the list says
+ * of the entry.
+ */
 data class TimelineRow(
     val post: String,
     val account: String,
     val boost: String?,
     @ColumnInfo(name = "boost_account") val boostAccount: String?,
+    val marks: String?,
 )
 
 @Dao
@@ -206,8 +216,10 @@ abstract class TimelineDao {
 
     @Query(
         """
-        SELECT s.*, person.data AS person, p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account
+        SELECT s.*, person.data AS person, p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account,
+               m.data AS marks
         FROM social s
+        LEFT JOIN marks m ON m.context = s.context AND m.list = s.feed AND m.post_id = s.post_id
         LEFT JOIN accounts person ON person.context = s.context AND person.id = s.account_id
         LEFT JOIN posts p ON p.context = s.context AND p.id = s.post_id
         LEFT JOIN accounts a ON a.context = p.context AND a.id = p.account_id
@@ -225,6 +237,10 @@ abstract class TimelineDao {
         "UPDATE social SET relation = :relation WHERE context = :context AND account_id = :id AND relation IS NOT NULL",
     )
     abstract suspend fun relationship(context: String, id: String, relation: String)
+
+    /** Notes that the stored feeds whose key matches the [pattern] have to be read from their newest page. */
+    @Query("UPDATE social SET stale = 1 WHERE context = :context AND feed GLOB :pattern AND position = -1")
+    abstract suspend fun staleFeeds(context: String, pattern: String)
 
     @Query("DELETE FROM social WHERE context = :context AND feed = :feed")
     abstract suspend fun clearFeed(context: String, feed: String)
@@ -326,8 +342,9 @@ abstract class TimelineDao {
     @Query(
         """
         SELECT n.id, n.type, n.created_at, n.seen, n.event_id, n.voice_room_id, n.details, actor.data AS actor,
-               p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account
+               p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account, m.data AS marks
         FROM notifications n
+        LEFT JOIN marks m ON m.context = n.context AND m.list = '${OpenLists.NOTIFICATIONS}' AND m.post_id = n.post_id
         LEFT JOIN accounts actor ON actor.context = n.context AND actor.id = n.actor_id
         LEFT JOIN posts p ON p.context = n.context AND p.id = n.post_id
         LEFT JOIN accounts a ON a.context = p.context AND a.id = p.account_id
@@ -555,8 +572,9 @@ abstract class TimelineDao {
     /** The rows of a timeline, newest first; a row whose records are missing is left out. */
     @Query(
         """
-        SELECT p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account
+        SELECT p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account, m.data AS marks
         FROM timeline_entries e
+        LEFT JOIN marks m ON m.context = e.context AND m.list = e.timeline AND m.post_id = e.post_id
         JOIN posts p ON p.context = e.context AND p.id = e.post_id
         JOIN accounts a ON a.context = p.context AND a.id = p.account_id
         LEFT JOIN posts b ON b.context = p.context AND b.id = p.boost_id
@@ -610,7 +628,7 @@ abstract class TimelineDao {
         insertPosts(posts.filter { it.id !in gone && takes(it.context, Part.Post(it.id), asked) })
         if (asked == null || posts.isEmpty()) return
         val context = posts.first().context
-        for (source in journal.removedPosts(context, asked)) expireQuotes(context, source)
+        for (source in journal.removedPosts(context, asked)) clearQuotes(context, source)
     }
 
     @Transaction
@@ -656,7 +674,8 @@ abstract class TimelineDao {
     /**
      * Writes the answer to a refresh that began at [asked], records and order at once, so that a screen never sees the
      * order without its posts. The page takes the place of the entries it [covered]. With [meets], older ones follow
-     * it. What arrived since stays above it, and what a block or a mute [hidden] stays in its place.
+     * it; one that [replaces] the list, because it was stale, never does. What arrived since stays above it, and what a
+     * block or a mute [hidden] stays in its place.
      */
     @Transaction
     open suspend fun refreshTimeline(
@@ -667,11 +686,13 @@ abstract class TimelineDao {
         meets: Boolean,
         hidden: Set<String>,
         asked: Long,
+        replaces: Boolean = false,
     ) {
         upsertAccounts(page.accounts, asked)
         upsertPosts(page.posts, asked)
         if (journal.isNewer(context, Part.Order(timeline), asked)) return
         journal.answered(context, Part.Order(timeline), asked)
+        writeMarks(context, timeline, page.marks, asked)
         val gone = removedAmong(page.posts, asked)
         val answered = page.ids.distinct() - gone
         val current = ids(context, timeline)
@@ -688,17 +709,21 @@ abstract class TimelineDao {
             order,
             if (older.isEmpty()) page.nextCursor else state?.nextCursor,
             older.isNotEmpty() && state?.trimmed == true,
+            // A change made after the request asks for another one.
+            stale = state?.stale == true && (!replaces || journal.isChanged(context, Part.Stale(timeline), asked)),
         )
     }
 
     /** Writes the [page] after the cursor [after], unless the timeline was read again since [asked]. */
     @Transaction
     open suspend fun addOlder(context: String, timeline: String, page: PageEntity, after: String, asked: Long) {
-        if (timeline(context, timeline)?.nextCursor != after) return
+        val state = timeline(context, timeline)
+        if (state?.nextCursor != after) return
         upsertAccounts(page.accounts, asked)
         upsertPosts(page.posts, asked)
+        writeMarks(context, timeline, page.marks, asked)
         val order = (ids(context, timeline) + (page.ids - removedAmong(page.posts, asked))).distinct()
-        writeOrder(context, timeline, order, page.nextCursor, trimmed = false)
+        writeOrder(context, timeline, order, page.nextCursor, trimmed = false, stale = state.stale)
     }
 
     private suspend fun writeOrder(
@@ -707,6 +732,7 @@ abstract class TimelineDao {
         ids: List<String>,
         nextCursor: String?,
         trimmed: Boolean,
+        stale: Boolean,
     ) {
         deleteEntries(context, timeline)
         insertEntries(ids.mapIndexed { index, id -> TimelineEntryEntity(context, timeline, index, id) })
@@ -720,9 +746,29 @@ abstract class TimelineDao {
                 anchorId = current?.anchorId,
                 anchorOffset = current?.anchorOffset ?: 0,
                 trimmed = trimmed,
+                stale = stale,
             ),
         )
     }
+
+    @Query("UPDATE timelines SET stale = 1 WHERE context = :context AND timeline = :timeline AND loaded = 1")
+    abstract suspend fun setStale(context: String, timeline: String)
+
+    /** Notes that those of [timelines] and of the feeds of the [patterns] that are stored have to be read anew. */
+    @Transaction
+    open suspend fun markStale(context: String, timelines: List<String>, patterns: List<String>) {
+        for (timeline in timelines) {
+            setStale(context, timeline)
+            journal.wrote(context, Part.Stale(timeline))
+        }
+        for (pattern in patterns) {
+            staleFeeds(context, pattern)
+            for (feed in feedsLike(context, pattern)) journal.wrote(context, Part.Stale(feed))
+        }
+    }
+
+    @Query("SELECT feed FROM social WHERE context = :context AND feed GLOB :pattern AND position = -1")
+    abstract suspend fun feedsLike(context: String, pattern: String): List<String>
 
     @Query("SELECT MIN(position) FROM timeline_entries WHERE context = :context AND timeline = :timeline")
     abstract suspend fun newestPosition(context: String, timeline: String): Int?
@@ -737,29 +783,91 @@ abstract class TimelineDao {
     abstract suspend fun hasPost(context: String, id: String): Boolean
 
     /**
-     * A duplicate event after catch-up must neither duplicate a row nor reorder the page just fetched. While the timeline
-     * is on hold, an entry of the stream waits in the journal. The reader's [own] post never does.
+     * Puts the new post of [page] on top of the timeline. A duplicate event after catch-up must neither duplicate a row
+     * nor reorder the page just fetched. While the timeline is on hold, an entry of the stream
+     * waits in the journal. The reader's [own] post, as the server confirmed it, never does.
      */
     @Transaction
-    open suspend fun applyStatus(
-        context: String,
-        timeline: String,
-        posts: List<PostEntity>,
-        accounts: List<AccountEntity>,
-        prepend: Boolean,
-        own: Boolean = false,
-    ) {
-        val id = posts.first().id
-        if (!prepend && !hasPost(context, id)) return
-        upsertAccounts(accounts)
-        upsertPosts(posts)
-        if (!prepend || hasEntry(context, timeline, id)) return
-        if (own) journal.addLoose(context, timeline, id)
-        if (own || !journal.holds(context, timeline, id)) {
-            journal.wrote(context, Part.Entry(timeline, id))
-            val position = (newestPosition(context, timeline) ?: 0) - 1
-            insertEntries(listOf(TimelineEntryEntity(context, timeline, position, id)))
+    open suspend fun addStatus(context: String, timeline: String, page: PageEntity, own: Boolean = false) {
+        val id = page.ids.single()
+        upsertAccounts(page.accounts)
+        upsertPosts(page.posts)
+        writeMarks(context, timeline, page.marks)
+        if (hasEntry(context, timeline, id)) return
+        if (own) {
+            journal.addLoose(context, timeline, id)
+        } else if (journal.holds(context, timeline, id)) {
+            return
         }
+        journal.wrote(context, Part.Entry(timeline, id))
+        val position = (newestPosition(context, timeline) ?: 0) - 1
+        insertEntries(listOf(TimelineEntryEntity(context, timeline, position, id)))
+    }
+
+    /**
+     * Replaces the records of the post of [page], which was edited or on which someone acted. A stream also says how the filters of the lists named in [judged] judge the post there now;
+     * an action says nothing of it. A pattern there names feeds.
+     */
+    @Transaction
+    open suspend fun editStatus(
+        context: String,
+        page: PageEntity,
+        judged: List<String> = emptyList(),
+        reader: String? = null,
+    ) {
+        val id = page.ids.single()
+        if (!hasPost(context, id)) return
+        upsertAccounts(page.accounts)
+        upsertPosts(page.posts)
+        val told = page.marks[id] ?: PostMarks.NONE
+        for (pattern in judged) {
+            for (entry in entriesShowing(context, id, pattern, reader)) {
+                val known = storeJson().stored<PostMarks>(marksOf(context, entry.list, entry.postId)) ?: PostMarks.NONE
+                val marks = known.copy(filterTitles = told.filterTitles, quoteFilter = told.quoteFilter)
+                writeMarks(context, entry.list, mapOf(entry.postId to marks))
+            }
+        }
+    }
+
+    /**
+     * The entries of the lists like [pattern] that show the post [id], itself or by a boost. The filters judge no boost
+     * of the [reader].
+     */
+    @Query(
+        """
+        SELECT e.list, e.post_id FROM (
+            SELECT context, timeline AS list, post_id FROM timeline_entries
+            UNION ALL SELECT context, feed AS list, post_id FROM social WHERE post_id IS NOT NULL
+        ) e JOIN posts p ON p.context = e.context AND p.id = e.post_id
+        WHERE e.context = :context AND e.list GLOB :pattern
+            AND (p.id = :id OR (p.boost_id = :id AND p.account_id IS NOT :reader))
+        """,
+    )
+    abstract suspend fun entriesShowing(context: String, id: String, pattern: String, reader: String?): List<ListEntry>
+
+    @Query("SELECT data FROM marks WHERE context = :context AND list = :list AND post_id = :id")
+    abstract suspend fun marksOf(context: String, list: String, id: String): String?
+
+    @Query("DELETE FROM marks WHERE context = :context AND list = :list AND post_id IN (:ids)")
+    abstract suspend fun deleteMarks(context: String, list: String, ids: List<String>)
+
+    @Insert
+    abstract suspend fun insertMarks(rows: List<MarksEntity>)
+
+    /**
+     * Writes what the [list] said of its posts in an event, or with [asked] in the answer to a request made then, by the
+     * IDs of the posts.
+     */
+    @Transaction
+    open suspend fun writeMarks(context: String, list: String, marks: Map<String, PostMarks>, asked: Long? = null) {
+        val told = marks.filterKeys { takes(context, Part.Marks(list, it), asked) }
+        deleteMarks(context, list, told.keys.toList())
+        val json = storeJson()
+        insertMarks(
+            told.filterValues { !it.isEmpty }.map { (id, value) ->
+                MarksEntity(context, list, id, json.encodeToString(value))
+            },
+        )
     }
 
     @Query("SELECT id FROM posts WHERE context = :context AND boost_id = :id")
@@ -774,33 +882,41 @@ abstract class TimelineDao {
     @Query("DELETE FROM post_states WHERE context = :context AND post_id = :id")
     abstract suspend fun deletePostState(context: String, id: String)
 
+    @Query("DELETE FROM marks WHERE context = :context AND post_id = :id")
+    abstract suspend fun deletePostMarks(context: String, id: String)
+
     @Query("DELETE FROM posts WHERE context = :context AND id = :id")
     abstract suspend fun deletePost(context: String, id: String)
 
-    @Query("SELECT * FROM posts WHERE context = :context AND instr(data, '\"quotedPostId\":') > 0")
-    abstract suspend fun quotingPosts(context: String): List<PostEntity>
+    @Query(
+        "SELECT * FROM posts WHERE context = :context AND instr(data, '\"quotedPostId\":\"' || :source || '\"') > 0",
+    )
+    abstract suspend fun quotingPosts(context: String, source: String): List<PostEntity>
 
     /**
-     * Clears the quotes of [source], which is deleted, or every quote without one: only the server knows which of them
-     * a new keyword filter matches. Embedded excerpts may exist without a separate cached record for their source.
+     * Changes what the stored posts show of the post [source] that they quote. Embedded excerpts may exist without a
+     * separate cached record for their source.
      */
-    @Transaction
-    open suspend fun expireQuotes(context: String, source: String?) {
+    private suspend fun changeQuotes(context: String, source: String, change: (PostQuote) -> PostQuote) {
         val json = storeJson()
-        val changed = quotingPosts(context).mapNotNull { row ->
+        val changed = quotingPosts(context, source).mapNotNull { row ->
             val record = json.decodeFromString<PostRecord>(row.data)
-            if (source != null && record.quotedPostId != source) return@mapNotNull null
-            val state = if (source == null) "unauthorized" else "deleted"
-            val cleared = record.copy(quote = PostQuote(state), quotedPostId = null, quoteState = state)
-            row.copy(data = json.encodeToString(cleared))
+            val quote = record.quote?.takeIf { record.quotedPostId == source } ?: return@mapNotNull null
+            val new = change(quote).takeIf { it != quote } ?: return@mapNotNull null
+            row.copy(
+                data = json.encodeToString(record.copy(quote = new, quotedPostId = new.id, quoteState = new.state)),
+            )
         }
         if (changed.isNotEmpty()) upsertPosts(changed)
     }
 
+    private suspend fun clearQuotes(context: String, source: String) =
+        changeQuotes(context, source) { PostQuote("deleted") }
+
     /** A deletion (including a hidden edit) removes even the cached boosts and their disclosure choices. */
     @Transaction
     open suspend fun removePost(context: String, id: String) {
-        expireQuotes(context, id)
+        clearQuotes(context, id)
         for (entry in boostsOf(context, id) + id) {
             deleteSocialPost(context, entry)
             deletePostNotifications(context, entry)
@@ -808,6 +924,7 @@ abstract class TimelineDao {
             deleteThreadPost(context, entry)
             deleteThread(context, entry)
             deletePostState(context, entry)
+            deletePostMarks(context, entry)
             deletePost(context, entry)
             journal.removed(context, Part.Post(entry))
         }
@@ -843,6 +960,7 @@ abstract class TimelineDao {
             deleteUnheldPosts()
             deleteUnheldAccounts()
             deleteUnheldPostStates()
+            deleteUnheldMarks()
         }
         pruneRelationships(max)
     }
@@ -874,6 +992,15 @@ abstract class TimelineDao {
         """,
     )
     abstract suspend fun deleteUnheldPostStates()
+
+    @Query(
+        """
+        DELETE FROM marks WHERE NOT EXISTS (
+            SELECT 1 FROM posts p WHERE p.context = marks.context AND p.id = marks.post_id
+        )
+        """,
+    )
+    abstract suspend fun deleteUnheldMarks()
 
     @Query(
         """
@@ -939,8 +1066,9 @@ abstract class TimelineDao {
     /** The rows of the thread read for the post [threadId], in order; a row whose records are missing is left out. */
     @Query(
         """
-        SELECT p.data AS post, a.data AS account, e.role AS role, e.depth AS depth
+        SELECT p.data AS post, a.data AS account, e.role AS role, e.depth AS depth, m.data AS marks
         FROM thread_entries e
+        LEFT JOIN marks m ON m.context = e.context AND m.list = 'thread:' || e.thread_id AND m.post_id = e.post_id
         JOIN posts p ON p.context = e.context AND p.id = e.post_id
         JOIN accounts a ON a.context = p.context AND a.id = p.account_id
         WHERE e.context = :context AND e.thread_id = :threadId
@@ -952,7 +1080,7 @@ abstract class TimelineDao {
     /** The post [id] with its author, and for a boost the boosted post and its author; null when it is not stored. */
     @Query(
         """
-        SELECT p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account
+        SELECT p.data AS post, a.data AS account, b.data AS boost, ba.data AS boost_account, NULL AS marks
         FROM posts p
         JOIN accounts a ON a.context = p.context AND a.id = p.account_id
         LEFT JOIN posts b ON b.context = p.context AND b.id = p.boost_id
@@ -988,6 +1116,7 @@ abstract class TimelineDao {
         thread: ThreadEntity,
         entries: List<ThreadEntryEntity>,
         asked: Long,
+        marks: Map<String, PostMarks> = emptyMap(),
     ) {
         val context = thread.context
         val name = threadName(thread.postId)
@@ -996,6 +1125,7 @@ abstract class TimelineDao {
         val gone = removedAmong(posts, asked)
         if (thread.postId in gone || journal.isNewer(context, Part.Order(name), asked)) return
         journal.answered(context, Part.Order(name), asked)
+        writeMarks(context, name, marks, asked)
         val replies = journal.arrivals(context, name, asked).associateWith { replyParent(context, thread.postId, it) }
         replaceThread(context, thread.postId, entries.filter { it.postId !in gone })
         upsertThread(thread)
@@ -1077,6 +1207,7 @@ abstract class TimelineDao {
         deleteThreadEntryRows(context)
         deleteThreadRows(context)
         deletePostStateRows(context)
+        deleteMarkRows(context)
         deletePostRows(context)
         deleteAccountRows(context)
     }
@@ -1095,6 +1226,9 @@ abstract class TimelineDao {
 
     @Query("DELETE FROM post_states WHERE context = :context")
     abstract suspend fun deletePostStateRows(context: String)
+
+    @Query("DELETE FROM marks WHERE context = :context")
+    abstract suspend fun deleteMarkRows(context: String)
 
     @Query("DELETE FROM posts WHERE context = :context")
     abstract suspend fun deletePostRows(context: String)
@@ -1119,12 +1253,13 @@ abstract class TimelineDao {
     abstract suspend fun deleteUnheldAccounts()
 }
 
-/** The records of an answered page, and the entries it lists. */
+/** The records of an answered page, the entries it lists, and what it says of them for the list it is of. */
 class PageEntity(
     val posts: List<PostEntity>,
     val accounts: List<AccountEntity>,
     val ids: List<String>,
     val nextCursor: String?,
+    val marks: Map<String, PostMarks> = emptyMap(),
 )
 
 /** The name of the notifications as a list. */

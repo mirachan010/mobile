@@ -53,7 +53,10 @@ import SwiftUI
     /// Takes the newer record of the post that the sheet is about. One that left the store stays as it was.
     func update(_ newer: TimelineItem?) {
         guard let newer, var request, request.item.post.id == newer.post.id else { return }
+        // The store does not say which list the sheet was opened from.
+        let marks = request.item.post.marks
         request.item.post = newer.post
+        request.item.post.marks = marks
         request.item.author = newer.author
         guard request.item != self.request?.item else { return }
         self.request = request
@@ -85,7 +88,9 @@ import SwiftUI
 
     func post(_ listed: Post) -> Post {
         guard let answer, answer.base == listed else { return listed }
-        return answer.post
+        var post = answer.post
+        post.marks = listed.marks
+        return post
     }
 
     func answered(_ post: Post?, to listed: Post) { answer = post.map { (listed, $0) } }

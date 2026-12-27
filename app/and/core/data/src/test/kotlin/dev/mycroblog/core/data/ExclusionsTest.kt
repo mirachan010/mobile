@@ -411,12 +411,6 @@ class ExclusionsTest {
         assertTrue(dao.mutedServers(context.key).first().isEmpty())
     }
 
-    @Test
-    fun aNewFilterStillTakesTheQuotesAway() = runBlocking {
-        dao.expireQuotes(context.key, null)
-        assertNull(quote()?.id)
-    }
-
     private companion object {
         val LIST = FakeMy.id(200)
 

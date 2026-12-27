@@ -193,7 +193,8 @@ extension TimelineStore {
         guard !exclusions.isEmpty else { return [] }
         let ids = try entryIDs(db, timeline: timeline, context: context)
         let (posts, accounts) = try records(db, ids: ids, context: context)
-        let items = ids.compactMap { TimelineItem(id: $0, posts: posts, accounts: accounts) }
+        let marks = try marks(db, of: timeline.rawValue, in: context)
+        let items = ids.compactMap { TimelineItem(id: $0, posts: posts, accounts: accounts)?.marked(marks[$0]) }
         return Set(items.filter { exclusions.hides($0, at: timeline.place) }.map(\.id))
     }
 

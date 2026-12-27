@@ -27,6 +27,8 @@ data class SocialEntity(
     val relation: String? = null,
     val cursor: String? = null,
     @ColumnInfo(name = "loaded_at") val loadedAt: Long = 0,
+    /** At position -1: whether something changed what the server lists in the feed since it was read. */
+    @ColumnInfo(name = "stale", defaultValue = "0") val stale: Boolean = false,
 )
 
 data class SocialRow(@Embedded val entry: SocialEntity, val person: String?, @Embedded val status: TimelineRow?)

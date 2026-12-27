@@ -86,7 +86,15 @@ final class StubFeeds: SocialFeeds {
     nonisolated func observeDisplayStates() -> AsyncThrowingStream<[String: PostDisplayState], any Error> {
         AsyncThrowingStream { $0.finish() }
     }
-    func refreshes(for target: SocialRefresh) async -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    /// What is no longer current, as whoever waits for it is told.
+    var stale: [SocialRefresh] = []
+    @MainActor func refreshes(for target: SocialRefresh) async -> AsyncStream<Void> {
+        let isStale = stale.contains(target)
+        return AsyncStream { continuation in
+            if isStale { continuation.yield() }
+            continuation.finish()
+        }
+    }
     func saveDisplayState(_ state: PostDisplayState, of postID: String) async throws {}
     func account(_ id: String) async -> Account? { nil }
     func remove(_ id: String, from feed: SocialFeed) async throws {}

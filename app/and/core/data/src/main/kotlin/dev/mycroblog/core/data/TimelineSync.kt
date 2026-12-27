@@ -15,9 +15,11 @@ import dev.mycroblog.core.data.store.PostEntity
 import dev.mycroblog.core.data.store.StoreDatabase
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PublicTimeline
 import dev.mycroblog.core.model.ReaderContext
+import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.Timeline
 import dev.mycroblog.core.model.TimelineFailure
 import dev.mycroblog.core.model.TimelineLoad
@@ -31,7 +33,10 @@ import javax.inject.Singleton
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -60,14 +65,47 @@ class TimelineSync @Inject constructor(
     /**
      * Reads the newest page and follows its cursor until it meets the stored order, up to [MAX_PAGES] pages; the new
      * posts go on top of the stored ones. If it does not meet them, the stored order is replaced (ADR-0008 §3). With
-     * nothing stored, it reads the newest page only. Nothing waits for it: what was written since it asked stays.
+     * nothing stored, it reads the newest page only. A list that a change of the reader made stale is replaced in any
+     * case, down to where the reader is in it. Nothing waits for it: what was written since it asked stays.
      */
     override suspend fun refresh(context: ReaderContext, timeline: Timeline): TimelineLoad = guarded {
         dao.journal.asking { asked ->
             // What the reader posted is on top whether or not the posts below it were read.
             val stored = dao.ids(context.key, timeline.apiName) - dao.journal.loose(context.key, timeline.apiName)
-            read(context, timeline, stored, asked)
+            val state = dao.timeline(context.key, timeline.apiName)
+            val place = if (state?.stale == true) {
+                val seen = dao.open.places(context.key, timeline.apiName).flatten().toSet() + state.anchorId
+                stored.indexOfLast { it in seen }
+            } else {
+                null
+            }
+            read(context, timeline, stored, asked, place)
         }
+    }
+
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * Notes that the reader changed what the server lists in the stored lists of [renewal], and reads those that are
+     * shown again in place of what is stored. Whoever made the change does not wait for the answers. A list that cannot
+     * be read now stays as it is until its next refresh.
+     */
+    internal suspend fun renew(context: ReaderContext, renewal: Renewal): Job {
+        accounts.writeForContext(context) {
+            dao.markStale(context.key, renewal.timelines.map { it.apiName }, renewal.feeds)
+        }
+        return background.launch {
+            accountStreams.socialEvents.emit(context to StreamEvent(RENEWED, ""))
+            for (timeline in renewal.timelines) {
+                if (dao.timeline(context.key, timeline.apiName)?.stale == true) launch { refresh(context, timeline) }
+            }
+        }
+    }
+
+    /** The server applies the languages that it knew when a stream opened. */
+    internal suspend fun languagesChanged(context: ReaderContext): Job {
+        accountStreams.reopen(context)
+        return renew(context, Renewal.ALL)
     }
 
     private suspend fun read(
@@ -75,6 +113,7 @@ class TimelineSync @Inject constructor(
         timeline: Timeline,
         stored: List<String>,
         asked: Long,
+        place: Int? = null,
     ): TimelineLoad {
         val positions = stored.withIndex().associate { it.value to it.index }
         val statuses = mutableListOf<Status>()
@@ -90,16 +129,25 @@ class TimelineSync @Inject constructor(
             // Keep the whole overlap: edits and deletions may have happened while disconnected.
             statuses += page.items
             cursor = page.nextCursor
-            last = page.items.mapNotNull { positions[it.id.toString()] }.maxOrNull()
-            if (cursor == null || last != null) break
+            last = (page.items.mapNotNull { positions[it.id.toString()] } + listOfNotNull(last)).maxOrNull()
+            if (cursor == null || (last ?: -1) >= (place ?: 0)) break
         }
-        val meets = cursor != null && last != null
-        val covered = if (meets) stored.take((last ?: 0) + 1) else stored
+        val overlaps = cursor != null && last != null
+        val covered = if (overlaps) stored.take((last ?: 0) + 1) else stored
         // At the end of the server's list everything stored was covered. A list that was not met is dropped whole.
-        val hidden = if (meets || cursor == null) hidden(context, timeline) else emptySet()
+        val hidden = if (overlaps || cursor == null) hidden(context, timeline) else emptySet()
         val page = page(context, statuses, cursor)
         accounts.writeForContext(context) {
-            dao.refreshTimeline(context.key, timeline.apiName, page, covered.toSet(), meets, hidden, asked)
+            dao.refreshTimeline(
+                context.key,
+                timeline.apiName,
+                page,
+                covered.toSet(),
+                meets = overlaps && place == null,
+                hidden,
+                asked,
+                replaces = place != null,
+            )
         }
         return TimelineLoad.Loaded
     }
@@ -115,7 +163,7 @@ class TimelineSync @Inject constructor(
     }
 
     override suspend fun reload(context: ReaderContext, timeline: Timeline): TimelineLoad = guarded {
-        dao.journal.asking { asked -> read(context, timeline, emptyList(), asked) }
+        dao.journal.asking { asked -> read(context, timeline, emptyList(), asked, place = -1) }
     }
 
     /** Appends the next older page to the stored order; at the end of the timeline it does nothing. */
@@ -183,6 +231,7 @@ class TimelineSync @Inject constructor(
                 records.flatMap { it.accounts }.distinctBy { it.id }.map { it.toEntity(context) },
                 statuses.map { it.id.toString() },
                 nextCursor,
+                records.associate { it.id to it.marks },
             )
         }
 
@@ -209,13 +258,15 @@ class TimelineSync @Inject constructor(
                 if (timeline == HomeTimeline) {
                     accountStreams.collect(context, onOpen) { applyEvent(context, timeline, it) }
                 } else {
-                    readTimelineStream(
-                        client = { contextClient(engine, accounts, context) },
-                        timeline = timeline,
-                        onOpen = onOpen,
-                        onNotOffered = { onRefresh(fail(context, timeline, TimelineFailure.NotOffered)) },
-                        onEvent = { applyEvent(context, timeline, it) },
-                    )
+                    accountStreams.reopening(context) {
+                        readTimelineStream(
+                            client = { contextClient(engine, accounts, context) },
+                            timeline = timeline,
+                            onOpen = onOpen,
+                            onNotOffered = { onRefresh(fail(context, timeline, TimelineFailure.NotOffered)) },
+                            onEvent = { applyEvent(context, timeline, it) },
+                        )
+                    }
                 }
             } finally {
                 hold?.let { dao.journal.drop(context.key, timeline.apiName, it) }
@@ -255,13 +306,11 @@ class TimelineSync @Inject constructor(
                     accounts.writeForContext(context) { dao.removePost(context.key, id) }
                 }
 
-                "update", "status_update" -> {
-                    applyStatus(
-                        context,
-                        timeline,
-                        ApiJson.decodeFromString(Status.serializer(), event.data),
-                        event.kind == "update",
-                    )
+                "update" -> add(context, timeline, ApiJson.decodeFromString(Status.serializer(), event.data))
+
+                "status_update" -> {
+                    val status = ApiJson.decodeFromString(Status.serializer(), event.data)
+                    edit(context, status, judged = timeline.judged)
                 }
 
                 else -> Unit
@@ -270,29 +319,31 @@ class TimelineSync @Inject constructor(
     }
 
     /** Apply the server's confirmation even when Home is hidden. Stream echoes deduplicate by post id. */
-    internal suspend fun published(context: ReaderContext, status: Status) {
-        applyStatus(context, HomeTimeline, status, prepend = true, own = true)
-    }
+    internal suspend fun published(context: ReaderContext, status: Status) =
+        add(context, HomeTimeline, status, own = true)
 
     /** Replaces the records of a post that the author changed, wherever the store holds it. */
-    internal suspend fun edited(context: ReaderContext, status: Status) {
-        applyStatus(context, HomeTimeline, status, prepend = false)
-    }
+    internal suspend fun edited(context: ReaderContext, status: Status) = edit(context, status, judged = emptyList())
 
-    private suspend fun applyStatus(
-        context: ReaderContext,
-        timeline: Timeline,
-        status: Status,
-        prepend: Boolean,
-        own: Boolean = false,
-    ) {
-        val records = status.toRecords()
-        val posts = records.posts.map { it.toEntity(context) }
-        val authors = records.accounts.map { it.toEntity(context) }
+    private suspend fun add(context: ReaderContext, timeline: Timeline, status: Status, own: Boolean = false) {
+        val page = page(context, listOf(status), null)
         accounts.writeForContext(context) {
-            dao.applyStatus(context.key, timeline.apiName, posts, authors, prepend, own)
+            dao.addStatus(context.key, timeline.apiName, page, own)
         }
     }
+
+    private suspend fun edit(context: ReaderContext, status: Status, judged: List<String>) {
+        val page = page(context, listOf(status), null)
+        accounts.writeForContext(context) { dao.editStatus(context.key, page, judged, context.accountId) }
+    }
+
+    /** The lists, by name or pattern, to which the server applies the same filters as to this timeline. */
+    private val Timeline.judged
+        get() = if (this == HomeTimeline) {
+            listOf(apiName, "${SocialKind.LIST_POSTS}:*")
+        } else {
+            PublicTimeline.entries.map { it.apiName } + "${SocialKind.HASHTAG}:*"
+        }
 
     private suspend fun fetch(context: ReaderContext, timeline: Timeline, cursor: String?): Fetched {
         val retryAfter = RetryAfterRecorder()
@@ -331,6 +382,21 @@ class TimelineSync @Inject constructor(
         const val MAX_THREADS = 50
     }
 }
+
+/** The stored lists in which a change of the reader changes what the server lists, the feeds by patterns of their keys. */
+internal enum class Renewal(val timelines: List<Timeline>, val feeds: List<String>) {
+    /** What there is of whom the reader follows. */
+    FOLLOWED(listOf(HomeTimeline), listOf("${SocialKind.LIST_POSTS}:*")),
+
+    /** What a block, a mute, a keyword filter or the languages leave out. */
+    ALL(
+        listOf(HomeTimeline) + PublicTimeline.entries,
+        listOf("${SocialKind.LIST_POSTS}:*", "${SocialKind.HASHTAG}:*", "*${SocialKind.POSTS}:*"),
+    ),
+}
+
+/** The event that tells the open lists, as the stream does, that they are no longer current. */
+internal const val RENEWED = "renewed"
 
 internal fun NetworkError.toFailure(retryAfter: String?): TimelineFailure = when (this) {
     is NetworkError.Http -> when (statusCode) {
@@ -374,7 +440,8 @@ internal fun PostRecord.toEntity(context: ReaderContext) = PostEntity(
     id = id,
     accountId = accountId,
     boostId = boostId,
-    data = StoreJson.encodeToString(PostRecord.serializer(), this),
+    // Every place shares the record: what one of them says of the post stays out.
+    data = StoreJson.encodeToString(PostRecord.serializer(), marked(PostMarks.NONE)),
 )
 
 internal fun Account.toEntity(context: ReaderContext) =

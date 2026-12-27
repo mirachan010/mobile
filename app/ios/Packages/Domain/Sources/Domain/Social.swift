@@ -305,14 +305,19 @@ public enum SocialChange: Sendable {
     case profile, notificationRequests
     /// Whom the reader follows, and what of them Home shows. It hides nothing that is stored.
     case relationship
-    /// A block, a mute or a muted server began or ended. What the store knows of them decides what it shows.
-    case audience
+    /// A block, a mute or a muted server began, or `ended`. What the store knows of them decides what it shows, but not
+    /// what the server left out meanwhile.
+    case audience(ended: Bool)
     /// A keyword filter, which only the server can apply, changed.
     case filters
+    /// The languages that the timelines show changed.
+    case languages
 }
 
 public enum SocialRefresh: Sendable, Equatable {
     case reconnect, announcements, notificationRequests
+    /// The posts of the reader's lists, or those of the hashtags and the searches, are no longer current.
+    case followedPosts, openPosts
 }
 
 extension FeedService {

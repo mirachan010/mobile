@@ -53,7 +53,8 @@ class ThreadRepository @Inject constructor(database: StoreDatabase) : ThreadStor
                 val record = posts.decode(row.post) ?: return@mapNotNull null
                 val author = accounts.decode(row.account) ?: return@mapNotNull null
                 val role = ThreadRole.entries.firstOrNull { it.name == row.role } ?: return@mapNotNull null
-                ThreadPost(TimelinePost(record.id, boostedBy = null, author = author, post = record), role, row.depth)
+                val shown = TimelinePost(record.id, boostedBy = null, author = author, post = record)
+                ThreadPost(shown.marked(row.marks), role, row.depth)
             }
             StoredThread(entries, loaded = true)
         } else {

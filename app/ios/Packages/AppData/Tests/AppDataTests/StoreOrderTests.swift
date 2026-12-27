@@ -69,6 +69,7 @@ private actor HeldServer: TimelineStreamSource, NotificationSource, AppData.Post
     ) async throws {
         let (stream, events) = AsyncStream<TimelineEvent>.makeStream()
         self.events = events
+        asked.append("stream")
         events.yield(.connected)
         for await event in stream { try await receive(event) }
     }
@@ -388,7 +389,7 @@ struct StoreOrderTests {
         let following = Task { [sync, context] in try await sync.follow(.home, in: context) }
         await server.holds("home")
         await server.holds("notifications")
-        await server.send(.update(Self.page([StubServer.post("later")])))
+        await server.send(.update(Self.page([StubServer.post("z1")])))
         await server.send(.notification(notice("n")))
         await server.send(.edit(Self.page([liked("a")])))
         try await eventually {
@@ -398,13 +399,39 @@ struct StoreOrderTests {
         try await sync.addOwn(Self.page([StubServer.post("own")]), in: context)
         #expect(try await home() == ["own", "b", "a"])
         await server.open("home")
-        try await eventually { try await home() == ["later", "own", "z", "y", "x", "b", "a"] }
+        try await eventually { try await home() == ["z1", "own", "z", "y", "x", "b", "a"] }
         await server.open("notifications")
         try await eventually { try await store.notifications(in: context).items.map(\.id) == ["n"] }
-        try await arrives("last")
-        #expect(try await home().first == "last")
+        try await arrives("z2")
+        #expect(try await home().first == "z2")
         following.cancel()
         await sync.updates.stop()
+    }
+
+    /// The server applies the languages that it knew when the stream opened.
+    @Test func otherLanguagesOpenTheStreamAgain() async throws {
+        let following = Task { [sync, context] in try await sync.follow(.home, in: context) }
+        try await eventually { await server.count("stream") == 1 }
+        try await eventually { try await store.notifications(in: context).wasLoaded }
+        await server.set(home: [StubServer.post("c")])
+        await sync.apply(.languages, in: context)
+        try await eventually { await server.count("stream") == 2 }
+        #expect(try await home() == ["c"])
+        await server.send(.update(Self.page([StubServer.post("d")])))
+        try await eventually { try await home() == ["d", "c"] }
+        following.cancel()
+        await sync.updates.stop()
+    }
+
+    @Test func aSecondChangeDuringTheAnswerToTheFirstAsksAgain() async throws {
+        await sync.apply(.filters, in: context)
+        let renew: @Sendable () async throws -> Void = { [sync, context] in await sync.renew([.home], in: context) }
+        try await during("home", renew) {
+            try await store.markStale([.home], in: context)
+        }
+        #expect(try await store.pagingState(of: .home, in: context)?.isStale == true)
+        try await sync.refresh(.home, in: context)
+        #expect(try await store.pagingState(of: .home, in: context)?.isStale == false)
     }
 
     @Test func aCatchUpThatFailedIsTriedAgain() async throws {

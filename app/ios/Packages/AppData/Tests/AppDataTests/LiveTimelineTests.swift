@@ -1,8 +1,9 @@
 import API
-import AppData
 import Domain
 import Foundation
 import Testing
+
+@testable import AppData
 
 struct LiveTimelineTests {
     let context = ReaderContext(origin: ReaderContext.test.origin, accountID: "reader")
@@ -20,17 +21,17 @@ struct LiveTimelineTests {
     }
 
     @Test func repeatedEventsPreserveOlderPagingAndReconnectCatchesUp() async throws {
-        server.set(["b", "a", "old"], of: .home, in: context)
+        server.set(["b", "a", "0"], of: .home, in: context)
         try await sync.apply(.connected, to: .home, in: context)
         for id in ["c", "d", "c"] {
             try await sync.apply(.update(page(StubServer.post(id))), to: .home, in: context)
         }
         #expect(try await store.entryIDs(of: .home, in: context) == ["d", "c", "b", "a"])
         try await sync.loadOlder(.home, in: context)
-        #expect(try await store.entryIDs(of: .home, in: context) == ["d", "c", "b", "a", "old"])
-        server.set(["e", "d", "c", "b", "a", "old"], of: .home, in: context)
+        #expect(try await store.entryIDs(of: .home, in: context) == ["d", "c", "b", "a", "0"])
+        server.set(["e", "d", "c", "b", "a", "0"], of: .home, in: context)
         try await sync.apply(.connected, to: .home, in: context)
-        #expect(try await store.entryIDs(of: .home, in: context) == ["e", "d", "c", "b", "a", "old"])
+        #expect(try await store.entryIDs(of: .home, in: context) == ["e", "d", "c", "b", "a", "0"])
         try await sync.apply(.update(page(StubServer.post("f"))), to: .home, in: context)
         try await sync.prune(maxEntries: 2)
         #expect(try await store.entryIDs(of: .home, in: context) == ["f", "e"])

@@ -115,6 +115,7 @@ data class PostRecord(
     val mentionedHandles: Map<String, String> = emptyMap(),
     /** The IDs of the accounts the server names in the post, by the addresses of their links. */
     val mentionLinks: Map<String, String> = emptyMap(),
+    /** What the list that shows the post says of it ([marks]), as [followedTags] is. */
     val filterTitles: List<String> = emptyList(),
     val language: String? = null,
     val card: PostLinkCard? = null,
@@ -124,6 +125,18 @@ data class PostRecord(
     val quoteApprovalRequired: Boolean = false,
 ) {
     val filterLabel: String? get() = filterTitles.takeIf { it.isNotEmpty() }?.joinToString(", ")
+
+    val marks: PostMarks get() = PostMarks(filterTitles, quote?.filter, followedTags)
+
+    fun marked(marks: PostMarks): PostRecord = if (marks == this.marks) {
+        this
+    } else {
+        copy(
+            filterTitles = marks.filterTitles,
+            followedTags = marks.followedTags,
+            quote = quote?.let { if (it.id == null) it else it.copy(filter = marks.quoteFilter) },
+        )
+    }
 
     fun canQuote(viewerId: String?) = viewerId != null && eventId == null && allowsQuote &&
         visibility != null && visibility != PostVisibility.DIRECT &&
@@ -135,12 +148,36 @@ data class PostRecord(
 }
 
 /**
+ * What the server says of a post for the one list or thread that shows it: another place says something else of the same
+ * post, or nothing. The filters fold the post, or its quote; the followed hashtags are those that alone brought it.
+ */
+@Serializable
+data class PostMarks(
+    val filterTitles: List<String> = emptyList(),
+    val quoteFilter: String? = null,
+    val followedTags: List<String> = emptyList(),
+) {
+    val isEmpty: Boolean get() = this == NONE
+
+    companion object {
+        val NONE = PostMarks()
+    }
+}
+
+/**
  * A post of a timeline as it is shown (`shared/fixtures/timeline-page/expected.json`): for a boost, the boosted
  * [post] by its [author], with the booster as [boostedBy]. [id] is the timeline's own entry, the boost's for a boost.
  */
 @Serializable
 data class TimelinePost(val id: String, val boostedBy: Account?, val author: Account, val post: PostRecord) {
-    val contentWarning: List<ContentRun>? get() = post.contentWarning
+    /** What the content is hidden behind: the filters that fold the post here, then its own content warning. */
+    val contentWarning: List<ContentRun>?
+        get() {
+            val titles = post.filterTitles.filter(String::isNotBlank).joinToString(" · ")
+            if (titles.isEmpty()) return post.contentWarning
+            val own = post.contentWarning ?: return listOf(TextRun(titles))
+            return listOf(TextRun("$titles · ")) + own
+        }
     val content: List<ContentBlock> get() = post.content
 
     /** A content warning hides the content until the reader opens it. */

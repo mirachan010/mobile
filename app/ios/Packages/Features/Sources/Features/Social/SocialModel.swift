@@ -93,6 +93,9 @@ final class SocialModel {
     private var recordVersions: [SocialRecordKind: Int] = [:]
     /// Grows when a block, a mute or a filter changes what any list of posts may show.
     private var audience = 0
+    /// Grow when what a list, or a hashtag or a search, shows is no longer current.
+    private var followedPosts = 0
+    private var openPosts = 0
 
     let emoji: EmojiCatalog
 
@@ -112,7 +115,13 @@ final class SocialModel {
 
     func version(of feed: SocialFeed) -> Int {
         let audience = feed.displaysPosts || feed == .blocks || feed == .mutes ? audience : 0
-        return feedVersions[feed, default: 0] + audience
+        let posts =
+            switch feed {
+            case .list: followedPosts
+            case .hashtag, .posts: openPosts
+            default: 0
+            }
+        return feedVersions[feed, default: 0] + audience + posts
     }
 
     func version(of kind: SocialRecordKind) -> Int { recordVersions[kind, default: 0] }
@@ -144,6 +153,8 @@ final class SocialModel {
     func observe() async {
         async let known: Void = observeRelationships()
         async let opened: Void = observeDisplayStates()
+        async let lists: Void = observe(.followedPosts)
+        async let searches: Void = observe(.openPosts)
         if let outbox {
             for await items in outbox.observe() {
                 guard !Task.isCancelled else { break }
@@ -152,7 +163,18 @@ final class SocialModel {
                 show(items)
             }
         }
-        _ = await (known, opened)
+        _ = await (known, opened, lists, searches)
+    }
+
+    private func observe(_ target: SocialRefresh) async {
+        guard let feeds else { return }
+        for await _ in await feeds.refreshes(for: target) {
+            switch target {
+            case .followedPosts: followedPosts += 1
+            case .openPosts: openPosts += 1
+            case .reconnect, .announcements, .notificationRequests: break
+            }
+        }
     }
 
     private func observeRelationships() async {
@@ -211,7 +233,7 @@ final class SocialModel {
     func change(_ action: RelationshipAction, of id: String) async throws {
         await keep([id: try await client.changeRelationship(id, action: action)])
         switch action {
-        case .block, .mute: await changed(.audience)
+        case .block, .mute: await changed(.audience(ended: false))
         case .unblock: await release(id, from: .blocks)
         case .unmute: await release(id, from: .mutes)
         case .removeFollower: await drop(id, from: .followers(account.accountID))
@@ -227,7 +249,7 @@ final class SocialModel {
 
     private func release(_ id: String, from feed: SocialFeed) async {
         await drop(id, from: feed)
-        await session.changed(.audience)
+        await session.changed(.audience(ended: true))
     }
 
     /// Takes one entry out of a feed without reading the feed again.
@@ -359,7 +381,7 @@ final class SocialModel {
     func changed(_ change: SocialChange) async {
         switch change {
         case .audience, .filters: audience += 1
-        case .post, .deleted, .profile, .relationship, .notificationRequests: break
+        case .post, .deleted, .profile, .relationship, .notificationRequests, .languages: break
         }
         await session.changed(change)
     }

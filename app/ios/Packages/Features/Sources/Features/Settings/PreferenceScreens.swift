@@ -25,11 +25,12 @@ struct PreferenceScreen: View {
 
     let purpose: Purpose
     let tools: any AccountTools
-    @State private var model = SettingsValue<AccountPreferences>()
+    let model: SocialModel
+    @State private var value = SettingsValue<AccountPreferences>()
     @Environment(\.locale) private var locale
 
     var body: some View {
-        SettingsForm(model: model, load: { try await tools.preferences() }) { preferences in
+        SettingsForm(model: value, load: { try await tools.preferences() }) { preferences in
             switch purpose {
             case .writing: writing(preferences)
             case .reading: reading(preferences)
@@ -53,9 +54,10 @@ struct PreferenceScreen: View {
     }
 
     private func send(_ change: PreferenceChange, apply: @escaping (inout AccountPreferences) -> Void) {
-        model.change(apply) { [tools] in
+        value.change(apply) { [tools, model] in
             let preferences = try await tools.update(change)
             NotificationCenter.default.post(name: .displaySettingsChanged, object: nil)
+            if case .timelineLanguages = change { Task { await model.changed(.languages) } }
             return preferences
         }
     }

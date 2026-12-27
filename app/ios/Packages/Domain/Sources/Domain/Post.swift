@@ -211,6 +211,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     }
     public var language: String?
     public var card: PostLinkCard?
+    /// What the list that shows the post says of it (``marks``).
     public var followedTags: [String]?
     public var filterTitles: [String]?
     public var filterLabel: String? {
@@ -283,6 +284,36 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
 
     /// Whether the post has parts this app does not show yet; the reader can open it on the web instead.
     public var hasUnshownParts: Bool { unshownParts?.isEmpty == false }
+}
+
+/// What the server says of a post for the one list or thread that shows it: another place says something else of the
+/// same post, or nothing.
+public struct PostMarks: Sendable, Hashable, Codable {
+    /// The titles of the keyword filters that fold the post there.
+    public var filterTitles: [String]?
+    /// The label of the filters that fold its quote there.
+    public var quoteFilter: String?
+    /// The followed hashtags that alone brought the post there.
+    public var followedTags: [String]?
+
+    public init(filterTitles: [String]? = nil, quoteFilter: String? = nil, followedTags: [String]? = nil) {
+        self.filterTitles = filterTitles
+        self.quoteFilter = quoteFilter
+        self.followedTags = followedTags
+    }
+
+    public var isEmpty: Bool { self == PostMarks() }
+}
+
+extension Post {
+    public var marks: PostMarks {
+        get { PostMarks(filterTitles: filterTitles, quoteFilter: quote?.filterLabel, followedTags: followedTags) }
+        set {
+            filterTitles = newValue.filterTitles
+            followedTags = newValue.followedTags
+            quote = quote?.filtered(by: newValue.quoteFilter)
+        }
+    }
 }
 
 /// A part of a post that this app does not show yet.

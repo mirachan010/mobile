@@ -226,11 +226,13 @@ extension TimelineStore {
             db, ids: rows.compactMap { $0["postID"] as String? },
             extraAccounts: actors.flatMap { $0 }, context: context, reusing: decoded)
         let exclusions = try feed.place.map { ($0, try Exclusions(db, in: context)) }
+        let marks = try marks(db, of: key, in: context)
         let entries = zip(rows, actors).compactMap { row, ids -> SocialEntry? in
             let id: String = row["id"]
             if let count = row["tagCount"] as Int64? { return .tag(name: id, count: count) }
             if let postID = row["postID"] as String? {
-                guard let item = TimelineItem(id: postID, posts: posts, accounts: accounts) else { return nil }
+                guard let item = TimelineItem(id: postID, posts: posts, accounts: accounts)?.marked(marks[postID])
+                else { return nil }
                 if let unread = row["unread"] as Bool? {
                     return .conversation(
                         Conversation(id: id, accounts: ids.compactMap { accounts[$0] }, latest: item, unread: unread))
@@ -265,6 +267,9 @@ extension TimelineStore {
             let old = try Row.fetchOne(
                 db, sql: "SELECT position, postID FROM socialEntry WHERE context = ? AND feed = ? AND id = ?",
                 arguments: [context.key, key, entry.id])
+            if case .post(let item) = entry {
+                try writeMarks(db, of: [item], in: key, of: context)
+            }
             var position = 0
             if case .conversation(let message) = entry, let old, old["postID"] as String == message.latest.post.id {
                 // Reading on another device must not move the conversation to the top.
@@ -306,6 +311,10 @@ extension TimelineStore {
                 guard !journal.isNewer(.order(key), than: asked, in: context) else { return }
                 journal.answered(.order(key), asked: asked, in: context)
             }
+            let items = page.entries.compactMap { entry -> TimelineItem? in
+                if case .post(let item) = entry { item } else { nil }
+            }
+            try writeMarks(db, of: items, in: key, asked: asked, of: context)
             let current = try Row.fetchAll(
                 db, sql: "SELECT * FROM socialEntry WHERE context = ? AND feed = ? ORDER BY position",
                 arguments: [context.key, key])
@@ -371,7 +380,8 @@ extension TimelineStore {
             db, sql: "SELECT postID FROM socialEntry WHERE context = ? AND feed = ? AND postID IS NOT NULL",
             arguments: [context.key, feed.key])
         let (posts, accounts) = try records(db, ids: ids, context: context)
-        let items = ids.compactMap { TimelineItem(id: $0, posts: posts, accounts: accounts) }
+        let marks = try marks(db, of: feed.key, in: context)
+        let items = ids.compactMap { TimelineItem(id: $0, posts: posts, accounts: accounts)?.marked(marks[$0]) }
         return Set(items.filter { exclusions.hides($0, at: place) }.map(\.id))
     }
 
@@ -402,9 +412,7 @@ extension TimelineStore {
             }
             accounts += actors(of: entry)
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return (try posts.map { ($0, try encoder.encode($0)) }, try accounts.map { ($0, try encoder.encode($0)) })
+        return try encoded(posts: posts, accounts: accounts)
     }
 
     /// The columns of a row of `socialEntry` besides where it is.
