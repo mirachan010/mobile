@@ -8,11 +8,6 @@
     <string name="compose_language">Sprache</string>
     <string name="compose_language_none">Nicht festgelegt</string>
     <string name="compose_audience">Sichtbarkeit</string>
-    <string name="compose_public">Öffentlich</string>
-    <string name="compose_local">Lokal</string>
-    <string name="compose_unlisted">Nicht gelistet</string>
-    <string name="compose_private">Follower</string>
-    <string name="compose_direct">Erwähnte Konten</string>
     <string name="compose_attach">Medien hinzufügen</string>
     <string name="compose_description">Medienbeschreibung</string>
     <string name="compose_sensitive">Sensible Medien</string>

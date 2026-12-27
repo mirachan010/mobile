@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Testing
 
 struct ArticleContentTests {
@@ -17,5 +18,24 @@ struct ArticleContentTests {
 
     @Test func aBlockReadsAsText() {
         #expect(body.map(\.plainText) == ["Tea", "cup", "a · b\n1 · 2"])
+        let list = PostContentParser.blocks(
+            html: "<ol start=\"3\"><li>three</li><li><pre>x</pre></li></ol><hr><ul><li>dot</li></ul>", emojis: [])
+        #expect(list.map(\.plainText) == ["3. three", "4.", "x", "", "dot"])
+    }
+
+    @Test func aQuotedListKeepsItsNumbers() throws {
+        let list = PostContentParser.blocks(html: "<ol start=\"3\"><li>three</li><li>four</li></ol>", emojis: [])
+        let post = Post(id: "p", accountID: "a", createdAt: .now, content: list)
+        let author = Account(id: "a", displayName: [], handle: "@a", avatar: nil)
+        let quote = PostQuote(state: "accepted", source: TimelineItem(id: "p", post: post, author: author))
+        #expect(quote.content == list)
+    }
+
+    /// A record of an older version of the app has neither the level nor the number of an item.
+    @Test func anItemStoredWithoutItsLevelIsRead() throws {
+        let old = Data(#"{"kind":"list_item","runs":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(ContentBlock.self, from: old) == ContentBlock(kind: .listItem))
+        let item = ContentBlock(kind: .listItem, level: 2, ordinal: 3)
+        #expect(try JSONDecoder().decode(ContentBlock.self, from: JSONEncoder().encode(item)) == item)
     }
 }

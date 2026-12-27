@@ -69,6 +69,42 @@ public struct SavedMedia: Sendable, Hashable, Codable, Identifiable {
     }
 }
 
+/// What a person can change in a draft or an article that the server has, to tell the copies of it apart.
+public struct DraftContent: Sendable, Hashable, Codable {
+    let text: String
+    let spoilerText: String
+    let language: String
+    let sensitive: Bool
+    let visibility: PostVisibility
+    let article: ArticleDraft?
+    let poll: DraftPollSettings?
+    let media: [DraftMedia]
+    let savedMedia: [SavedMedia]
+    let policy: Data?
+
+    init(_ draft: PostDraft) {
+        text = draft.text
+        spoilerText = draft.spoilerText
+        language = draft.language
+        sensitive = draft.sensitive
+        visibility = draft.visibility
+        article = draft.article
+        poll = draft.poll
+        media = draft.media
+        savedMedia = (draft.savedMedia ?? []).map {
+            var attachment = SavedMedia(id: $0.id, description: $0.description)
+            attachment.focus = $0.focus
+            return attachment
+        }
+        // The keys of the policy come in any order.
+        policy = draft.policyJSON.map { json in
+            (try? JSONSerialization.jsonObject(with: json)).flatMap {
+                try? JSONSerialization.data(withJSONObject: $0, options: .sortedKeys)
+            } ?? json
+        }
+    }
+}
+
 public enum DraftDelivery: Sendable, Hashable, Codable {
     case save
     case schedule(Date)
@@ -85,6 +121,56 @@ extension PostDraft {
         if let editingArticleID { return "article:" + editingArticleID }
         if let quoteID { return "quote:" + quoteID }
         return isNewMessage ? "new-message" : replyTo ?? ""
+    }
+
+    public var content: DraftContent { DraftContent(self) }
+
+    /// Whether this is a copy of a draft or an article that was opened from the server, and not one begun here.
+    public var isServerCopy: Bool {
+        editingArticleID != nil || serverID.map { storageTarget == "saved:" + $0 } == true
+    }
+
+    /// Whether it holds something the person wrote or added. The names a reply starts with do not count.
+    public var hasContent: Bool {
+        text.split(whereSeparator: \.isWhitespace).contains { !$0.hasPrefix("@") }
+            || !spoilerText.isEmpty || attachmentCount > 0 || poll != nil || article != nil
+    }
+
+    /// Whether this copy was made from what the server has now, which is `fetched`.
+    public func isBased(on fetched: PostDraft) -> Bool {
+        guard serverID == fetched.serverID, editingArticleID == fetched.editingArticleID else { return false }
+        if let serverETag, serverETag == fetched.serverETag { return true }
+        return savedContent == fetched.content
+    }
+
+    /// Takes over what the server has, and stays the same document on this device.
+    public mutating func adopt(_ fetched: PostDraft) {
+        text = fetched.text
+        spoilerText = fetched.spoilerText
+        language = fetched.language
+        sensitive = fetched.sensitive
+        visibility = fetched.visibility
+        replyVisibility = fetched.replyVisibility
+        article = fetched.article
+        poll = fetched.poll
+        media = []
+        savedMedia = fetched.savedMedia
+        policyJSON = fetched.policyJSON
+        if quoteID != fetched.quoteID {
+            quoteID = fetched.quoteID
+            quoteVisibility = nil
+            quoteIsRemote = nil
+        }
+        editingArticleID = fetched.editingArticleID
+        serverID = fetched.serverID
+        rebase(on: fetched)
+    }
+
+    /// Keeps what was written here as a change of what the server has now.
+    public mutating func rebase(on fetched: PostDraft) {
+        serverETag = fetched.serverETag
+        scheduledAt = fetched.scheduledAt
+        savedContent = fetched.content
     }
 
     public var attachmentCount: Int { media.count + (savedMedia?.count ?? 0) }

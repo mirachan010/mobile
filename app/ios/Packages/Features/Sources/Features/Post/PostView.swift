@@ -346,6 +346,7 @@ struct PostView: View {
         VStack(alignment: .trailing, spacing: 2) {
             HStack(spacing: 4) {
                 if let marks = commands?.marks, !marks.isEmpty { PostMarks(marks: marks) }
+                if let audience = PostAudience(post) { PostAudienceIcon(audience: audience) }
                 PostAge(date: post.createdAt)
             }
             if post.isEdited { Text("Edited") }
@@ -380,7 +381,7 @@ struct PostView: View {
             openMedia(item, index, from: previews)
         } else if socialModel != nil, let openSocial, !isContentHidden,
             let link = post.content.flatMap(\.allRuns).compactMap(\.link).first(where: { $0.url == url }),
-            let route = link.route(mentions: post.actions?.mentionLinks)
+            let route = link.route(mentions: post.actions?.mentionLinks, hashtags: post.hashtagLinks)
         {
             openSocial.open(route)
         } else {

@@ -27,8 +27,8 @@ seat_dir() {
   fail "no seat $seat: the seats are ${SEATS[*]}."
 }
 
-# The value of <key> in the owner record of the seat directory $1, or nothing.
-field() { sed -n "s/^$2=//p" "$1/owner" 2>/dev/null | head -n 1; }
+# The value of <key> in the owner record of the seat directory $1, or nothing, also when the seat was just given back.
+field() { sed -n "s/^$2=//p" "$1/owner" 2>/dev/null | head -n 1 || true; }
 
 alive() { [[ -n "$1" ]] && kill -0 "$1" 2>/dev/null; }
 

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="push_new">新しい通知</string>
+    <string name="push_open_failed">通知を開けませんでした</string>
+    <string name="push_gone">この通知は現在利用できません</string>
     <string name="push_mentions">メンションと投稿</string>
     <string name="push_reactions">リアクション・お気に入り・ブースト</string>
     <string name="push_follows">フォロー</string>

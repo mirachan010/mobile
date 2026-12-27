@@ -8,6 +8,7 @@ import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.TimelinePost
+import dev.mycroblog.feature.events.api.EventBoardKey
 import dev.mycroblog.feature.events.api.EventKey
 import dev.mycroblog.feature.profile.api.AccountProfileKey
 import dev.mycroblog.feature.profile.api.ProfileFeedKey
@@ -65,6 +66,8 @@ class NotificationGroupsTest {
     fun destinationsPreferTheActualSubjectOverTheActor() {
         assertEquals(ThreadKey(reader, "post"), item("1", "mention").destination(reader))
         assertEquals(EventKey("event"), item("2", "event_changed").copy(eventId = "event").destination(reader))
+        val posted = item("6", "event_board_posted").copy(eventId = "event")
+        assertEquals(EventBoardKey("event"), posted.destination(reader))
         assertEquals(ProfileFeedKey(SocialKind.INTERACTION_REQUESTS), item("3", "reply_request").destination(reader))
         assertEquals(
             AccountProfileKey("new"),

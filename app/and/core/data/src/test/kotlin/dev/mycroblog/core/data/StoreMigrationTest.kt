@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import dev.mycroblog.core.data.store.RelationshipEntity
 import dev.mycroblog.core.data.store.StoreDatabase
+import dev.mycroblog.core.data.store.TimelineDao
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -21,10 +23,10 @@ import org.junit.rules.TemporaryFolder
 class StoreMigrationTest {
     @get:Rule val folder = TemporaryFolder()
 
-    @Test
-    fun theTimelinesOfTheLastVersionAreKept() = runBlocking<Unit> {
+    /** A store of the [version] of its schema with [rows], as this version of the app opens it. */
+    private fun opened(version: Int, rows: List<String>, test: suspend (TimelineDao) -> Unit) = runBlocking<Unit> {
         val file = folder.root.resolve("store.db")
-        val schema = File("schemas/dev.mycroblog.core.data.store.StoreDatabase/8.json").readText()
+        val schema = File("schemas/dev.mycroblog.core.data.store.StoreDatabase/$version.json").readText()
         val old = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
         val connection = BundledSQLiteDriver().open(file.path)
         for (entity in old.getValue("entities").jsonArray.map { it.jsonObject }) {
@@ -35,20 +37,52 @@ class StoreMigrationTest {
             }
         }
         old.getValue("setupQueries").jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
-        connection.execSQL("INSERT INTO timeline_entries VALUES('me', 'home', 0, 'post')")
-        connection.execSQL("PRAGMA user_version = 8")
+        rows.forEach(connection::execSQL)
+        connection.execSQL("PRAGMA user_version = $version")
         connection.close()
 
         val database = Room.databaseBuilder<StoreDatabase>(file.path).setDriver(BundledSQLiteDriver()).build()
         try {
-            val dao = database.timelines()
+            test(database.timelines())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun theTimelinesOfTheLastVersionAreKept() =
+        opened(8, listOf("INSERT INTO timeline_entries VALUES('me', 'home', 0, 'post')")) { dao ->
             assertEquals(listOf("post"), dao.ids("me", "home"))
             assertTrue(dao.relationships("me").first().isEmpty())
             val blocked = RelationshipEntity("me", "bob", true, false, null, null, 1)
             dao.saveRelationships(listOf(blocked))
             assertEquals(listOf(blocked), dao.relationships("me").first())
-        } finally {
-            database.close()
         }
+
+    /** The records of version 10 had the marks in them, whichever list they were from. */
+    @Test
+    fun aPostWithTheMarksOfAnotherPlaceIsReadAgain() = opened(
+        10,
+        listOf(
+            """INSERT INTO posts VALUES('me', 'marked', 'a', NULL, '{"filterTitles":["word"]}')""",
+            """INSERT INTO posts VALUES('me', 'plain', 'a', NULL, '{}')""",
+            "INSERT INTO timeline_entries VALUES('me', 'home', 0, 'marked')",
+            "INSERT INTO timeline_entries VALUES('me', 'home', 1, 'plain')",
+            "INSERT INTO timeline_entries VALUES('me', 'local', 0, 'plain')",
+            "INSERT INTO timelines VALUES('me', 'home', 1, NULL, NULL, 0, 0)",
+            "INSERT INTO timelines VALUES('me', 'local', 1, NULL, NULL, 0, 0)",
+            social("bookmarks", "marked"),
+            social("list", "plain"),
+        ),
+    ) { dao ->
+        assertFalse(dao.hasPost("me", "marked"))
+        assertTrue(dao.hasPost("me", "plain"))
+        assertEquals(listOf(true, false), listOf("home", "local").map { dao.timeline("me", it)?.stale })
+        assertTrue(dao.social("me", "bookmarks").isEmpty())
+        assertEquals(1, dao.social("me", "list").size)
     }
+
+    private fun social(feed: String, post: String) =
+        "INSERT INTO social (context, feed, position, id, post_id, unread, loaded_at) " +
+            "VALUES('me', '$feed', 0, '$post', '$post', 0, 0)"
 }

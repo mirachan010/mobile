@@ -237,7 +237,7 @@ class StoreOrderTest {
         }
         val storage = OutboxStorage(queue, folder.newFolder(), scheduler)
         drafts = DraftRepository(engine, accounts, storage, database, sync)
-        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         assertEquals(TimelineLoad.Loaded, sync.refresh(context, HomeTimeline))
     }
 
@@ -624,6 +624,18 @@ class StoreOrderTest {
         val following = launch { sync.stream(context, HomeTimeline) { loads += it } }
         eventually { shown() == ids(3, 2, 1) }
         assertTrue((loads.first() as TimelineLoad.Failed).failure != TimelineFailure.NotOffered)
+        following.cancelAndJoin()
+    }
+
+    @Test
+    fun aCatchUpOfTheNotificationsThatFailedIsTriedAgain() = test {
+        notices = listOf(3)
+        refused["notifications"] = HttpStatusCode.ServiceUnavailable
+        val loads = ConcurrentLinkedQueue<TimelineLoad>()
+        val following = launch { notifications.stream(context) { loads += it } }
+        eventually { notifications.items(context).first().size == 1 }
+        assertTrue(loads.first() is TimelineLoad.Failed)
+        assertEquals(1, notifications.state(context).first().unreadCount)
         following.cancelAndJoin()
     }
 

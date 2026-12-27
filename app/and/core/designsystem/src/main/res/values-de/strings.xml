@@ -43,4 +43,15 @@
         <item quantity="other">%1$d Favoriten</item>
     </plurals>
     <string name="post_filtered">Entspricht dem Filter: %1$s</string>
+    <string name="post_public">Öffentlich</string>
+    <string name="post_local">Lokal</string>
+    <string name="post_unlisted">Nicht gelistet</string>
+    <string name="post_private">Follower</string>
+    <string name="post_direct">Erwähnte Konten</string>
+    <string name="post_board">Event-Pinnwand</string>
+    <string name="post_reply_waiting">Deine Antwort wartet auf Genehmigung.</string>
+    <string name="post_reply_declined">Deine Antwort wurde abgelehnt.</string>
+    <string name="post_boost_waiting">Dein Boost wartet auf Genehmigung.</string>
+    <string name="post_list_level">Ebene %1$d,</string>
+    <string name="post_rule">Trennlinie</string>
 </resources>

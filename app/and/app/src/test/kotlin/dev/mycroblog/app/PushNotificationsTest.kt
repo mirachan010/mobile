@@ -4,6 +4,9 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.os.Bundle
+import dev.mycroblog.core.model.NotificationItem
+import dev.mycroblog.core.model.SignedInAccount
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +43,15 @@ class PushNotificationsTest {
         manager.cancel("one/random", 1)
         notifications.read("one") { true }
         assertEquals(setOf("two/a"), shown)
+    }
+
+    @Test
+    fun oneThatWasReadBeforeItCameGoesAwayOnceThatIsKnown() = runBlocking {
+        show("one/a", "a")
+        show("one/b", "b")
+        val account = SignedInAccount("https://example.social", "me", "me", "Me")
+        val item = NotificationItem("a", "follow", 0, read = true, account = null, post = null)
+        PushNotifications(app).update("one", "one/a", account, item)
+        assertEquals(setOf("one/b"), shown)
     }
 }

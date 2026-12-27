@@ -40,16 +40,18 @@ extension TimelineSync {
                         for (list, hold) in holds.withLock({ $0 }) { store.journal.drop(hold, of: list, in: context) }
                         connected.finish()
                     }
-                    try await source.stream(timeline, in: context) { event in
-                        guard case .connected = event else {
-                            return try await self.apply(event, to: timeline, in: context)
+                    try await updates.stream(in: context) {
+                        try await source.stream(timeline, in: context) { event in
+                            guard case .connected = event else {
+                                return try await self.apply(event, to: timeline, in: context)
+                            }
+                            for list in lists {
+                                let hold = store.journal.hold(list, in: context)
+                                holds.withLock { $0[list] = hold }
+                            }
+                            if timeline == .home { await updates.refresh(.reconnect, in: context) }
+                            connected.yield()
                         }
-                        for list in lists {
-                            let hold = store.journal.hold(list, in: context)
-                            holds.withLock { $0[list] = hold }
-                        }
-                        if timeline == .home { await updates.refresh(.reconnect, in: context) }
-                        connected.yield()
                     }
                 }
                 try await group.waitForAll()
@@ -88,6 +90,41 @@ extension TimelineSync {
         try await updates.write { [store] in try await store.receive(page, addingTo: .home, own: true, in: context) }
     }
 
+    /// Brings what is stored in line with what the reader changed.
+    func apply(_ change: SocialChange, in context: ReaderContext) async {
+        switch change {
+        case .post(let page):
+            try? await updates.write { [store] in try await store.edit(page, in: context) }
+        case .deleted(let id):
+            try? await apply(.delete(id), to: .home, in: context)
+        case .notificationRequests:
+            try? await refreshNotifications(in: context)
+        case .announcementRead(let id):
+            try? await readAnnouncement(id, in: context)
+        case .profile:
+            try? await refresh(.home, in: context)
+        case .relationship:
+            await updates.refresh(.followedPosts, in: context)
+            await renew([.home], in: context)
+        case .audience(let ended):
+            if ended {
+                await updates.refresh(.followedPosts, in: context)
+                await updates.refresh(.openPosts, in: context)
+                await renew(PublicTimeline.allCases, in: context)
+            } else {
+                try? await refresh(.home, in: context)
+            }
+            try? await refreshNotifications(in: context)
+        case .filters:
+            await renew(PublicTimeline.allCases, in: context)
+        case .languages:
+            await updates.reopenStreams(in: context)
+            await updates.refresh(.followedPosts, in: context)
+            await updates.refresh(.openPosts, in: context)
+            await renew(PublicTimeline.allCases, in: context)
+        }
+    }
+
     public func apply(_ event: TimelineEvent, to timeline: PublicTimeline, in context: ReaderContext) async throws {
         switch event {
         case .connected:
@@ -117,11 +154,16 @@ extension TimelineSync {
         case .update(let page):
             try await updates.write { [store] in try await store.receive(page, addingTo: timeline, in: context) }
         case .edit(let page):
-            try await updates.write { [store] in try await store.receive(page, addingTo: nil, in: context) }
+            try await updates.write { [store] in try await store.edit(page, asTold: timeline, in: context) }
         case .delete(let id):
             try await updates.write { [store] in try await store.deletePost(id, in: context) }
         }
     }
+}
+
+extension SocialRefresh {
+    /// Whether the lists of posts wait for it. They read what a connection missed on their own.
+    fileprivate var isOfPosts: Bool { self == .followedPosts || self == .openPosts }
 }
 
 /// What reads and writes for one account. Requests run side by side: the journal of the store tells each answer what is
@@ -153,10 +195,43 @@ actor TimelineUpdates {
 
     func refresh(_ target: SocialRefresh, in context: ReaderContext) {
         for (reader, expected, continuation) in observers.values
-        where reader == context && (target == .reconnect || target == expected) {
+        where reader == context && (target == expected || (target == .reconnect && !expected.isOfPosts)) {
             continuation.yield()
         }
     }
+
+    /// Runs `operation`, which follows a stream of `context`, again from the start each time the streams are reopened.
+    func stream(in context: ReaderContext, _ operation: @escaping @Sendable () async throws -> Void) async throws {
+        let id = UUID()
+        defer { streams[id] = nil }
+        while true {
+            let task = Task { try await operation() }
+            streams[id] = OpenStream(context: context, task: task)
+            let result = await withTaskCancellationHandler {
+                await task.result
+            } onCancel: {
+                task.cancel()
+            }
+            try Task.checkCancellation()
+            guard streams[id]?.isReopened == true else { return try result.get() }
+        }
+    }
+
+    /// Opens the streams of `context` again: the server decides what a stream sends when it opens.
+    func reopenStreams(in context: ReaderContext) {
+        for (id, stream) in streams where stream.context == context {
+            streams[id]?.isReopened = true
+            stream.task.cancel()
+        }
+    }
+
+    private struct OpenStream {
+        let context: ReaderContext
+        let task: Task<Void, any Error>
+        var isReopened = false
+    }
+
+    private var streams: [UUID: OpenStream] = [:]
 
     /// Runs `operation`, which makes a request, beside everything else.
     func run(_ operation: @escaping @Sendable () async throws -> Void) async throws {

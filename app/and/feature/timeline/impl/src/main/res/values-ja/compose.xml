@@ -9,11 +9,6 @@
     <string name="compose_language">言語</string>
     <string name="compose_language_none">未設定</string>
     <string name="compose_audience">公開範囲</string>
-    <string name="compose_public">公開</string>
-    <string name="compose_local">ローカル</string>
-    <string name="compose_unlisted">未収載</string>
-    <string name="compose_private">フォロワー</string>
-    <string name="compose_direct">メンションしたアカウント</string>
     <string name="compose_attach">メディアを追加</string>
     <string name="compose_description">メディアの説明</string>
     <string name="compose_sensitive">センシティブなメディア</string>

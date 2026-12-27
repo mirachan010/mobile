@@ -1,7 +1,8 @@
-import AppData
 import Domain
 import Foundation
 import Testing
+
+@testable import AppData
 
 /// The sync keeps the store's timelines in step with the server by the rule of ADR-0008 §3: a refresh reads the newest
 /// page and older ones until they meet the stored list, and replaces the list when they do not meet within
@@ -328,6 +329,57 @@ struct TimelineSyncTests {
         #expect(try await store.readingPosition(of: .local, in: .other) == nil)
         try await sync.saveReadingPosition(nil, of: .local, in: .test)
         #expect(try await store.readingPosition(of: .local, in: .test) == nil)
+    }
+
+    /// The changes after which the server lists other posts, and whether the public timelines are among them.
+    private static let changes: [(SocialChange, Bool)] = [
+        (.relationship, false), (.audience(ended: true), true), (.filters, true), (.languages, true),
+    ]
+
+    @Test(arguments: changes)
+    func aChangeOfTheReaderReplacesWhatIsStored(_ change: SocialChange, reachesPublic: Bool) async throws {
+        let before = ids("p", 60)
+        for timeline in [PublicTimeline.home, .local] {
+            server.set(before, of: timeline)
+            try await sync.refresh(timeline, in: .test)
+            for _ in 0..<3 { try await sync.loadOlder(timeline, in: .test) }
+        }
+        // The reader is on the second page.
+        try await sync.saveReadingPosition(.init(anchorID: before[14]), of: .home, in: .test)
+        let after = before.filter { !["p0058", "p0048", "p0035"].contains($0) }
+        for timeline in [PublicTimeline.home, .local] { server.set(after, of: timeline) }
+        server.forgetRequests()
+
+        await sync.apply(change, in: .test)
+
+        #expect(try await entries(.home) == Array(after.prefix(20)))
+        #expect(try await snapshot(.home).hasOlder)
+        #expect(try await store.readingPosition(of: .home, in: .test)?.anchorID == before[14])
+        #expect(try await entries(.local) == (reachesPublic ? Array(after.prefix(10)) : Array(before.prefix(40))))
+        #expect(!server.asked.contains { $0.timeline == .federated }, "a timeline that is not stored was read")
+        try await sync.loadOlder(.home, in: .test)
+        #expect(try await entries(.home) == Array(after.prefix(30)))
+        // It is current again: a refresh meets it on the first page.
+        server.forgetRequests()
+        try await sync.refresh(.home, in: .test)
+        #expect(server.cursors == [nil])
+        #expect(try await entries(.home) == Array(after.prefix(30)))
+    }
+
+    @Test func aChangeThatCannotBeReadKeepsTheListUntilTheNextRefresh() async throws {
+        server.set(ids("p", 30), of: .home)
+        try await sync.refresh(.home, in: .test)
+        try await sync.loadOlder(.home, in: .test)
+        let after = ids("p", 30).filter { $0 != "p0015" }
+        server.set(after, of: .home)
+        server.fail(with: TimelineLoadError.unreachable)
+
+        await sync.apply(.filters, in: .test)
+        #expect(try await entries(.home) == Array(ids("p", 30).prefix(20)))
+        try await sync.loadOlder(.home, in: .test)
+        try await sync.refresh(.home, in: .test)
+
+        #expect(try await entries(.home) == Array(after.prefix(10)))
     }
 
     @Test func anObserverSeesTheTimelineAndItsChanges() async throws {

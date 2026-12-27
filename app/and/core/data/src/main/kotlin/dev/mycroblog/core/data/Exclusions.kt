@@ -11,6 +11,7 @@ import dev.mycroblog.core.data.store.TimelineDao
 import dev.mycroblog.core.data.store.TimelineRow
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ReaderContext
@@ -139,7 +140,16 @@ internal fun TimelineRow.toPost(posts: DecodedCache<PostRecord>, accounts: Decod
     val author = accounts.decode(account) ?: return null
     val original = boostAccount?.let(accounts::decode)
     return timelinePost(entry, author, boost?.let(posts::decode)) { original?.takeIf { a -> a.id == it } }
+        ?.marked(marks)
 }
+
+/** The post with the [marks] of the list that shows it. */
+internal fun TimelinePost.marked(marks: String?): TimelinePost {
+    val told = MarksJson.stored<PostMarks>(marks) ?: return this
+    return copy(post = post.marked(told))
+}
+
+private val MarksJson = storeJson()
 
 /**
  * The entries that the server answered, [fresh], with those of [stored] that it left out because they are [hidden]:

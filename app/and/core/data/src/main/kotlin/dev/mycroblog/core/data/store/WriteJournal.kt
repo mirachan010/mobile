@@ -24,6 +24,12 @@ internal class WriteJournal {
 
         /** Whether, and with what, the entry [id] is in the list [name]. */
         data class Entry(val name: String, val id: String) : Part
+
+        /** What the list [name] says of the entry [id]. */
+        data class Marks(val name: String, val id: String) : Part
+
+        /** That the list [name] has to be read from its newest page. */
+        data class Stale(val name: String) : Part
     }
 
     /** What a stream brought for a list that has not caught up with it. */

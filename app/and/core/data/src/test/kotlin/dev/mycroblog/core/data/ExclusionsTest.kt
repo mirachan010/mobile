@@ -169,7 +169,7 @@ class ExclusionsTest {
         notifications = NotificationRepository(engine, database, accounts, sync)
         social = SocialRepository(engine, database, accounts)
         val storage = OutboxStorage(queue, folder.newFolder(), scheduler) { error("No media") }
-        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         for (timeline in listOf(HomeTimeline, PublicTimeline.FEDERATED)) {
             assertEquals(TimelineLoad.Loaded, sync.refresh(context, timeline))
         }
@@ -409,12 +409,6 @@ class ExclusionsTest {
         dao.deleteContext(context.key)
         assertTrue(dao.relationships(context.key).first().isEmpty())
         assertTrue(dao.mutedServers(context.key).first().isEmpty())
-    }
-
-    @Test
-    fun aNewFilterStillTakesTheQuotesAway() = runBlocking {
-        dao.expireQuotes(context.key, null)
-        assertNull(quote()?.id)
     }
 
     private companion object {

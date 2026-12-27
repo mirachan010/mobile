@@ -153,7 +153,7 @@ class SessionPruneTest {
     fun whatWaitsForACatchUpIsKept() = runBlocking {
         timeline("home", 5)
         dao.journal.hold(context.key, "home")
-        dao.applyStatus(context.key, "home", listOf(post("waiting")), emptyList(), prepend = true)
+        dao.addStatus(context.key, "home", PageEntity(listOf(post("waiting")), emptyList(), listOf("waiting"), null))
         dao.prune(100, 10)
         assertTrue(dao.hasPost(context.key, "waiting"))
     }

@@ -24,11 +24,14 @@ public struct AccountPreferences: Hashable, Sendable {
     public var autoInsert: Bool
     public var smallCards: Bool
     public var rules: [InteractionKind: PostRule]
+    /// What the server last heard of the device, as far as the account follows it.
+    public var device: DeviceSettings
 
     public init(
         locale: String? = nil, timeZone: String? = nil, visibility: PostVisibility = .public,
         postLanguage: String = "und", timelineLanguages: [String] = [], requiresMediaDescription: Bool = false,
-        autoInsert: Bool = true, smallCards: Bool = false, rules: [InteractionKind: PostRule] = [:]
+        autoInsert: Bool = true, smallCards: Bool = false, rules: [InteractionKind: PostRule] = [:],
+        device: DeviceSettings = DeviceSettings()
     ) {
         self.locale = locale
         self.timeZone = timeZone
@@ -39,6 +42,7 @@ public struct AccountPreferences: Hashable, Sendable {
         self.autoInsert = autoInsert
         self.smallCards = smallCards
         self.rules = rules
+        self.device = device
     }
 
     /// What the timelines of this app take from the preferences.
@@ -55,7 +59,36 @@ public enum InteractionKind: String, Hashable, CaseIterable, Sendable {
 }
 
 /// One preference and its new value.
+/// The language and the time zone in which a server words pushes and emails for an account that follows its device: the
+/// clients keep them at what they last saw.
+public struct DeviceSettings: Hashable, Sendable {
+    /// A BCP 47 tag as the server names its languages, or nil when the account chose one itself.
+    public var locale: String?
+    /// An IANA name, or nil when the account chose one itself.
+    public var timeZone: String?
+
+    public init(locale: String? = nil, timeZone: String? = nil) {
+        self.locale = locale
+        self.timeZone = timeZone
+    }
+
+    /// What the app shows on this device now.
+    public static var current: Self {
+        Self(locale: LanguageNames.app, timeZone: TimeZone.autoupdatingCurrent.identifier)
+    }
+
+    /// What of `current` the server has to hear, or nil when it knows it all.
+    public func outdated(by current: Self) -> Self? {
+        let change = Self(
+            locale: locale == nil || locale == current.locale ? nil : current.locale,
+            timeZone: timeZone == nil || timeZone == current.timeZone ? nil : current.timeZone)
+        return change == Self() ? nil : change
+    }
+}
+
 public enum PreferenceChange: Hashable, Sendable {
+    /// Tells what the device shows, which the account goes on following.
+    case device(DeviceSettings)
     case locale(String?)
     case timeZone(String?)
     case visibility(PostVisibility)

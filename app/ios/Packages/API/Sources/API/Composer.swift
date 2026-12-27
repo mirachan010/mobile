@@ -21,6 +21,8 @@ extension APIClient {
                 locale: value.localeFollowsBrowser ? nil : value.locale,
                 timeZone: value.timeZoneFollowsBrowser ? nil : value.timeZone)
             settings.restrictedArticles = instance.restrictedArticles
+            settings.minScheduleMinutes = instance.minScheduleMinutes
+            settings.maxScheduleDays = instance.maxScheduleDays
             return settings
         case .default(let status, let error): throw Self.timelineError(status: status, error)
         }

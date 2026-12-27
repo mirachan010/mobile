@@ -127,8 +127,10 @@ struct PostComposerTests {
             draft.text = "Kept"
             draft.language = none
             draft.serverID = "server"
+            draft.savedContent = draft.content
             for (queue, sent) in [
-                ({ $0.send() }, device), ({ $0.schedule(at: .distantFuture) }, device), ({ $0.saveOnServer() }, none),
+                ({ $0.send() }, device), ({ $0.schedule(at: .now.addingTimeInterval(86_400)) }, device),
+                ({ $0.saveOnServer() }, none),
             ] as [((PostComposer) -> Void, String)] {
                 let outbox = RecordingOutbox()
                 let model = PostComposer(account: author, outbox: outbox, draft: draft) {}

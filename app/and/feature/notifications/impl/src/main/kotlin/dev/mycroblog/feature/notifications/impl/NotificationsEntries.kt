@@ -8,6 +8,7 @@ import dev.mycroblog.core.designsystem.AccountRequired
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialKind
+import dev.mycroblog.feature.events.api.EventBoardKey
 import dev.mycroblog.feature.events.api.EventKey
 import dev.mycroblog.feature.notifications.api.NotificationNoticeKey
 import dev.mycroblog.feature.notifications.api.NotificationsKey
@@ -88,6 +89,8 @@ internal fun NotificationItem.destination(context: ReaderContext): NavKey? {
         "account_moved", "admin_account_moved" -> (details.movedTo ?: account?.id)?.let(::AccountProfileKey)
 
         "relationships_severed", "auto_delete_limit", "service_closure" -> NotificationNoticeKey(id)
+
+        "event_board_posted" -> eventId?.let(::EventBoardKey)
 
         else -> eventId?.let(::EventKey) ?: voiceRoomId?.let(::VoiceRoomKey)
             ?: post?.let { ThreadKey(context, it.post.id) }

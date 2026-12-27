@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import dev.mycroblog.core.model.ContentBlock
 import dev.mycroblog.core.model.CustomEmoji
@@ -19,6 +20,9 @@ fun BlocksText(
 ) {
     val colors = postTextColors()
     val openLink = LocalOpenLink.current
-    val text = remember(blocks, colors, openLink) { postAnnotatedString(blocks, colors, openLink) }
-    Text(text, modifier, style = style, inlineContent = rememberEmojiContent(emojis))
+    val resources = LocalResources.current
+    val text = remember(blocks, colors, resources, openLink) {
+        postAnnotatedString(blocks, colors, resources, openLink)
+    }
+    Text(text, modifier, style = style, inlineContent = BlockContent + rememberEmojiContent(emojis))
 }

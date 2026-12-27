@@ -62,6 +62,13 @@ test('a held seat makes the next taker wait, and says who holds it', () => {
   assert.match(r.stderr, /slot.sh status says what runs/);
 });
 
+test('a taker waits also when the holder gives the seat back as it looks', () => {
+  const s = setup();
+  fs.mkdirSync(path.join(s.env.MYCROBLOG_SLOT_DIR, 'compile'), { recursive: true });
+  const r = s.run(['take', 'compile', live, 'gradle']);
+  assert.match(r.stderr, /waiting for the compile seat/, 'it does not end without a word');
+});
+
 test('a seat whose holder died is taken over, and its device is shut down first', () => {
   const s = setup();
   const dead = deadPid();

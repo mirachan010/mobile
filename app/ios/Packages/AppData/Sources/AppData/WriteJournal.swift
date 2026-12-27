@@ -16,6 +16,10 @@ final class WriteJournal: Sendable {
         case order(String)
         /// Whether, and with what, an entry is in the list with this name.
         case entry(String, String)
+        /// What the list with this name says of an entry.
+        case marks(String, String)
+        /// That the list with this name has to be read from its newest page.
+        case stale(String)
     }
 
     private struct Key: Hashable {

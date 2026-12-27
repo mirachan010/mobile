@@ -61,6 +61,20 @@ internal fun tomorrow(): EventDate {
     return EventDate(start, start + HOUR)
 }
 
+internal fun clocksOf(zone: String): ZoneId = runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault())
+
+/**
+ * The starts and ends of these dates, by turns, when the clocks of [to] show what those of [from] showed. A start or an
+ * end that the event has already, as [held], stays the moment it is.
+ */
+internal fun List<Long>.inZone(from: ZoneId, to: ZoneId, held: EventDate?): List<Long> = mapIndexed { index, time ->
+    if (time == (if (index % 2 == 0) held?.start else held?.end)) {
+        time
+    } else {
+        Instant.ofEpochMilli(time).atZone(from).withZoneSameLocal(to).toInstant().toEpochMilli()
+    }
+}
+
 /** Where the clocks of a zone are, in the words of [locale], such as "Japan Standard Time". */
 internal fun zoneName(zone: ZoneId, locale: Locale): String =
     zone.getDisplayName(TextStyle.FULL, locale).ifBlank { zone.id }

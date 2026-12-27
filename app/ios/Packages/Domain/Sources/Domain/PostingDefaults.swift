@@ -6,6 +6,9 @@ public struct PostingDefaults: Sendable, Hashable, Codable {
     public let requireDescription: Bool
     public let singleUser: Bool
     public var restrictedArticles: Bool?
+    /// How far ahead the server takes a schedule, where it is known.
+    public var minScheduleMinutes: Int?
+    public var maxScheduleDays: Int?
     public let limit: Int?
     public let rules: [String: PostRule]
     public let locale: String?
@@ -24,6 +27,22 @@ public struct PostingDefaults: Sendable, Hashable, Codable {
         self.rules = rules
         self.locale = locale
         self.timeZone = timeZone
+    }
+
+    /// The times that a post can be scheduled for at `now`.
+    public func scheduleRange(at now: Date) -> ClosedRange<Date> {
+        let first = now.addingTimeInterval(TimeInterval(minScheduleMinutes ?? 0) * 60)
+        // No server takes more than ten years.
+        return first...max(first, now.addingTimeInterval(TimeInterval(maxScheduleDays ?? 3660) * 86400))
+    }
+
+    public func canSchedule(_ date: Date, at now: Date) -> Bool {
+        date > now && scheduleRange(at: now).contains(date)
+    }
+
+    /// The time to offer first: in an hour, or a little after the first one that the server takes.
+    public func proposedSchedule(at now: Date) -> Date {
+        max(now.addingTimeInterval(3600), scheduleRange(at: now).lowerBound.addingTimeInterval(300))
     }
 
     public func visibility(for requested: PostVisibility?, constrainedBy parent: PostVisibility?) -> PostVisibility {

@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,8 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.mycroblog.core.designsystem.FailureBanner
 import dev.mycroblog.core.designsystem.FailureSnackbar
 import dev.mycroblog.core.designsystem.FailureState
@@ -78,6 +82,15 @@ internal fun EventScreen.Follow(feed: EventFeed) {
     LifecycleStartEffect(feed) {
         if (!model.load(feed).loading) model.refresh(feed, pulled = false)
         onStopOrDispose {}
+    }
+}
+
+/** Shows the voice room of the event [id] soon after the server opens it. */
+@Composable
+internal fun EventScreen.FollowRoom(id: String) {
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(id, model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.followRoom(id) }
     }
 }
 

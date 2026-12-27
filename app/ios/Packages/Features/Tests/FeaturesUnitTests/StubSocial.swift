@@ -22,6 +22,10 @@ final class StubSocial: SocialService {
     var readProfile: () async throws -> AccountProfile = { throw TimelineLoadError.unreachable }
     /// The actions on posts that reached the server, by their names.
     var postActions: [String] = []
+    /// The drafts that the server has, by ID. A draft that it does not have is not found.
+    var serverDrafts: [String: PostDraft] = [:]
+    /// The source of every article. Without one the server cannot be reached.
+    var article: PostDraft?
     /// The post as the server answers it to an action on it.
     var changedPost: (Post, PostAction) -> Post = { post, _ in post }
 
@@ -74,7 +78,11 @@ final class StubSocial: SocialService {
         if fails { throw TimelineLoadError.unreachable }
     }
 
-    func preview(_ id: String) async throws -> TimelineItem { try unused() }
+    @MainActor func preview(_ id: String) async throws -> TimelineItem {
+        guard article != nil else { throw TimelineLoadError.unreachable }
+        let post = Post(id: id, accountID: "me", createdAt: .now, content: [])
+        return TimelineItem(id: id, post: post, author: Self.person("me"))
+    }
     func featuredTags(_ id: String) async throws -> [ProfileTag] { try unused() }
     func suggestedAccounts() async throws -> [Account] { try unused() }
     func canSearchPosts() async throws -> Bool { try unused() }
@@ -92,7 +100,15 @@ final class StubSocial: SocialService {
     func reportPosts(account: String, cursor: String?) async throws -> PostPage { try unused() }
     func report(_ report: ReportDraft, key: String) async throws { try unused() as Void }
 
-    func notificationRequestSummary() async throws -> (accounts: Int64, notifications: Int64) { try unused() }
+    /// How many notifications the server holds back, or nil when it does not answer.
+    var held: (accounts: Int64, notifications: Int64)?
+    /// The replies, boosts and quotes that wait for the reader.
+    var interactions: [AccountRequest] = []
+
+    @MainActor func notificationRequestSummary() async throws -> (accounts: Int64, notifications: Int64) {
+        guard let held else { throw TimelineLoadError.unreachable }
+        return held
+    }
     func notificationRequest(_ id: String) async throws -> AccountRequest { try unused() }
     func requestedNotifications(_ id: String, cursor: String?) async throws -> ItemsPage<NotificationItem> {
         try unused()
@@ -107,8 +123,8 @@ final class StubSocial: SocialService {
     func followedTags() async throws -> [FollowedTag] { try unused() }
     func filters() async throws -> [KeywordRule] { try unused() }
     func announcements() async throws -> [ServerAnnouncement] { try unused() }
-    func requests(_ kind: AccountRequestKind, cursor: String?) async throws -> ItemsPage<AccountRequest> {
-        try unused()
+    @MainActor func requests(_ kind: AccountRequestKind, cursor: String?) async throws -> ItemsPage<AccountRequest> {
+        ItemsPage(interactions)
     }
     func reports(cursor: String?) async throws -> ItemsPage<FiledReport> { try unused() }
 
@@ -124,8 +140,13 @@ final class StubSocial: SocialService {
         try unused()
     }
 
-    func saveDraftVersion(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> DraftVersion {
-        try unused()
+    @MainActor func saveDraftVersion(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> DraftVersion {
+        let id = draft.serverID ?? "begun"
+        var stored = draft
+        stored.serverID = id
+        stored.serverETag = "tag \(serverDrafts.count + 1)"
+        serverDrafts[id] = stored
+        return DraftVersion(id: id, tag: stored.serverETag)
     }
     func composerEmojis() async throws -> [ComposerEmoji] { try unused() }
     func articleImage(_ file: URL, mime: String) async throws -> String { try unused() }
@@ -135,9 +156,18 @@ final class StubSocial: SocialService {
         -> PostDraft
     { try unused() }
     func drafts(scheduled: Bool?, cursor: String?) async throws -> ItemsPage<SavedDraft> { try unused() }
-    func serverDraft(_ id: String) async throws -> SavedDraft { try unused() }
-    func deleteDraft(_ id: String) async throws { try unused() as Void }
+    @MainActor func serverDraft(_ id: String) async throws -> SavedDraft {
+        guard let draft = serverDrafts[id] else { throw TimelineLoadError.notFound }
+        return SavedDraft(id: id, draft: draft, updated: .now, failure: nil)
+    }
+    @MainActor func deleteDraft(_ id: String) async throws {
+        if fails { throw TimelineLoadError.unreachable }
+        serverDrafts[id] = nil
+    }
     func unscheduleDraft(_ id: String) async throws { try unused() as Void }
-    func articleSource(_ post: Post) async throws -> PostDraft { try unused() }
+    @MainActor func articleSource(_ post: Post) async throws -> PostDraft {
+        guard let article else { throw TimelineLoadError.unreachable }
+        return article
+    }
     func preview(_ draft: PostDraft) async throws -> ArticlePreview { try unused() }
 }

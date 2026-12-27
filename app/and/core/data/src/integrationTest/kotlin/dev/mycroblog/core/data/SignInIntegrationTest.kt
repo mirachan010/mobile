@@ -553,7 +553,7 @@ class SignInIntegrationTest {
         val social = SocialRepository(engine, database, accounts)
         val queue = Room.inMemoryDatabaseBuilder<OutboxDatabase>().setDriver(BundledSQLiteDriver()).build()
         val storage = OutboxStorage(queue, folder.newFolder(), PostScheduler { _, _ -> })
-        val actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        val actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         val id = HeadlessMy.changePost(other.accessToken, text = "Choose", poll = listOf("One", "Two"))
         try {
             val search = SocialFeed(SocialKind.ACCOUNTS, "ren")
@@ -609,7 +609,7 @@ class SignInIntegrationTest {
         val social = SocialRepository(engine, database, accounts)
         val queue = Room.inMemoryDatabaseBuilder<OutboxDatabase>().setDriver(BundledSQLiteDriver()).build()
         val storage = OutboxStorage(queue, folder.newFolder(), PostScheduler { _, _ -> })
-        val actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        val actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         suspend fun page(kind: SocialKind, value: String = ""): SocialPage {
             val feed = SocialFeed(kind, value)
             assertEquals(kind.name, TimelineLoad.Loaded, social.load(context, feed))

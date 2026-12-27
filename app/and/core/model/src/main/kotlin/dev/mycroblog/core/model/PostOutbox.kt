@@ -47,6 +47,8 @@ data class PostDraft(
     @SerialName("savedArticleId") val serverDraftId: String? = null,
     /** The published post or article that this one is the new content of. */
     val editedPostId: String? = null,
+    /** What that post said when it was opened, which tells whether it changed since. */
+    val editedFrom: PostDraft? = null,
     /** When the person wants it published, or null for now. */
     val scheduledAt: Long? = null,
     val refusalId: String? = null,
@@ -77,6 +79,11 @@ data class PostDraft(
         get() = if (article != null) sensitive else media.isNotEmpty() && (sensitive || hasWarning)
 
     val validQuote: Boolean get() = visibility in quoteAudiences
+
+    /** Whether both say the same of a post, wherever the server keeps its pictures now. */
+    fun matches(other: PostDraft?): Boolean = other != null && content == other.content
+
+    private val content get() = copy(editedFrom = null, media = media.map { it.copy(preview = null) })
 }
 
 enum class PostFailure { EXPIRED, REJECTED, MEDIA, SIGN_IN, DRAFT, CONFLICT, GONE, SCHEDULE }

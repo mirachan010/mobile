@@ -44,6 +44,7 @@
 "5 minutes" = "5 Minuten";
 "A boost needs approval from the author." = "Die Person, die den Beitrag verfasst hat, muss einen Boost genehmigen.";
 "A newer draft exists on the server. Your edits are still on this device." = "Auf dem Server gibt es einen neueren Entwurf. Deine Änderungen sind noch auf diesem Gerät.";
+"This article has changed on the server. Your edits are still on this device." = "Dieser Artikel wurde auf dem Server geändert. Deine Änderungen sind noch auf diesem Gerät.";
 "A restricted account moved to another account" = "Ein eingeschränktes Konto ist zu einem anderen Konto umgezogen";
 "A room holds at least two people." = "In einen Raum passen mindestens zwei Personen.";
 "A subscribed block list could not be updated" = "Eine abonnierte Sperrliste konnte nicht aktualisiert werden";
@@ -168,6 +169,7 @@
 "Favourited" = "Favorisiert";
 "I opened a voice room." = "Ich habe einen Sprachraum geöffnet.";
 "I opened a voice room: %@" = "Ich habe einen Sprachraum geöffnet: %@";
+"Level %lld" = "Ebene %lld";
 "Reacted" = "Reagiert";
 "Bookmarks" = "Lesezeichen";
 "Boost awaiting approval." = "Boost wartet auf Genehmigung.";
@@ -243,6 +245,7 @@
 "Could Not Load the Replies" = "Antworten konnten nicht geladen werden";
 "Could Not Mute Server" = "Server konnte nicht stummgeschaltet werden";
 "Could Not Open Draft" = "Entwurf konnte nicht geöffnet werden";
+"Could Not Open Notification" = "Benachrichtigung konnte nicht geöffnet werden";
 "Could Not Play the Animation" = "Animation konnte nicht abgespielt werden";
 "Could Not Play the Audio" = "Audio konnte nicht abgespielt werden";
 "Could Not Play the Video" = "Video konnte nicht abgespielt werden";
@@ -273,6 +276,8 @@
 "Create a list in Lists to add this account." = "Erstelle unter „Listen“ eine Liste, um dieses Konto hinzuzufügen.";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "Folgt derzeit der Freigabe für Suchmaschinen. Wenn du diesen Schalter änderst, gilt der Feed unabhängig davon.";
 "Currently scheduled for %@" = "Derzeit geplant für %@";
+"Choose another time within the server scheduling window." = "Wähle eine andere Zeit innerhalb des Zeitraums, für den der Server Planungen zulässt.";
+"The scheduled time has passed. Choose a new one." = "Der geplante Zeitpunkt ist vorbei. Wähle einen neuen.";
 "Custom Emoji" = "Eigene Emojis";
 "Custom emoji requests" = "Anfragen für eigene Emojis";
 "Customize Account Default" = "Kontostandard anpassen";
@@ -735,6 +740,7 @@
 "Public Timelines" = "Öffentliche Timelines";
 "Public" = "Öffentlich";
 "Publish At" = "Veröffentlichen am";
+"Publish Now" = "Jetzt veröffentlichen";
 "Publish a post with the room link" = "Beitrag mit dem Link zum Raum veröffentlichen";
 "Publish public posts via Atom" = "Öffentliche Beiträge per Atom veröffentlichen";
 "Quote Post" = "Beitrag zitieren";
@@ -852,6 +858,7 @@
 "Sending…" = "Wird gesendet …";
 "Sensitive content" = "Sensibler Inhalt";
 "Sensitive media" = "Sensible Medien";
+"Separator" = "Trennlinie";
 "Server Drafts" = "Entwürfe auf dem Server";
 "Server Emoji" = "Server-Emojis";
 "Server Information" = "Serverinformationen";

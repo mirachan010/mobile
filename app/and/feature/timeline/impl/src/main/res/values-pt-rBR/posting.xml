@@ -13,7 +13,6 @@
     <string name="compose_appeal">Solicitar revisão</string>
     <string name="compose_appeal_confirm">Enviar à moderação o texto do post recusado e sua explicação?</string>
     <string name="compose_appealed">Revisão solicitada</string>
-    <string name="compose_pending">Aguardando aprovação</string>
     <string name="compose_reason">Motivo da revisão</string>
     <string name="compose_autosaved">Rascunho salvo no servidor</string>
     <string name="compose_autosave_failed">Falha ao salvar no servidor. Seu artigo está guardado neste dispositivo.</string>

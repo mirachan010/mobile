@@ -29,6 +29,7 @@ object ContentJson {
             type = BlockType.valueOf(block.text("type").uppercase()),
             runs = block["runs"]?.let { runs(it.jsonArray) }.orEmpty(),
             level = block["level"]?.jsonPrimitive?.int,
+            ordinal = block["ordinal"]?.jsonPrimitive?.int,
             image = block["src"]?.jsonPrimitive?.content?.let { source ->
                 ContentImage(
                     source,

@@ -157,7 +157,7 @@
         "followers_count": 0,
         "following_count": 0
       },
-      "content": "<p><span class=\"h-card\"><a href=\"https://my.example/@alice\" class=\"u-url mention\">@<span>alice</span></a></span> look <a href=\"https://my.example/tags/cats\" class=\"mention hashtag\" rel=\"tag\">#<span>cats</span></a></p>",
+      "content": "<p><span class=\"h-card\"><a href=\"https://my.example/@alice\" class=\"u-url mention\">@<span>alice</span></a></span> look <a href=\"https://my.example/tags/cats\" class=\"mention hashtag\" rel=\"tag\">#<span>cats</span></a> <a href=\"https://remote.example/tags/dogs\" rel=\"tag\">#dogs</a></p>",
       "spoiler_text": "",
       "sensitive": false,
       "visibility": "public",
@@ -231,6 +231,13 @@
         {
           "name": "cats",
           "url": "https://my.example/tags/cats"
+        },
+        {
+          "name": "dogs",
+          "url": "https://my.example/tags/dogs",
+          "links": [
+            "https://remote.example/tags/dogs"
+          ]
         }
       ],
       "emojis": [],

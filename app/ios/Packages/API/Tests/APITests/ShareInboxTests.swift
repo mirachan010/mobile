@@ -61,6 +61,24 @@ struct ShareInboxTests {
         #expect(inbox.pending().count == 1)
     }
 
+    @Test func aFailedShareKeepsWhatStoppedItFirst() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let inbox = ShareInbox(directory: directory, appGroup: nil)
+        var draft = PostDraft()
+        draft.text = "Text"
+        let share = SharedPost(context: context, draft: draft)
+        try inbox.submit(share)
+        inbox.fail(share, SendProblem(TimelineLoadError.unreachable, sending: draft))
+        #expect(inbox.failed(share) && inbox.problem(of: share)?.failure == nil)
+        let refused = SendProblem(PostRejection(text: "Against the rules", decisionID: "decision"), sending: draft)
+        inbox.fail(share, refused)
+        inbox.fail(share, SendProblem(TimelineLoadError.unreachable, sending: draft))
+        inbox.fail(share)
+        #expect(inbox.problem(of: share) == refused)
+        inbox.remove(share)
+        #expect(!inbox.failed(share) && inbox.problem(of: share) == nil)
+    }
+
     @Test func onlyOldFilesThatNoShareNamesAreRemoved() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let inbox = ShareInbox(directory: directory, appGroup: nil)

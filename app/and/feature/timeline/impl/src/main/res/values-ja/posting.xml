@@ -14,7 +14,6 @@
     <string name="compose_appeal">再審査を依頼</string>
     <string name="compose_appeal_confirm">拒否された投稿の本文とあなたの説明をモデレーターに送信しますか？</string>
     <string name="compose_appealed">再審査を依頼しました</string>
-    <string name="compose_pending">承認待ち</string>
     <string name="compose_reason">再審査を依頼する理由</string>
     <string name="compose_autosaved">下書きをサーバーに保存しました</string>
     <string name="compose_autosave_failed">サーバーに保存できませんでした。記事はこの端末に保存されています。</string>

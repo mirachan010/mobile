@@ -476,22 +476,7 @@ extension AccountManager: SocialAccounts {
             guard let self else { return }
             if case .profile = change { await refresh(account) }
             guard let sync = sync(of: account) else { return }
-            switch change {
-            case .post(let page):
-                try? await sync.apply(.edit(page), to: .home, in: account.context)
-            case .deleted(let id):
-                try? await sync.apply(.delete(id), to: .home, in: account.context)
-            case .notificationRequests:
-                try? await sync.refreshNotifications(in: account.context)
-            case .profile, .relationship:
-                try? await sync.refresh(.home, in: account.context)
-            case .audience:
-                try? await sync.refresh(.home, in: account.context)
-                try? await sync.refreshNotifications(in: account.context)
-            case .filters:
-                try? await sync.store.expireQuotes(in: account.context)
-                try? await sync.refresh(.home, in: account.context)
-            }
+            await sync.apply(change, in: account.context)
         }
         let queue = state.withLock { state -> SocialQueue in
             if let queue = state.socialQueues[account.id] { return queue }

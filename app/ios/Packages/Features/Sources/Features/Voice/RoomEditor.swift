@@ -27,11 +27,14 @@ struct RoomEditor: View {
             ? String(localized: "I opened a voice room.") : String(localized: "I opened a voice room: \(name)")
     }
 
+    /// A new room without a maximum gets that of the server. A room that is open cannot go back to it.
+    static func fits(capacity: Int?, creating: Bool) -> Bool { capacity.map { $0 >= 2 } ?? creating }
+
     private var changed: Bool { options != original }
     private var nameFits: Bool { options.name.unicodeScalars.count <= 100 }
     private var descriptionFits: Bool { options.description.unicodeScalars.count <= 500 }
     private var tagsFit: Bool { options.tags.split { $0 == "," || $0.isWhitespace }.count <= 5 }
-    private var capacityFits: Bool { (options.capacity ?? 2) >= 2 }
+    private var capacityFits: Bool { Self.fits(capacity: options.capacity, creating: creating) }
     private var ready: Bool {
         nameFits && descriptionFits && tagsFit && capacityFits
             && !options.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

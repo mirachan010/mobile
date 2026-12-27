@@ -62,6 +62,7 @@ internal fun Project.configureApplication(extension: ApplicationExtension) = wit
         targetCompatibility = javaVersion
     }
     lint { configureLint(this) }
+    lintAfterGenerators()
 }
 
 internal fun Project.configureLibrary(extension: LibraryExtension) = with(extension) {
@@ -80,6 +81,16 @@ internal fun Project.configureLibrary(extension: LibraryExtension) = with(extens
         targetCompatibility = javaVersion
     }
     lint { configureLint(this) }
+    lintAfterGenerators()
+}
+
+/**
+ * Lint reads what KSP and Hilt generate for the tests, and does not say so to Gradle. In a run that has both, it would
+ * read the files while they are written again.
+ */
+private fun Project.lintAfterGenerators() {
+    val generators = tasks.matching { it.name.startsWith("ksp") || it.name.startsWith("hilt") }
+    tasks.matching { it.name.startsWith("lintAnalyze") }.configureEach { mustRunAfter(generators) }
 }
 
 /** Android Lint on a module with no Android code, with the options of the Android modules. */

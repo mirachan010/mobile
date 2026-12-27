@@ -45,9 +45,13 @@ extension APIClient: AccountTools {
         let patch: Components.Schemas.UpdatePreferencesRequest
         switch change {
         case .locale(let tag?): patch = .init(locale: tag, localeFollowsBrowser: false)
-        case .locale(nil): patch = .init(locale: Locale.preferredLanguages.first, localeFollowsBrowser: true)
+        case .locale(nil): patch = .init(locale: LanguageNames.app, localeFollowsBrowser: true)
         case .timeZone(let name?): patch = .init(timeZone: name, timeZoneFollowsBrowser: false)
         case .timeZone(nil): patch = .init(timeZone: TimeZone.current.identifier, timeZoneFollowsBrowser: true)
+        case .device(let device):
+            patch = .init(
+                locale: device.locale, localeFollowsBrowser: device.locale.map { _ in true },
+                timeZone: device.timeZone, timeZoneFollowsBrowser: device.timeZone.map { _ in true })
         case .visibility(let value): patch = .init(defaultVisibility: .init(rawValue: value.rawValue))
         case .postLanguage(let tag): patch = .init(defaultPostLanguage: tag)
         case .timelineLanguages(let tags): patch = .init(timelineLanguages: tags)
@@ -455,7 +459,10 @@ extension AccountPreferences {
             rules: [
                 .reply: PostRule(policy.reply), .announce: PostRule(policy.announce.value1),
                 .quote: PostRule(policy.quote),
-            ])
+            ],
+            device: DeviceSettings(
+                locale: value.localeFollowsBrowser ? value.locale : nil,
+                timeZone: value.timeZoneFollowsBrowser ? value.timeZone : nil))
     }
 }
 

@@ -189,6 +189,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     // Older cached posts have no visibility. Keep a reply private until the original is read again.
     private var storedVisibility: PostVisibility?
     public var visibility: PostVisibility { storedVisibility ?? .direct }
+    /// The visibility as the server gave it, or nil when the app cannot tell what it is.
+    public var knownVisibility: PostVisibility? { storedVisibility }
     /// The post on the web.
     public var url: URL?
     public var createdAt: Date
@@ -211,6 +213,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     }
     public var language: String?
     public var card: PostLinkCard?
+    /// What the list that shows the post says of it (``marks``).
     public var followedTags: [String]?
     public var filterTitles: [String]?
     public var filterLabel: String? {
@@ -241,6 +244,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     public var voiceRoomID: String?
     public var actions: PostActions?
     public var poll: PostPoll?
+    /// The hashtags the server names in the post, by the addresses of their links on another server.
+    public var hashtagLinks: [String: String]?
     /// The parts of the post this app does not show yet, such as an article.
     public var unshownParts: [UnshownPart]?
 
@@ -249,7 +254,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
         accountID: String,
         boostOf: String? = nil,
         inReplyToID: String? = nil,
-        visibility: PostVisibility = .public,
+        visibility: PostVisibility? = .public,
         url: URL? = nil,
         createdAt: Date,
         editedAt: Date? = nil,
@@ -283,6 +288,36 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
 
     /// Whether the post has parts this app does not show yet; the reader can open it on the web instead.
     public var hasUnshownParts: Bool { unshownParts?.isEmpty == false }
+}
+
+/// What the server says of a post for the one list or thread that shows it: another place says something else of the
+/// same post, or nothing.
+public struct PostMarks: Sendable, Hashable, Codable {
+    /// The titles of the keyword filters that fold the post there.
+    public var filterTitles: [String]?
+    /// The label of the filters that fold its quote there.
+    public var quoteFilter: String?
+    /// The followed hashtags that alone brought the post there.
+    public var followedTags: [String]?
+
+    public init(filterTitles: [String]? = nil, quoteFilter: String? = nil, followedTags: [String]? = nil) {
+        self.filterTitles = filterTitles
+        self.quoteFilter = quoteFilter
+        self.followedTags = followedTags
+    }
+
+    public var isEmpty: Bool { self == PostMarks() }
+}
+
+extension Post {
+    public var marks: PostMarks {
+        get { PostMarks(filterTitles: filterTitles, quoteFilter: quote?.filterLabel, followedTags: followedTags) }
+        set {
+            filterTitles = newValue.filterTitles
+            followedTags = newValue.followedTags
+            quote = quote?.filtered(by: newValue.quoteFilter)
+        }
+    }
 }
 
 /// A part of a post that this app does not show yet.

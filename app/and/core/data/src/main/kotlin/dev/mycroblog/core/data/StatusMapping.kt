@@ -14,6 +14,7 @@ import dev.mycroblog.core.model.MediaType
 import dev.mycroblog.core.model.PollChoice
 import dev.mycroblog.core.model.PostContentParser
 import dev.mycroblog.core.model.PostCounts
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostPoll
 import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostReaction
@@ -23,7 +24,16 @@ import dev.mycroblog.core.model.PostVoiceRoom
 import dev.mycroblog.core.model.TimelinePost
 
 /** The records the store keeps of a status: its own and, for a boost, the boosted one's, with their accounts. */
-internal class StatusRecords(val posts: List<PostRecord>, val accounts: List<Account>)
+internal class StatusRecords(val posts: List<PostRecord>, val accounts: List<Account>) {
+    val id get() = posts.first().id
+
+    /** What the answer says of the status for the list it is from. The row of a boost has those of the boosted post. */
+    val marks: PostMarks
+        get() {
+            val shown = posts.last()
+            return posts.first().marks.copy(quoteFilter = shown.quote?.filter)
+        }
+}
 
 /** The records of this status, its content parsed (once, here, off the main thread by the caller). */
 internal fun Status.toRecords(): StatusRecords {
@@ -104,8 +114,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
             )
         },
         filterTitles = filtered.map { it.filter.title },
-        contentWarning = (filtered.map { it.filter.title } + spoilerText).filter(String::isNotBlank)
-            .joinToString(" · ").takeIf(String::isNotEmpty)?.let { PostContentParser.parsePlainRuns(it, emojis) },
+        contentWarning = spoilerText.takeIf(String::isNotBlank)?.let { PostContentParser.parsePlainRuns(it, emojis) },
         article = article?.let { Article(it.title, it.summary, PostContentParser.parseHtml(content, emojis)) },
         content =
             article?.let {
@@ -128,6 +137,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
         approvalRequired = permissions?.reply == InteractionPermission.PENDING,
         pendingBoost = boostApproval?.value == "pending",
         pendingApproval = approval?.value == "pending",
+        declinedApproval = approval?.value == "rejected",
         favourited = favourited == true,
         boosted = this.boosted == true,
         bookmarked = bookmarked == true,
@@ -145,6 +155,7 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
         rules = interactionPolicy?.postRules().orEmpty(),
         mentionedHandles = mentions.associate { it.id.toString() to "@${it.acct}" },
         mentionLinks = mentions.associate { it.url.toString() to it.id.toString() },
+        hashtagLinks = tags.flatMap { tag -> tag.links.orEmpty().map { it to tag.name } }.toMap(),
         poll = poll?.let { ballot ->
             PostPoll(
                 ballot.id.toString(),

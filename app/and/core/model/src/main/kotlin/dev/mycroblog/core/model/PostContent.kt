@@ -10,21 +10,26 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ContentBlock(
     val type: BlockType,
-    /** The runs of the block, empty only for an image and a table. */
+    /** The runs of the block, empty for an image, a table, a rule, and an item that begins with another block. */
     val runs: List<ContentRun> = emptyList(),
-    /** The level of a heading, from 1 to 6. */
+    /**
+     * The level of a heading, from 1 to 6, or how many lists an item is in, from 1. A paragraph has one when it goes on
+     * in the item before it.
+     */
     val level: Int? = null,
     /** The image of an image block. */
     val image: ContentImage? = null,
     /** The rows of a table. */
     val rows: List<List<ContentCell>> = emptyList(),
+    /** The number of an item of a numbered list. */
+    val ordinal: Int? = null,
 ) {
-    /** What the block reads as: an image as its description, a table as a line for each row. */
+    /** What the block reads as: an image as its description, a table as a line for each row, an item with its number. */
     val plainText: String
         get() = when (type) {
             BlockType.IMAGE -> image?.description.orEmpty()
             BlockType.TABLE -> rows.joinToString("\n") { row -> row.joinToString(" · ") { it.runs.plainText() } }
-            else -> runs.plainText()
+            else -> listOfNotNull(ordinal?.let { "$it." }, runs.plainText().ifEmpty { null }).joinToString(" ")
         }
 }
 
@@ -49,7 +54,7 @@ fun List<ContentRun>.plainText(): String = joinToString("") {
     }
 }
 
-/** What a block is: a paragraph, a heading, a quote, a code block, one item of a list, an image, or a table. */
+/** What a block is: a paragraph, a heading, a quote, a code block, one item of a list, an image, a table, or a rule. */
 @Serializable
 enum class BlockType {
     @SerialName("paragraph")
@@ -72,6 +77,9 @@ enum class BlockType {
 
     @SerialName("table")
     TABLE,
+
+    @SerialName("rule")
+    RULE,
 }
 
 /** A piece of a block: styled text, or a custom emoji; either may be part of a link. */

@@ -9,6 +9,7 @@ struct EventEditor: View {
     let hostsVoice: Bool
     let saved: (EventInfo) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.timeZone) private var accountZone
     @State private var form: EventForm?
     @State private var original: EventForm?
     @State private var loadFailure: String?
@@ -58,7 +59,7 @@ struct EventEditor: View {
             var current: EventInfo?
             if let event { current = try await client.event(event.id) }
             guard !Task.isCancelled else { return }
-            let value = EventForm(event: current)
+            let value = EventForm(event: current, zone: accountZone)
             original = value
             form = value
         } catch { if !Task.isCancelled { loadFailure = socialError(error) } }
@@ -117,7 +118,7 @@ private struct EventFields: View {
             NavigationLink {
                 TimeZonePicker(
                     selection: Binding(
-                        get: { form.draft.zone }, set: { if let zone = $0 { form.draft.zone = zone } }),
+                        get: { form.draft.zone }, set: { if let zone = $0 { form.move(to: zone) } }),
                     followsDevice: false)
             } label: {
                 LabeledContent("Time Zone") { Text(verbatim: ZoneChoice.city(of: form.draft.zone, in: locale)) }
@@ -161,7 +162,7 @@ private struct EventFields: View {
             Toggle("Approve Attendees Automatically", isOn: $form.draft.automaticApproval)
             Toggle("Show Places to All Viewers", isOn: $form.draft.discloseToViewers)
             LabeledContent("Capacity") {
-                TextField("No limit", value: $form.draft.capacity, format: .number)
+                TextField("No limit", value: $form.limit, format: .number)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
             }
@@ -223,12 +224,9 @@ struct EventDateFields: View {
 
     var body: some View {
         Group {
-            DatePicker("Starts", selection: $dates.start)
+            DatePicker("Starts", selection: Binding(get: { dates.start }, set: { dates.move(to: $0) }))
             DatePicker("Ends", selection: $dates.end, in: dates.start...)
         }
         .environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
-        .onChange(of: dates.start) { old, date in
-            dates.end = date.addingTimeInterval(max(60, dates.end.timeIntervalSince(old)))
-        }
     }
 }

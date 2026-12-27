@@ -7,9 +7,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 
 /**
  * Home and notifications use the same authenticated endpoint. One connection per active reader, closed when the
@@ -28,21 +34,47 @@ internal class AccountStreams(private val client: suspend (ReaderContext) -> Htt
         var connected = false
 
         val job = CoroutineScope(Dispatchers.IO).launch(start = CoroutineStart.LAZY) {
-            readTimelineStream(
-                client = { client(context) },
-                timeline = HomeTimeline,
-                onOpen = {
-                    connected = true
-                    events.emit(null)
-                    socialEvents.emit(context to null)
-                },
-                onNotOffered = {},
-                onEvent = { event ->
-                    events.emit(event)
-                    if (event.kind in socialEventNames) socialEvents.emit(context to event)
-                },
-            )
+            reopening(context) {
+                readTimelineStream(
+                    client = { client(context) },
+                    timeline = HomeTimeline,
+                    onOpen = {
+                        connected = true
+                        events.emit(null)
+                        socialEvents.emit(context to null)
+                    },
+                    onNotOffered = {},
+                    onEvent = { event ->
+                        events.emit(event)
+                        if (event.kind in socialEventNames) socialEvents.emit(context to event)
+                    },
+                )
+            }
         }
+    }
+
+    /** How often the streams of each reader were to be opened again. */
+    private val turns = MutableStateFlow(emptyMap<ReaderContext, Int>())
+
+    /** Opens the streams of [context] again: the server decides what a stream sends when it opens. */
+    fun reopen(context: ReaderContext) = turns.update { it + (context to (it[context] ?: 0) + 1) }
+
+    /** Runs [stream], and again from the start each time the streams of [context] are to be opened again. */
+    suspend fun reopening(context: ReaderContext, stream: suspend () -> Unit) {
+        do {
+            val turn = turns.value[context]
+            val ended = coroutineScope {
+                val running = async { stream() }
+                val next = async { turns.first { it[context] != turn } }
+                select {
+                    running.onAwait { true }
+                    next.onAwait { false }
+                }.also {
+                    running.cancel()
+                    next.cancel()
+                }
+            }
+        } while (!ended)
     }
 
     suspend fun collect(context: ReaderContext, onOpen: suspend () -> Unit, onEvent: suspend (StreamEvent) -> Unit) {

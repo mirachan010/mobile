@@ -25,6 +25,14 @@ val Locale.postLanguage: String
         }
     }
 
+/** The language in which the app shows its texts to a reader of this locale, as the server names it. */
+val Locale.appLanguage: String
+    get() = when (val language = postLanguage) {
+        "pt" -> "pt-BR"
+        in listOf("ja", "de", "es", "fr", "pt-BR", "zh-CN", "zh-TW") -> language
+        else -> Locale.ENGLISH.language
+    }
+
 /** The language of a new post: the one [chosen] for it, else the account's default, else that of the [device]. */
 fun PostingDefaults.newPostLanguage(device: Locale, chosen: String? = null): String =
     (chosen.chosenLanguage() ?: language.chosenLanguage())?.let { former[it] ?: it } ?: device.postLanguage

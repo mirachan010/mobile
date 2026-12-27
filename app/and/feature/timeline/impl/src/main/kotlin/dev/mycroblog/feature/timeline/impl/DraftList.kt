@@ -58,6 +58,7 @@ import dev.mycroblog.core.designsystem.ReadingList
 import dev.mycroblog.core.designsystem.RowDialog
 import dev.mycroblog.core.designsystem.StateMessage
 import dev.mycroblog.core.designsystem.pageFooter
+import dev.mycroblog.core.designsystem.post.label
 import dev.mycroblog.core.designsystem.readerDate
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.designsystem.rowDialogKind

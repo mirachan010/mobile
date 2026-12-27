@@ -5,6 +5,7 @@
     <string name="drafts_boosts">轉發</string>
     <string name="drafts_confirm_delete">要刪除這份草稿及其排程嗎？</string>
     <string name="drafts_confirm_publish">要立即發布已儲存的版本嗎？</string>
+    <string name="compose_edit_conflict">伺服器上的這篇貼文已變更。請將你的編輯另存為副本，或捨棄編輯並重新載入。</string>
     <string name="drafts_conflict">伺服器上的草稿已變更。請將你的編輯內容另存為副本，或捨棄後重新載入。</string>
     <string name="drafts_copy">儲存副本</string>
     <string name="drafts_cover">加入封面圖片</string>

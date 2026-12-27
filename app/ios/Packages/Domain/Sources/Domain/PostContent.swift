@@ -51,7 +51,7 @@ public struct ContentCell: Sendable, Hashable, Codable {
     }
 }
 
-/// A block of a text: a paragraph, a heading, a quote, a code block, an item of a list, an image or a table.
+/// A block of a text: a paragraph, a heading, a quote, a code block, an item of a list, an image, a table or a rule.
 public struct ContentBlock: Sendable, Hashable, Codable {
     public enum Kind: String, Sendable, Hashable, Codable {
         case paragraph
@@ -61,25 +61,30 @@ public struct ContentBlock: Sendable, Hashable, Codable {
         case heading
         case image
         case table
+        case rule
     }
 
     public var kind: Kind
-    /// The runs of the block, empty only for an image and a table.
+    /// The runs of the block, empty for an image, a table, a rule, and an item that begins with another block.
     public var runs: [ContentRun]
-    /// The level of a heading, from 1 to 6.
+    /// The level of a heading, from 1 to 6, or how many lists an item is in, from 1. A paragraph has one when it goes on
+    /// in the item before it.
     public var level: Int?
+    /// The number of an item of a numbered list.
+    public var ordinal: Int?
     /// The image of an image block.
     public var image: ContentImage?
     /// The rows of a table.
     public var rows: [[ContentCell]]?
 
     public init(
-        kind: Kind, runs: [ContentRun] = [], level: Int? = nil, image: ContentImage? = nil,
+        kind: Kind, runs: [ContentRun] = [], level: Int? = nil, ordinal: Int? = nil, image: ContentImage? = nil,
         rows: [[ContentCell]]? = nil
     ) {
         self.kind = kind
         self.runs = runs
         self.level = level
+        self.ordinal = ordinal
         self.image = image
         self.rows = rows
     }
@@ -87,10 +92,13 @@ public struct ContentBlock: Sendable, Hashable, Codable {
     /// The runs of the block and of its cells.
     public var allRuns: [ContentRun] { runs + (rows ?? []).joined().flatMap(\.runs) }
 
-    /// What the block reads as: an image as its description, a table as a line for each row.
+    /// What the block reads as: an image as its description, a table as a line for each row, an item with its number.
     public var plainText: String {
         if let image { return image.description ?? "" }
-        guard let rows else { return runs.plainText }
+        guard let rows else {
+            return [ordinal.map { "\($0)." }, runs.isEmpty ? nil : runs.plainText].compactMap { $0 }.joined(
+                separator: " ")
+        }
         return rows.map { $0.map(\.runs.plainText).joined(separator: " · ") }.joined(separator: "\n")
     }
 }
@@ -221,6 +229,12 @@ private struct OpenElement {
     var name: String
     var classes: Set<String>
     var href: String?
+    /// The number of the next item, in a numbered list.
+    var nextOrdinal: Int?
+    /// The number of this item of a numbered list.
+    var ordinal: Int?
+    /// Whether a block shows the mark of this item.
+    var isMarked = false
 }
 
 private struct BlockBuilder {
@@ -268,10 +282,17 @@ private struct BlockBuilder {
             } else if Self.blockElements.contains(name) {
                 flush()
                 if name == "table" { rows = [] }
+                if name == "hr", !isHidden { blocks.append(ContentBlock(kind: .rule)) }
             }
             if Self.voidElements.contains(name) || selfClosing { return }
             let classes = Set((attributes["class"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init))
-            stack.append(OpenElement(name: name, classes: classes, href: attributes["href"]))
+            var element = OpenElement(name: name, classes: classes, href: attributes["href"])
+            if name == "ol" { element.nextOrdinal = attributes["start"].flatMap(Int32.init).map(Int.init) ?? 1 }
+            if name == "li", let list = stack.lastIndex(where: { $0.name == "ol" || $0.name == "ul" }) {
+                element.ordinal = stack[list].nextOrdinal
+                stack[list].nextOrdinal = element.ordinal.map { $0 + 1 }
+            }
+            stack.append(element)
         case .end(let name):
             guard let index = stack.lastIndex(where: { $0.name == name }) else { return }
             if rows != nil {
@@ -317,6 +338,7 @@ private struct BlockBuilder {
             let read = (rows ?? []).filter { !$0.isEmpty }
             rows = nil
             if read.joined().contains(where: { !$0.runs.isEmpty }) {
+                markItem()
                 blocks.append(ContentBlock(kind: .table, rows: read))
             }
         default:
@@ -350,6 +372,7 @@ private struct BlockBuilder {
             image.width = width
             image.height = height
         }
+        markItem()
         blocks.append(ContentBlock(kind: .image, image: image))
     }
 
@@ -419,7 +442,29 @@ private struct BlockBuilder {
         defer { pending = [] }
         let runs = resolved(pendingKind == .code ? pending : Self.collapsingWhitespace(pending))
         guard !runs.isEmpty else { return }
-        blocks.append(ContentBlock(kind: pendingKind, runs: runs, level: pendingLevel))
+        guard pendingKind == .listItem, let item = stack.lastIndex(where: { $0.name == "li" }) else {
+            markItem()
+            blocks.append(ContentBlock(kind: pendingKind, runs: runs, level: pendingLevel))
+            return
+        }
+        if stack[item].isMarked {
+            blocks.append(ContentBlock(kind: .paragraph, runs: runs, level: listLevel))
+        } else {
+            blocks.append(ContentBlock(kind: .listItem, runs: runs, level: listLevel, ordinal: stack[item].ordinal))
+            stack[item].isMarked = true
+        }
+    }
+
+    /// How many lists are open, at least the one of the item being read.
+    private var listLevel: Int { max(1, stack.count { $0.name == "ol" || $0.name == "ul" }) }
+
+    /// Shows the number of the item being read before a block that has no place for it, when none showed it yet.
+    private mutating func markItem() {
+        guard let item = stack.lastIndex(where: { $0.name == "li" }), !stack[item].isMarked,
+            let ordinal = stack[item].ordinal
+        else { return }
+        blocks.append(ContentBlock(kind: .listItem, level: listLevel, ordinal: ordinal))
+        stack[item].isMarked = true
     }
 
     /// The runs of `raw`, with its emoji, those alike joined.

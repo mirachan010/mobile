@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object RecordedMy {
     const val ORIGIN = "https://social.example"
     const val MARKER = "/api/v1/notifications/marker"
+    private const val PREFERENCES = "/api/v1/preferences"
 
     private var recording = JsonObject(emptyMap())
     private val running = AtomicInteger()
@@ -70,8 +71,8 @@ object RecordedMy {
             // One recorded with a query is only for the requests that have it.
             val answer =
                 request.url.encodedQuery.split('&').firstNotNullOfOrNull { answers["$path?$it"] } ?: answers[path]
-            // The marker is moved by reading the notifications, and answers as it was.
-            val reads = request.method == HttpMethod.Get || path == MARKER
+            // Reading the notifications moves the marker, and the app tells its language. Both answer as they were.
+            val reads = request.method == HttpMethod.Get || path == MARKER || path == PREFERENCES
             if (!reads || answer == null) {
                 missing += "${request.method.value} ${request.url.encodedPathAndQuery}"
                 return respond("", HttpStatusCode.NotFound)

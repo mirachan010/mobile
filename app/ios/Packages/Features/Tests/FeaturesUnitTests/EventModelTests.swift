@@ -125,6 +125,115 @@ struct EventModelTests {
         #expect(form.submission.schedule == .poll([rows[0].dates, rows[2].dates]))
     }
 
+    /// 2030-06-01 09:00 in Tokyo, where the clocks are 13 hours ahead of those in New York.
+    private var morning: Date { Date(timeIntervalSince1970: 1_906_502_400) }
+    private let ahead: TimeInterval = 13 * 3600
+
+    @Test func aNewEventIsInTheZoneOfTheAccountAndKeepsItsClockTimesInAnother() throws {
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        var form = EventForm(zone: tokyo, now: morning.addingTimeInterval(-86400))
+        #expect(form.draft.zone == "Asia/Tokyo")
+        form.addDate()
+        let before = form.dates.map(\.dates)
+        #expect(before.first?.start == morning)
+        form.move(to: "America/New_York")
+        #expect(form.draft.zone == "America/New_York")
+        #expect(
+            form.dates.map(\.dates)
+                == before.map {
+                    EventTime(start: $0.start.addingTimeInterval(ahead), end: $0.end.addingTimeInterval(ahead))
+                })
+        form.move(to: "Asia/Tokyo")
+        #expect(form.dates.map(\.dates) == before)
+    }
+
+    @Test func anotherZoneLeavesTheMomentsOfAnEventThatWereNotChanged() {
+        var settings = EventDraft(schedule: .unchanged)
+        settings.zone = "Asia/Tokyo"
+        let event = EventInfo(
+            id: "event", settings: settings, organizer: Account(id: "b", displayName: [], handle: "@b", avatar: nil),
+            dates: EventTime(start: morning), state: .scheduled)
+        var form = EventForm(event: event)
+        form.move(to: "America/New_York")
+        #expect(form.dates.map(\.dates) == [event.dates])
+        let end = event.dates.end.addingTimeInterval(3600)
+        form.dates[0].dates.end = end
+        form.move(to: "Asia/Tokyo")
+        #expect(form.dates[0].dates.start == event.dates.start)
+        #expect(form.dates[0].dates.end == end.addingTimeInterval(-ahead))
+    }
+
+    @Test func theEndMovesWithTheStart() {
+        var dates = EventTime(start: morning, end: morning.addingTimeInterval(7200))
+        dates.move(to: morning.addingTimeInterval(600))
+        #expect(dates.end == morning.addingTimeInterval(7800))
+    }
+
+    @Test func aPlaceNeedsNoAddress() {
+        var place = EventPlace(.physical)
+        #expect(!place.isValid)
+        place.name = "Park"
+        #expect(place.isValid)
+        place.address = String(repeating: "a", count: 501)
+        #expect(!place.isValid)
+    }
+
+    @Test func anEmptyCapacityIsNoLimit() {
+        var form = EventForm()
+        #expect(form.limit == nil)
+        form.limit = 10
+        #expect(form.submission.capacity == 10)
+        form.limit = nil
+        #expect(form.submission.capacity == 0)
+    }
+
+    @Test func aVoiceRoomIsAwaitedOnlyBetweenTheStartAndTheEndOfTheEvent() {
+        let event = running
+        let start = event.dates.start
+        #expect(!event.opensRoom(at: start.addingTimeInterval(-1)))
+        #expect(event.opensRoom(at: start))
+        #expect(!event.opensRoom(at: event.dates.end))
+        var changed = event
+        changed.settings.places[0].roomID = "room"
+        #expect(!changed.opensRoom(at: start))
+        changed.settings.places[0].roomID = nil
+        changed.settings.places[0].roomUnavailable = "disabled"
+        #expect(!changed.opensRoom(at: start))
+        changed.settings.places = []
+        #expect(!changed.opensRoom(at: start))
+        let canceled = EventInfo(
+            id: event.id, settings: event.settings, organizer: event.organizer, dates: event.dates, state: .canceled)
+        #expect(!canceled.opensRoom(at: start))
+    }
+
+    @Test func anEventIsReadAgainUntilItsVoiceRoomIsThere() async throws {
+        let waiting = running
+        var opened = waiting
+        opened.settings.places[0].roomID = "room"
+        let service = StubEvents()
+        service.result = .success(waiting)
+        let detail = EventDetail(id: "event", client: service)
+        await detail.refresh()
+        let following = Task { await detail.followRoom(every: .zero) }
+        #expect(await eventually { service.reads > 2 })
+        service.result = .success(opened)
+        #expect(await eventually { detail.event == opened })
+        let reads = service.reads
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(detail.event == opened && service.reads == reads)
+        following.cancel()
+        await following.value
+    }
+
+    /// An event with a voice place that has started, and whose room is not there yet.
+    private var running: EventInfo {
+        var settings = EventDraft(schedule: .unchanged)
+        settings.places = [EventPlace(.voice)]
+        return EventInfo(
+            id: "event", settings: settings, organizer: Account(id: "b", displayName: [], handle: "@b", avatar: nil),
+            dates: EventTime(start: .now.addingTimeInterval(-60)), state: .scheduled)
+    }
+
     @Test func onlyPeopleWhoMayComeAwaitApproval() {
         let account = Account(id: "b", displayName: [], handle: "@b", avatar: nil)
         #expect(EventPerson(account, answer: .going).awaitsApproval)
@@ -194,7 +303,12 @@ struct EventModelTests {
 private final class StubEvents: EventService {
     var result: Result<EventInfo, TimelineLoadError> = .failure(.unreachable)
 
-    @MainActor func event(_ id: String) async throws -> EventInfo { try result.get() }
+    private(set) var reads = 0
+
+    @MainActor func event(_ id: String) async throws -> EventInfo {
+        reads += 1
+        return try result.get()
+    }
     @MainActor func changeEvent(_ id: String, _ action: EventMutation, key: String) async throws -> EventInfo? {
         try result.get()
     }

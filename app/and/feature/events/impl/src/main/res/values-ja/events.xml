@@ -5,7 +5,6 @@
     <string name="event_add_host">共同主催者にする</string>
     <string name="event_add_reminder">リマインダーを追加</string>
     <string name="event_address">住所</string>
-    <string name="event_address_error">会場の住所を入力してください</string>
     <string name="event_all">すべて</string>
     <string name="event_already_invited">招待済み</string>
     <string name="event_approval">参加者の承認</string>

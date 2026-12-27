@@ -60,6 +60,7 @@
 "5 minutes" = "5 分钟";
 "A boost needs approval from the author." = "转发需要作者批准。";
 "A newer draft exists on the server. Your edits are still on this device." = "服务器上有更新的草稿。你的编辑仍保留在此设备上。";
+"This article has changed on the server. Your edits are still on this device." = "服务器上的这篇文章已更改。你的编辑仍保留在此设备上。";
 "A restricted account moved to another account" = "有受限账号迁移到了其他账号";
 "A room holds at least two people." = "房间人数上限不能少于两人。";
 "A subscribed block list could not be updated" = "无法更新订阅的屏蔽列表";
@@ -185,6 +186,7 @@
 "Favourited" = "已喜欢";
 "I opened a voice room." = "我开了一个语音房间。";
 "I opened a voice room: %@" = "我开了一个语音房间：%@";
+"Level %lld" = "第 %lld 层";
 "Reacted" = "已回应";
 "Bookmarks" = "书签";
 "Boost awaiting approval." = "转发正在等待批准。";
@@ -260,6 +262,7 @@
 "Could Not Load the Replies" = "无法加载回复";
 "Could Not Mute Server" = "无法将服务器静音";
 "Could Not Open Draft" = "无法打开草稿";
+"Could Not Open Notification" = "无法打开通知";
 "Could Not Play the Animation" = "无法播放动画";
 "Could Not Play the Audio" = "无法播放音频";
 "Could Not Play the Video" = "无法播放视频";
@@ -290,6 +293,8 @@
 "Create a list in Lists to add this account." = "请先在“列表”中创建列表，再添加此账号。";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "目前跟随搜索引擎收录设置。更改此开关后，订阅源将单独设置。";
 "Currently scheduled for %@" = "当前定时：%@";
+"Choose another time within the server scheduling window." = "请在服务器允许的定时范围内选择其他时间。";
+"The scheduled time has passed. Choose a new one." = "预定时间已过。请选择新的时间。";
 "Custom Emoji" = "自定义表情";
 "Custom emoji requests" = "自定义表情申请";
 "Customize Account Default" = "自定义账号默认设置";
@@ -753,6 +758,7 @@
 "Public Timelines" = "公共时间线";
 "Public" = "公开";
 "Publish At" = "发布时间";
+"Publish Now" = "立即发布";
 "Publish a post with the room link" = "发布带有房间链接的帖子";
 "Publish public posts via Atom" = "通过 Atom 发布公开帖子";
 "Quote Post" = "引用帖子";
@@ -871,6 +877,7 @@
 "Sending…" = "正在发送…";
 "Sensitive content" = "敏感内容";
 "Sensitive media" = "敏感媒体";
+"Separator" = "分隔线";
 "Server Drafts" = "服务器草稿";
 "Server Emoji" = "服务器表情";
 "Server Information" = "服务器信息";

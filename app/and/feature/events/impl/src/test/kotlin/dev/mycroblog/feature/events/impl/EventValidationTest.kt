@@ -60,10 +60,27 @@ class EventValidationTest {
     }
 
     @Test
+    fun anotherZoneKeepsTheClockTimesButNotOfADateThatTheEventHas() {
+        val newYork = ZoneId.of("America/New_York")
+        // 2030-06-01 09:00 in Tokyo, 13 hours before the clocks of New York show it.
+        val start = 1_906_502_400_000
+        val ahead = 13 * HOUR
+        val times = listOf(start, start + HOUR, start + DAY, start + DAY + HOUR)
+        val moved = times.inZone(tokyo, newYork, null)
+        assertEquals(times.map { it + ahead }, moved)
+        assertEquals(times, moved.inZone(newYork, tokyo, null))
+        val held = EventDate(start, start + HOUR)
+        assertEquals(times.take(2), times.take(2).inZone(tokyo, newYork, held))
+        val later = start + 2 * HOUR
+        assertEquals(listOf(start, later + ahead), listOf(start, later).inZone(tokyo, newYork, held))
+    }
+
+    @Test
     fun aPlaceSaysWhichFieldIsMissingOrUnsafe() {
         assertTrue(EventPlaces().valid())
         assertTrue(EventPlaces(linkName = "Venue", link = "https://example.org").valid())
-        assertEquals(setOf(PlaceProblem.ADDRESS), EventPlaces(venue = "Venue").errors())
+        assertTrue(EventPlaces(venue = "Venue").valid())
+        assertFalse(EventPlaces(venue = "Venue", address = "a".repeat(501)).valid())
         assertEquals(setOf(PlaceProblem.VENUE), EventPlaces(address = "Street").errors())
         assertEquals(setOf(PlaceProblem.LINK_NAME), EventPlaces(link = "https://example.org").errors())
         assertEquals(setOf(PlaceProblem.LINK), EventPlaces(linkName = "Venue", link = "intent://example.org").errors())

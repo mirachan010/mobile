@@ -274,9 +274,6 @@ extension APIClient: EventService {
             case .unprocessableContent(let response):
                 throw Self.rejection(try response.body.applicationProblemJson)
             case .default(let status, let problem):
-                if status == 409, let delay = problem.headers.retryAfter {
-                    throw TimelineLoadError.rateLimited(retryAfter: delay)
-                }
                 throw Self.timelineError(status: status, problem)
             }
         } catch let error as TimelineLoadError {

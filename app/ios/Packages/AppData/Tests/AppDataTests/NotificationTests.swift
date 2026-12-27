@@ -120,6 +120,23 @@ struct NotificationTests {
         #expect(try await store.notifications(in: context).items.first?.details == details)
     }
 
+    @Test func anAnnouncementThatWasReadReadsItsNotificationAndTheBadge() async throws {
+        var details = NotificationDetails()
+        details.announcementID = "news"
+        let news = ServerNotification(
+            id: "a", kind: "announcement", createdAt: .now, isRead: false, details: details)
+        await server.offer([item("b"), news], unread: 2)
+        try await sync.refreshNotifications(in: context)
+        try await sync.readAnnouncement("other", in: context)
+        #expect(await server.opened.isEmpty)
+
+        try await sync.readAnnouncement("news", in: context)
+        #expect(await server.opened == ["a"])
+        let shown = try await store.notifications(in: context)
+        #expect(shown.items.map(\.isRead) == [false, true])
+        #expect(shown.unreadCount == 1)
+    }
+
     @Test func markingThroughOneIDLeavesNewerNotificationsUnreadAndDismissRemovesOnlyOne() async throws {
         await server.offer([item("z"), item("a"), item("m")], unread: 3)
         try await sync.refreshNotifications(in: context)

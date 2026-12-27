@@ -5,6 +5,7 @@
     <string name="drafts_boosts">Impulsos</string>
     <string name="drafts_confirm_delete">¿Eliminar este borrador y su programación, si la tiene?</string>
     <string name="drafts_confirm_publish">¿Publicar ahora la versión guardada?</string>
+    <string name="compose_edit_conflict">Esta publicación ha cambiado en el servidor. Guarda tus cambios como copia o descártalos y vuelve a cargar.</string>
     <string name="drafts_conflict">El borrador del servidor cambió. Guarda tus cambios como copia o descártalos y vuelve a cargar.</string>
     <string name="drafts_copy">Guardar una copia</string>
     <string name="drafts_cover">Añadir imagen de portada</string>

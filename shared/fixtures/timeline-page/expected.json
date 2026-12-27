@@ -125,6 +125,16 @@
                 "type": "hashtag",
                 "href": "https://my.example/tags/cats"
               }
+            },
+            {
+              "text": " "
+            },
+            {
+              "text": "#dogs",
+              "link": {
+                "type": "url",
+                "href": "https://remote.example/tags/dogs"
+              }
             }
           ]
         }

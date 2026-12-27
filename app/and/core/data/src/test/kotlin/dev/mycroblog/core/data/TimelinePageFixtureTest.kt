@@ -118,11 +118,15 @@ class TimelinePageFixtureTest {
     }
 
     @Test
-    fun aMentionLeadsToTheAccountTheServerNames() {
+    fun theLinksLeadToTheAccountAndTheHashtagsTheServerNames() {
         val post = posts.map { it.post }.single { it.mentionLinks.isNotEmpty() }
         val links = post.content.flatMap { it.runs }.mapNotNull { it.link }.distinct()
         assertEquals(
-            listOf(PostLink.Profile("01890a5d-ac96-774b-bcce-b302099a0001"), PostLink.Hashtag("cats")),
+            listOf(
+                PostLink.Profile("01890a5d-ac96-774b-bcce-b302099a0001"),
+                PostLink.Hashtag("cats"),
+                PostLink.Hashtag("dogs"),
+            ),
             links.map(post::inApp),
         )
     }

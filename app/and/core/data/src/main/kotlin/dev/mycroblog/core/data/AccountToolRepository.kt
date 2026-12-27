@@ -77,6 +77,7 @@ import dev.mycroblog.core.model.RestrictionKind
 import dev.mycroblog.core.model.RetentionPolicy
 import dev.mycroblog.core.model.TimelineFailure
 import dev.mycroblog.core.model.ToolPage
+import dev.mycroblog.core.model.appLanguage
 import dev.mycroblog.core.model.chosenLanguage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -97,6 +98,7 @@ import kotlinx.serialization.SerializationException
 class AccountToolRepository @Inject constructor(
     private val engine: HttpClientEngine,
     private val accounts: AccountRepository,
+    private val timelines: TimelineSync? = null,
 ) : AccountTools {
     /** Runs the writes: leaving a screen does not take back what its reader already asked for. */
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -140,7 +142,9 @@ class AccountToolRepository @Inject constructor(
         read(context) { PreferencesClient(it).getPreferences().socialResult() }.keep(context)
 
     override suspend fun change(context: ReaderContext, change: PreferenceChange) = write(context) { http, key ->
-        PreferencesClient(http).updatePreferences(change.request(), key).socialResult().keep(context)
+        PreferencesClient(http).updatePreferences(change.request(), key).socialResult().keep(context).also {
+            if (change is PreferenceChange.TimelineLanguages) timelines?.languagesChanged(context)
+        }
     }
 
     /** Shows posts by these preferences from now on, also at the next launch. */
@@ -234,6 +238,7 @@ class AccountToolRepository @Inject constructor(
     override suspend fun unmuteDomain(context: ReaderContext, domain: String) = write(context) { http, key ->
         AccountsClient(http).unmuteDomain(pathValue(domain), key).socialResult()
         accounts.unmuteServer(context, domain)
+        timelines?.renew(context, Renewal.ALL)
         accounts.refreshUnread(context, http)
     }
 
@@ -387,7 +392,7 @@ private fun PreferenceChange.request() = when (this) {
     )
 
     is PreferenceChange.Language -> UpdatePreferencesRequest(
-        locale = language ?: Locale.getDefault().toLanguageTag(),
+        locale = language ?: Locale.getDefault().appLanguage,
         localeFollowsBrowser = language == null,
     )
 }

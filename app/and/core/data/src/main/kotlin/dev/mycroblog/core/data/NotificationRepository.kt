@@ -28,6 +28,7 @@ import dev.mycroblog.core.model.NotificationDetails
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.NotificationRequests
 import dev.mycroblog.core.model.Notifications
+import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostReaction
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.ReaderContext
@@ -110,17 +111,42 @@ class NotificationRepository @Inject constructor(
             }
         }
 
+    /**
+     * The IDs on the pages that [read] gives, so that every request in the list has its answers, and whether they are
+     * more than anyone goes through there. Null when one cannot be read.
+     */
+    private suspend fun waiting(read: suspend (String?) -> Pair<List<String>, String?>?): Pair<Set<String>, Boolean>? {
+        val ids = mutableSetOf<String>()
+        var cursor: String? = null
+        for (number in 1..MAX_REQUEST_PAGES) {
+            val (some, next) = read(cursor?.let(::queryValue)) ?: return null
+            ids += some
+            cursor = next ?: return ids to false
+        }
+        return ids to true
+    }
+
     override suspend fun refreshRequests(context: ReaderContext) = withContext(Dispatchers.Default) {
         require(context.accountId != null)
         dao.journal.asking { asked ->
             contextClient(engine, accounts, context).use { client ->
                 coroutineScope {
                     val held = async { NotificationsClient(client).getNotificationRequestSummary() }
-                    val follows = async { AccountsClient(client).listFollowRequests() }
-                    val interactions = async { StatusesClient(client).listInteractionRequests() }
+                    val follows = async {
+                        waiting { cursor ->
+                            (AccountsClient(client).listFollowRequests(cursor = cursor) as? NetworkResult.Success)
+                                ?.data?.let { page -> page.items.map { it.id.toString() } to page.nextCursor }
+                        }
+                    }
+                    val interactions = async {
+                        waiting { cursor ->
+                            (StatusesClient(client).listInteractionRequests(cursor = cursor) as? NetworkResult.Success)
+                                ?.data?.let { page -> page.items.map { it.id.toString() } to page.nextCursor }
+                        }
+                    }
                     val summary = (held.await() as? NetworkResult.Success)?.data
-                    val followers = (follows.await() as? NetworkResult.Success)?.data
-                    val waiting = (interactions.await() as? NetworkResult.Success)?.data
+                    val following = follows.await()
+                    val interacting = interactions.await()
                     accounts.writeForContext(context) {
                         dao.atomically {
                             val order = Part.Order(REQUESTS)
@@ -131,13 +157,10 @@ class NotificationRepository @Inject constructor(
                             writeRequests(
                                 context,
                                 NotificationRequests(
-                                    follows = followers?.items?.mapTo(mutableSetOf()) { it.id.toString() }
-                                        ?: known.follows,
-                                    interactions = waiting?.items?.mapTo(mutableSetOf()) { it.id.toString() }
-                                        ?: known.interactions,
-                                    moreFollows = followers?.let { it.nextCursor != null } ?: known.moreFollows,
-                                    moreInteractions = waiting?.let { it.nextCursor != null }
-                                        ?: known.moreInteractions,
+                                    follows = following?.first ?: known.follows,
+                                    interactions = interacting?.first ?: known.interactions,
+                                    moreFollows = following?.second ?: known.moreFollows,
+                                    moreInteractions = interacting?.second ?: known.moreInteractions,
                                     held = count?.notificationsCount ?: known.held,
                                     senders = count?.accountsCount ?: known.senders,
                                 ),
@@ -189,11 +212,19 @@ class NotificationRepository @Inject constructor(
         }
     }
 
-    /** A push can arrive before the stream or the first page. Resolve it in the same cache as the list. */
-    suspend fun resolve(context: ReaderContext, id: String): NotificationItem? {
-        val outcome = fetchOne(context, id)
-        if (outcome is TimelineLoad.Failed && outcome.failure != TimelineFailure.NoAnswer) return null
-        return items(context).first().find { it.id == id }
+    /**
+     * A push can arrive before the stream or the first page. Resolve it in the same cache as the list. What is stored
+     * opens also when the server does not answer.
+     */
+    suspend fun resolve(context: ReaderContext, id: String): AlertTarget {
+        val failure = (fetchOne(context, id) as? TimelineLoad.Failed)?.failure
+        if (failure == TimelineFailure.NotOffered) return AlertTarget.Gone
+        val item = items(context).first().find { it.id == id }
+        return when {
+            item != null -> AlertTarget.Found(item)
+            failure != null -> AlertTarget.Failed(failure)
+            else -> AlertTarget.Gone
+        }
     }
 
     suspend fun fetchOne(context: ReaderContext, id: String): TimelineLoad = load(context) { api, asked ->
@@ -202,8 +233,11 @@ class NotificationRepository @Inject constructor(
         require(notification.id == uuid)
         // The list may not have been read down to it.
         dao.journal.addLoose(context.key, NOTIFICATIONS, id)
-        val (rows, posts, people) = records(context, listOf(notification))
-        accounts.writeForContext(context) { dao.addNotifications(context.key, rows, posts, people, asked) }
+        val (rows, posts, people, marks) = records(context, listOf(notification))
+        accounts.writeForContext(context) {
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
+            dao.addNotifications(context.key, rows, posts, people, asked)
+        }
     }
 
     override suspend fun refresh(context: ReaderContext): TimelineLoad = load(context) { api, asked ->
@@ -229,9 +263,10 @@ class NotificationRepository @Inject constructor(
         }
         val older = if (cursor == null || last == null) emptySet() else stored.drop(last + 1).toSet()
         val hidden = hidden(context, covered)
-        val (rows, posts, people) = records(context, newest)
+        val (rows, posts, people, marks) = records(context, newest)
         accounts.writeForContext(context) {
             val through = marker.lastReadId?.toString()
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
             dao.refreshNotifications(state, through, rows, posts, people, older, hidden, asked)
         }
     }
@@ -248,8 +283,9 @@ class NotificationRepository @Inject constructor(
     override suspend fun loadOlder(context: ReaderContext): TimelineLoad = load(context) { api, asked ->
         val cursor = dao.notificationState(context.key)?.nextCursor ?: return@load
         val page = api.listNotifications(cursor = queryValue(cursor)).result()
-        val (rows, posts, people) = records(context, page.items)
+        val (rows, posts, people, marks) = records(context, page.items)
         accounts.writeForContext(context) {
+            dao.writeMarks(context.key, NOTIFICATIONS, marks, asked)
             dao.addNotifications(context.key, rows, posts, people, asked, after = cursor, next = page.nextCursor)
         }
     }
@@ -267,6 +303,14 @@ class NotificationRepository @Inject constructor(
         single = { api, id -> api.dismissNotification(id, UUID.randomUUID().toString()) },
     ) {
         it.forEach { id -> dao.deleteNotification(context.key, id) }
+    }
+
+    /** Reads what tells of the announcement [id], which the reader has read. */
+    internal suspend fun announcementRead(context: ReaderContext, id: String) {
+        val ids = dao.notificationRows(context.key).first()
+            .filter { row -> !row.seen && row.details?.let(details::decode)?.announcementId == id }
+            .map { it.id }
+        if (ids.isNotEmpty()) markRead(context, ids)
     }
 
     override suspend fun markRead(context: ReaderContext, ids: List<String>): NotificationChange {
@@ -373,7 +417,7 @@ class NotificationRepository @Inject constructor(
         coroutineScope {
             val opened = Channel<Unit>(Channel.CONFLATED)
             val arrived = Channel<Unit>(Channel.CONFLATED)
-            launch { for (open in opened) onRefresh(refresh(context)) }
+            launch { for (open in opened) catchUp(onRefresh) { refresh(context) } }
             launch {
                 for (arrival in arrived) {
                     delay(BURST_MILLIS)
@@ -413,13 +457,14 @@ class NotificationRepository @Inject constructor(
         when (event.kind) {
             "notification" -> {
                 val notification = ApiJson.decodeFromString(Notification.serializer(), event.data)
-                val (rows, posts, people) = records(context, listOf(notification))
+                val (rows, posts, people, marks) = records(context, listOf(notification))
                 accounts.writeForContext(context) {
                     // Until the list caught up with the stream, something may be missing below it.
                     val id = rows.single().id
                     if (dao.journal.holds(context.key, NOTIFICATIONS, id)) {
                         dao.journal.addLoose(context.key, NOTIFICATIONS, id)
                     }
+                    dao.writeMarks(context.key, NOTIFICATIONS, marks)
                     dao.receiveNotification(rows.single(), posts, people)
                 }
             }
@@ -438,11 +483,15 @@ class NotificationRepository @Inject constructor(
         }
     }
 
+    private data class Records(
+        val rows: List<NotificationEntity>,
+        val posts: List<PostEntity>,
+        val accounts: List<AccountEntity>,
+        val marks: Map<String, PostMarks>,
+    )
+
     /** Keep the status and actor records separate from the notification that refers to them. */
-    private fun records(
-        context: ReaderContext,
-        notifications: List<Notification>,
-    ): Triple<List<NotificationEntity>, List<PostEntity>, List<AccountEntity>> {
+    private fun records(context: ReaderContext, notifications: List<Notification>): Records {
         val records = notifications.mapNotNull { it.status?.toRecords() }
         val actors = notifications.mapNotNull { it.account?.toAccount() }
         val rows = notifications.map {
@@ -459,10 +508,11 @@ class NotificationRepository @Inject constructor(
                 it.details().takeUnless { extra -> extra == NotificationDetails() }?.let(json::encodeToString),
             )
         }
-        return Triple(
+        return Records(
             rows.distinctBy { it.id },
             records.flatMap { it.posts }.distinctBy { it.id }.map { it.toEntity(context) },
             (actors + records.flatMap { it.accounts }).distinctBy { it.id }.map { it.toEntity(context) },
+            records.associate { it.id to it.marks },
         )
     }
 
@@ -510,8 +560,19 @@ class NotificationRepository @Inject constructor(
     private fun Long.count(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 }
 
+/** What the notification of a tapped alert turned out to be. */
+sealed interface AlertTarget {
+    data class Found(val item: NotificationItem) : AlertTarget
+
+    /** The server does not have it any more, or the reader hides whom it is from. */
+    data object Gone : AlertTarget
+
+    data class Failed(val failure: TimelineFailure) : AlertTarget
+}
+
 /** The feed whose head holds what waits for a decision. */
 private const val REQUESTS = "REQUESTS"
+private const val MAX_REQUEST_PAGES = 10
 
 /** The number of notifications held back, which events tell. */
 private val HELD = Part.Entry(REQUESTS, "held")

@@ -13,7 +13,6 @@
     <string name="compose_appeal">Demander un réexamen</string>
     <string name="compose_appeal_confirm">Envoyer à la modération le texte de la publication refusée et votre explication ?</string>
     <string name="compose_appealed">Réexamen demandé</string>
-    <string name="compose_pending">En attente d’approbation</string>
     <string name="compose_reason">Motif de la demande de réexamen</string>
     <string name="compose_autosaved">Brouillon enregistré sur le serveur</string>
     <string name="compose_autosave_failed">Échec de l’enregistrement sur le serveur. Votre article est conservé sur cet appareil.</string>

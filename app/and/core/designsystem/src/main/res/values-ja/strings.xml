@@ -39,4 +39,15 @@
         <item quantity="other">お気に入り%d件</item>
     </plurals>
     <string name="post_filtered">フィルターに一致：%1$s</string>
+    <string name="post_public">公開</string>
+    <string name="post_local">ローカル</string>
+    <string name="post_unlisted">未収載</string>
+    <string name="post_private">フォロワー</string>
+    <string name="post_direct">メンションしたアカウント</string>
+    <string name="post_board">イベント掲示板</string>
+    <string name="post_reply_waiting">返信は投稿者の承認待ちです。</string>
+    <string name="post_reply_declined">投稿者があなたの返信を拒否しました。</string>
+    <string name="post_boost_waiting">ブーストは投稿者の承認待ちです。</string>
+    <string name="post_list_level">階層%1$d、</string>
+    <string name="post_rule">区切り線</string>
 </resources>

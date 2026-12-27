@@ -118,8 +118,12 @@ class PushNotifications @Inject constructor(@param:ApplicationContext private va
         work.enqueue(request).await()
     }
 
-    /** Adds what the notification is about. The title that the server worded for the person stays. */
+    /**
+     * Adds what the notification is about. The title that the server worded for the person stays. One that was read
+     * before it came goes away.
+     */
     suspend fun update(registrationId: String, tag: String, account: SignedInAccount, item: NotificationItem) {
+        if (item.read) return read(registrationId) { it == item.id }
         val avatar = (item.account?.avatar ?: item.post?.author?.avatar)?.let { avatar(it) }
         val original = shown(registrationId).find { it.tag == tag } ?: return
         val title = original.notification.extras.getString(TITLE)

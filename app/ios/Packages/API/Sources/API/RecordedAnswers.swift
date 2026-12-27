@@ -19,9 +19,11 @@
 
         /// The answer to a request, or nil when it is not recorded. An answer recorded with a query is only for the
         /// requests that have it; the others stand for every query of their path. Reading the notifications moves the
-        /// marker, which answers as it was.
+        /// marker, and the app tells the language of the device to the preferences. Both answer as they were.
         public func answer(method: String, path: String, query: String?) -> Data? {
-            guard method == "GET" || path == "/api/v1/notifications/marker" else { return nil }
+            guard method == "GET" || ["/api/v1/notifications/marker", "/api/v1/preferences"].contains(path) else {
+                return nil
+            }
             let asked = (query ?? "").split(separator: "&").map { "\(path)?\($0)" }
             return asked.lazy.compactMap { answers[$0] }.first ?? answers[path]
         }

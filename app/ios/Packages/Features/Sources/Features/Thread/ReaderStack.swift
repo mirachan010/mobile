@@ -105,8 +105,8 @@ struct ReaderListScreen: View {
                 open: { id in
                     if let account = model.item(id)?.profileID {
                         navigation.openPage(.profile(account))
-                    } else if let event = model.item(id)?.eventID {
-                        navigation.openPage(.event(event))
+                    } else if let event = model.item(id)?.eventRoute {
+                        navigation.openPage(event)
                     } else {
                         navigation.open(id)
                     }
@@ -140,9 +140,9 @@ struct ReaderDetailScreen: View {
 
     @ViewBuilder private func notification(_ selection: String, of model: NotificationsModel) -> some View {
         if let item = model.item(selection) {
-            if let id = item.eventID, session.social(in: model.context) != nil {
+            if let event = item.eventRoute, session.social(in: model.context) != nil {
                 // An alert selects the notification itself; the event brings its own stack.
-                ProgressView().task { navigation.openPage(.event(id)) }
+                ProgressView().task { navigation.openPage(event) }
             } else if let id = item.voiceRoomID, let account = session.account(of: model.context) {
                 VoiceRoomScreen(session: session, account: account, id: id)
             } else if let section = item.accountSection, let account = session.account(of: model.context),
