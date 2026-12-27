@@ -28,7 +28,7 @@ private struct ReadableColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(maxWidth: width)
+            .frame(maxWidth: width, alignment: .leading)
             .frame(maxWidth: .infinity)
     }
 }

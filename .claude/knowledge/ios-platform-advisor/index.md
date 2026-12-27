@@ -5,7 +5,8 @@ How iOS, iPadOS, iPhone Duo behave.
 | File | Holds |
 | --- | --- |
 | `duo-and-layout.md` | Duo, size classes, windows, scenes, bars, navigation |
-| `duo-simulator.md` | Duo simulator: runtimes, hinge, screenshots, store sizes |
+| `duo-simulator.md` | Duo simulator: hinge, screenshots |
+| `duo-turns.md` | Turns, folds |
 | `push.md` | APNs, permission, taps, CryptoKit |
 | `extensions.md` | NSE, Share Extension, Keychain, App Intents |
 | `background-and-data.md` | Background, URLSession, GRDB, SwiftData |
