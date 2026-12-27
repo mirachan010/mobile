@@ -10,6 +10,7 @@ import dev.mycroblog.core.data.auth.OAuthClient
 import dev.mycroblog.core.data.auth.OAuthConfig
 import dev.mycroblog.core.data.auth.Tokens
 import dev.mycroblog.core.data.store.OutboxDatabase
+import dev.mycroblog.core.data.store.PageEntity
 import dev.mycroblog.core.data.store.TimelineEntity
 import dev.mycroblog.core.model.ActionKind
 import dev.mycroblog.core.model.CommunityAction
@@ -434,6 +435,51 @@ class StoredListsTest {
         sync.edited(context, ApiJson.decodeFromString(Status.serializer(), edited("By the author").toString()))
         assertEquals("By the author", quote()?.text)
         assertEquals(PAGE, dao.quotingPosts(context.key, FakeMy.id(1)).size)
+    }
+
+    @Test
+    fun aPostThatTheServerLearnsOfLateDoesNotGoOnTop() = test {
+        listed = listOf(80, 70)
+        refresh(HomeTimeline)
+        event("update", post(75))
+        // A boost counts by its own ID, not by that of the old post.
+        event("update", JsonObject(FakeMy.status(76) + ("boost" to post(90))))
+        assertEquals(ids(listOf(80, 70)), ids(HomeTimeline))
+        event("update", JsonObject(FakeMy.status(81) + ("boost" to post(5))))
+        assertEquals(ids(listOf(81, 80, 70)), ids(HomeTimeline))
+        val me = JsonObject(
+            FakeMy.status(1).getValue("account").jsonObject + ("id" to JsonPrimitive(FakeMy.id(500))),
+        )
+        event("update", post(74, mapOf("account" to me)))
+        sync.published(context, ApiJson.decodeFromString(Status.serializer(), post(73).toString()))
+        assertEquals(ids(listOf(73, 74, 81, 80, 70)), ids(HomeTimeline))
+        event("update", post(75), PublicTimeline.LOCAL)
+        assertEquals(ids(listOf(75)), ids(PublicTimeline.LOCAL))
+    }
+
+    /** Post 65 waited for the list to catch up, which has newer ones by then. */
+    @Test
+    fun anOldPostThatWaitedForTheCatchUpDoesNotGoOnTop() = test {
+        refresh(HomeTimeline)
+        val hold = dao.journal.hold(context.key, "home")
+        dao.journal.asking { asked ->
+            for (n in listOf(65, 85)) event("update", post(n))
+            val page = PageEntity(emptyList(), emptyList(), listOf(FakeMy.id(80)), null)
+            dao.refreshTimeline(context.key, "home", page, emptySet(), false, emptySet(), asked, context.accountId)
+        }
+        dao.journal.drop(context.key, "home", hold)
+        assertEquals(ids(listOf(85, 80)), ids(HomeTimeline))
+    }
+
+    @Test
+    fun aPostThatAListLearnsOfLateDoesNotGoOnTop() = test {
+        listed = listOf(80, 70)
+        load(list)
+        for (n in listOf(75, 81)) {
+            val update = """{"list_id":"${list.value}","status":${post(n)}}"""
+            social.applyEvent(context, list, StreamEvent("list_update", update))
+        }
+        assertEquals(ids(listOf(81, 80, 70)), ids(list))
     }
 
     @Test

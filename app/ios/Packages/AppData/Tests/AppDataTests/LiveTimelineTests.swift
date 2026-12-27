@@ -103,6 +103,42 @@ struct LiveTimelineTests {
         #expect(try await store.entryIDs(of: .home, in: context) == ["quote"])
     }
 
+    @Test func aPostThatTheServerLearnsOfLateDoesNotGoOnTop() async throws {
+        server.set(["m", "k"], of: .home, in: context)
+        try await sync.refresh(.home, in: context)
+        try await sync.apply(.update(page(StubServer.post("l"))), to: .home, in: context)
+        // A boost counts by its own ID, not by that of the old post.
+        var late = StubServer.post("a-boost")
+        late.boostOf = "z-post"
+        try await sync.apply(.update(page(late, including: [StubServer.post("z-post")])), to: .home, in: context)
+        #expect(try await store.entryIDs(of: .home, in: context) == ["m", "k"])
+        var fresh = StubServer.post("n-boost")
+        fresh.boostOf = "b-post"
+        try await sync.apply(.update(page(fresh, including: [StubServer.post("b-post")])), to: .home, in: context)
+        #expect(try await store.entryIDs(of: .home, in: context) == ["n-boost", "m", "k"])
+        var own = StubServer.post("c")
+        own.accountID = "reader"
+        try await sync.apply(.update(page(own)), to: .home, in: context)
+        try await sync.addOwn(page(StubServer.post("d")), in: context)
+        #expect(try await store.entryIDs(of: .home, in: context) == ["d", "c", "n-boost", "m", "k"])
+        try await sync.apply(.update(page(StubServer.post("l"))), to: .local, in: context)
+        #expect(try await store.entryIDs(of: .local, in: context) == ["l"])
+    }
+
+    @Test func aPostThatAListLearnsOfLateDoesNotGoOnTop() async throws {
+        func entries(_ ids: String...) -> SocialPage {
+            SocialPage(
+                entries: ids.map { .post(TimelineItem(id: $0, post: StubServer.post($0), author: StubServer.author)) })
+        }
+        let list = SocialFeed.list("friends")
+        try await store.writeSocial(entries("m", "k"), feed: list, cursor: nil, asked: 0, in: context)
+        for id in ["l", "n"] { try await sync.apply(.social(list, entries(id)), to: .home, in: context) }
+        let shown = try await store.writer.read { [context] in
+            try TimelineStore.socialPage($0, feed: list, in: context).entries.map(\.id)
+        }
+        #expect(shown == ["n", "m", "k"])
+    }
+
     @Test func unknownEditsAndDeletionsLeaveNoRecord() async throws {
         let post = StubServer.post("not-seen")
         try await sync.apply(.edit(page(post)), to: .home, in: context)

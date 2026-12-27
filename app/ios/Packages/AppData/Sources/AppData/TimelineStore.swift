@@ -497,12 +497,14 @@ public final class TimelineStore: ReaderStore {
     }
 
     /// A new entry goes before the first position, leaving older cursors and the order of already known entries intact,
-    /// even when a catch-up page included it. While the timeline is on hold, an entry of the stream waits in the
-    /// journal. The reader's `own` post, as the server confirmed it, never does.
+    /// even when a catch-up page included it. One that is no newer than the newest entry belongs below it, where the
+    /// next refresh finds it, unless it is the reader's. While the timeline is on hold, an entry of the stream waits in
+    /// the journal. The reader's `own` post, as the server confirmed it, never does.
     func receive(
         _ page: PostPage, addingTo timeline: PublicTimeline, own: Bool = false, in context: ReaderContext
     ) async throws {
         let (posts, accounts) = try Self.encoded([page])
+        let readers = Set(page.posts.filter { $0.accountID == context.accountID }.map(\.id))
         try await transaction { [self] db in
             try replace(db, posts: posts, accounts: accounts, in: context)
             try writeMarks(db, of: page.items, in: timeline.rawValue, of: context)
@@ -510,6 +512,12 @@ public final class TimelineStore: ReaderStore {
                 if own {
                     journal.addedOwn(id, to: timeline.rawValue, in: context)
                 } else if journal.holds(id, for: timeline.rawValue, in: context) {
+                    continue
+                } else if !readers.contains(id),
+                    let newest = try String.fetchOne(
+                        db, sql: "SELECT MAX(postID) FROM timelineEntry WHERE context = ? AND timeline = ?",
+                        arguments: [context.key, timeline.rawValue]), id <= newest
+                {
                     continue
                 }
                 try db.execute(
@@ -626,10 +634,11 @@ public final class TimelineStore: ReaderStore {
                 .union(journal.ownPosts(in: name, of: context))
             journal.joinOwn(to: name, asked: asked, in: context)
             let released = journal.release(name, asked: asked, in: context).map(\.id)
-            let stored = Set(
-                try Self.fetchPosts(db, ids: released, context: context, decoder: JSONDecoder(), reusing: nil).map(\.id)
-            )
-            let held = released.filter { stored.contains($0) && !seen.contains($0) }
+            let newest = answered.max() ?? ""
+            let onTop = Set(
+                try Self.fetchPosts(db, ids: released, context: context, decoder: JSONDecoder(), reusing: nil)
+                    .filter { $0.id > newest || $0.accountID == context.accountID }.map(\.id))
+            let held = released.filter { onTop.contains($0) && !seen.contains($0) }
             let arrived = held + current.filter { new.contains($0) && !seen.contains($0) && !held.contains($0) }
             let covered = Set(refresh.covered)
             let older =

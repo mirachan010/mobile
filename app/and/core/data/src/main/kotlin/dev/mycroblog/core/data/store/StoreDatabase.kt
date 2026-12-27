@@ -677,7 +677,7 @@ abstract class TimelineDao {
      * Writes the answer to a refresh that began at [asked], records and order at once, so that a screen never sees the
      * order without its posts. The page takes the place of the entries it [covered]. With [meets], older ones follow
      * it; one that [replaces] the list, because it was stale, never does. What arrived since stays above it, and what a
-     * block or a mute [hidden] stays in its place.
+     * block or a mute [hidden] stays in its place. The [reader] is the account of the context.
      */
     @Transaction
     open suspend fun refreshTimeline(
@@ -688,6 +688,7 @@ abstract class TimelineDao {
         meets: Boolean,
         hidden: Set<String>,
         asked: Long,
+        reader: String? = null,
         replaces: Boolean = false,
     ) {
         upsertAccounts(page.accounts, asked)
@@ -699,7 +700,9 @@ abstract class TimelineDao {
         val answered = page.ids.distinct() - gone
         val current = ids(context, timeline)
         val new = journal.arrivals(context, timeline, asked) + journal.loose(context, timeline)
-        val held = journal.release(context, timeline, asked).filter { it !in current && hasPost(context, it) }
+        val released = journal.release(context, timeline, asked) - current.toSet()
+        val onTop = ownOrNewer(context, released, reader, answered.maxOrNull().orEmpty()).toSet()
+        val held = released.filter { it in onTop }
         val arrived = (held + current.filter { it in new }) - answered.toSet()
         val listed = (answered + arrived).toSet()
         val older = if (meets) current.filter { it !in covered && it !in listed } else emptyList()
@@ -772,6 +775,13 @@ abstract class TimelineDao {
     @Query("SELECT feed FROM social WHERE context = :context AND feed GLOB :pattern AND position = -1")
     abstract suspend fun feedsLike(context: String, pattern: String): List<String>
 
+    /** Those of [ids] that are the [reader]'s, or newer than the entry [newest]. IDs sort by time. */
+    @Query("SELECT id FROM posts WHERE context = :context AND id IN (:ids) AND (id > :newest OR account_id = :reader)")
+    abstract suspend fun ownOrNewer(context: String, ids: List<String>, reader: String?, newest: String): List<String>
+
+    @Query("SELECT MAX(post_id) FROM timeline_entries WHERE context = :context AND timeline = :timeline")
+    abstract suspend fun newestEntry(context: String, timeline: String): String?
+
     @Query("SELECT MIN(position) FROM timeline_entries WHERE context = :context AND timeline = :timeline")
     abstract suspend fun newestPosition(context: String, timeline: String): Int?
 
@@ -786,11 +796,18 @@ abstract class TimelineDao {
 
     /**
      * Puts the new post of [page] on top of the timeline. A duplicate event after catch-up must neither duplicate a row
-     * nor reorder the page just fetched. While the timeline is on hold, an entry of the stream
-     * waits in the journal. The reader's [own] post, as the server confirmed it, never does.
+     * nor reorder the page just fetched. A post that is no newer than the newest entry belongs below it, where the next
+     * refresh finds it, unless it is the [reader]'s. While the timeline is on hold, an entry of the stream waits in the
+     * journal. The reader's [own] post, as the server confirmed it, never does.
      */
     @Transaction
-    open suspend fun addStatus(context: String, timeline: String, page: PageEntity, own: Boolean = false) {
+    open suspend fun addStatus(
+        context: String,
+        timeline: String,
+        page: PageEntity,
+        own: Boolean = false,
+        reader: String? = null,
+    ) {
         val id = page.ids.single()
         upsertAccounts(page.accounts)
         upsertPosts(page.posts)
@@ -800,6 +817,9 @@ abstract class TimelineDao {
             journal.addLoose(context, timeline, id)
         } else if (journal.holds(context, timeline, id)) {
             return
+        } else {
+            val newest = newestEntry(context, timeline).orEmpty()
+            if (ownOrNewer(context, listOf(id), reader, newest).isEmpty()) return
         }
         journal.wrote(context, Part.Entry(timeline, id))
         val position = (newestPosition(context, timeline) ?: 0) - 1

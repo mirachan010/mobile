@@ -434,6 +434,21 @@ struct StoreOrderTests {
         #expect(try await store.pagingState(of: .home, in: context)?.isStale == false)
     }
 
+    /// The server learned of `a5` late: it belongs below what the answer has.
+    @Test func anOldPostThatWaitedForTheCatchUpDoesNotGoOnTop() async throws {
+        await server.set(home: ["z", "b", "a"].map { StubServer.post($0) })
+        await server.hold("home")
+        let following = Task { [sync, context] in try await sync.follow(.home, in: context) }
+        await server.holds("home")
+        await server.send(.update(Self.page([StubServer.post("a5")])))
+        await server.send(.update(Self.page([StubServer.post("z1")])))
+        try await eventually { try await store.thread(of: "z1", in: context).items.count == 1 }
+        await server.open("home")
+        try await eventually { try await home() == ["z1", "z", "b", "a"] }
+        following.cancel()
+        await sync.updates.stop()
+    }
+
     @Test func aCatchUpThatFailedIsTriedAgain() async throws {
         await server.set(home: ["c", "b", "a"].map { StubServer.post($0) })
         await server.fail("home", with: .unreachable)

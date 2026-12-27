@@ -146,6 +146,7 @@ class TimelineSync @Inject constructor(
                 meets = overlaps && place == null,
                 hidden,
                 asked,
+                context.accountId,
                 replaces = place != null,
             )
         }
@@ -328,7 +329,7 @@ class TimelineSync @Inject constructor(
     private suspend fun add(context: ReaderContext, timeline: Timeline, status: Status, own: Boolean = false) {
         val page = page(context, listOf(status), null)
         accounts.writeForContext(context) {
-            dao.addStatus(context.key, timeline.apiName, page, own)
+            dao.addStatus(context.key, timeline.apiName, page, own, context.accountId)
         }
     }
 

@@ -268,6 +268,7 @@ extension TimelineStore {
                 db, sql: "SELECT position, postID FROM socialEntry WHERE context = ? AND feed = ? AND id = ?",
                 arguments: [context.key, key, entry.id])
             if case .post(let item) = entry {
+                guard try old != nil || Self.goesOnTop(db, item, of: key, in: context) else { return }
                 try writeMarks(db, of: [item], in: key, of: context)
             }
             var position = 0
@@ -291,6 +292,17 @@ extension TimelineStore {
             journal.wrote(.entry(key, entry.id), in: context)
             try replace(db, posts: posts, accounts: accounts, in: context)
         }
+    }
+
+    /// Whether the new post `item` of the feed `key` is newer than what the feed has, or the reader's.
+    private static func goesOnTop(
+        _ db: Database, _ item: TimelineItem, of key: String, in context: ReaderContext
+    ) throws -> Bool {
+        if (item.boostedBy ?? item.author).id == context.accountID { return true }
+        let newest = try String.fetchOne(
+            db, sql: "SELECT MAX(postID) FROM socialEntry WHERE context = ? AND feed = ?",
+            arguments: [context.key, key])
+        return newest.map { item.id > $0 } ?? true
     }
 
     /// Writes the page that a request made at `asked` answered: the one after `cursor`, or without one the newest. What

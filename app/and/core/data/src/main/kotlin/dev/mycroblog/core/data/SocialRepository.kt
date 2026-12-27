@@ -254,6 +254,9 @@ class SocialRepository @Inject constructor(
             val previous = stored.drop(1)
             val current = previous.find { it.id == row.id }
             if (row.postId == row.id) {
+                // One that the server learned of late belongs below, where the next refresh finds it.
+                val isLate = previous.maxOfOrNull { it.id }.orEmpty() > row.id
+                if (current == null && isLate && records.posts.first().accountId != context.accountId) return@write
                 dao.writeMarks(context.key, row.feed, mapOf(row.id to records.marks))
             }
             dao.journal.wrote(context.key, Part.Entry(row.feed, row.id))
