@@ -407,7 +407,7 @@ class VoiceSession internal constructor(
     }
 
     private fun fail() {
-        finish(true, RoomExit.LOST)
+        lose()
         failure = TimelineFailure.NoAnswer
     }
 
@@ -514,6 +514,9 @@ class VoiceSession internal constructor(
      */
     fun hangUp() = finish(true, RoomExit.LEFT)
 
+    /** Ends a call that cannot go on. A host has the time that the server gives to come back. */
+    fun lose() = finish(true, RoomExit.LOST)
+
     internal fun finish(notify: Boolean, exit: RoomExit) {
         if (closed) return
         closed = true
@@ -537,11 +540,13 @@ class VoiceSession internal constructor(
         }
         val retiring = old?.let { Departure(it, room) } ?: departing
         departing = null
+        // The person chose to leave: this room, or the former one for another.
+        val chosen = exit == RoomExit.LEFT || old == null
         if (notify && retiring != null) {
             CoroutineScope(Dispatchers.IO).launch {
                 withTimeoutOrNull(LEAVE_MILLIS) {
                     try {
-                        depart(retiring)
+                        depart(retiring, chosen)
                     } catch (_: VoiceFailure) {
                         // The server ends a silent session by itself.
                     }
@@ -551,16 +556,18 @@ class VoiceSession internal constructor(
     }
 
     /**
-     * Leaves without asking, as the server decides for a host who disappears: a co-host takes over, or the room ends.
+     * Leaves without asking. When the person has [chosen] to, a host's room goes on as the server decides for a host who
+     * disappears: a co-host takes over, or the room ends.
      * The room can have changed since it was last seen, so what the server refuses is followed by the next way out.
      */
-    private suspend fun depart(from: Departure) {
+    private suspend fun depart(from: Departure, chosen: Boolean) {
         val call = from.call
         suspend fun leave(nextHost: String? = null, end: Boolean = false) {
             retrying({ true }, { it.passing }) {
                 api.leave(call.context, call.id, call.session, nextHost, end)
             }
         }
+        if (!chosen) return leave()
         val heir = from.room?.people?.firstOrNull { it.cohost && !it.blocked && it.id != call.context.accountId }?.id
         val ways = buildList<suspend () -> Unit> {
             if (from.room?.hostedWithOthers(call.context) != true) add { leave() }

@@ -628,6 +628,20 @@ class VoiceSessionTest {
     }
 
     @Test
+    fun aHostWhoseCallIsLostNeitherHandsTheRoomOverNorEndsIt() = runTest {
+        for (lose in listOf<(VoiceSession) -> Unit>({ media.failed() }, { it.lose() })) {
+            api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, 409)
+            val session = active.start(user.context, "room", null)
+            runCurrent()
+            api.emit(RoomEvent.State(api.hosted(api.guest("cohost", cohost = true))))
+            lose(session)
+            assertEquals(RoomExit.LOST, session.exit)
+            assertEquals(Leave("room"), api.left())
+            assertTrue(api.leftForGood())
+        }
+    }
+
+    @Test
     fun aMoveThatFailsLeavesTheFormerRoomWithItsPeople() = runTest {
         val session = active.start(user.context, "room", null)
         runCurrent()
@@ -667,6 +681,7 @@ class VoiceSessionTest {
         var closed = false
         var resumed = 0
         lateinit var renew: () -> Unit
+        lateinit var failed: () -> Unit
         override val sound = MutableStateFlow(VoiceSound())
         lateinit var send: (String, String) -> Unit
         override fun start(
@@ -678,6 +693,7 @@ class VoiceSessionTest {
         ) {
             this.send = send
             this.renew = renew
+            this.failed = failed
         }
         override fun updateGrant(grant: String) = Unit
         override fun interrupted(action: () -> Unit) = Unit
@@ -729,6 +745,9 @@ class VoiceSessionTest {
         val refusedLeaves = ArrayDeque<VoiceFailure>()
 
         fun left(): Leave? = leaves.poll(10, TimeUnit.SECONDS)
+
+        /** Whether no other request to leave follows soon. */
+        fun leftForGood() = leaves.poll(500, TimeUnit.MILLISECONDS) == null
 
         /** What every request about the call is answered with, when it is refused. */
         var refuse: VoiceFailure? = null
