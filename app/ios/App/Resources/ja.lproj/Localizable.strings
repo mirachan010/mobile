@@ -262,6 +262,7 @@
 "Could Not Load the Replies" = "返信を読み込めませんでした";
 "Could Not Mute Server" = "サーバーをミュートできませんでした";
 "Could Not Open Draft" = "下書きを開けませんでした";
+"Could Not Open Notification" = "通知を開けませんでした";
 "Could Not Play the Animation" = "アニメーションを再生できませんでした";
 "Could Not Play the Audio" = "音声を再生できませんでした";
 "Could Not Play the Video" = "動画を再生できませんでした";

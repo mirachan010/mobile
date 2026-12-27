@@ -1,5 +1,7 @@
 <resources>
     <string name="push_new">Notificación nueva</string>
+    <string name="push_open_failed">No se pudo abrir la notificación</string>
+    <string name="push_gone">Esta notificación ya no está disponible</string>
     <string name="push_mentions">Menciones y publicaciones</string>
     <string name="push_reactions">Reacciones, favoritos e impulsos</string>
     <string name="push_follows">Seguimientos</string>

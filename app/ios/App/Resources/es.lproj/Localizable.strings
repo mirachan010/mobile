@@ -245,6 +245,7 @@
 "Could Not Load the Replies" = "No se pudieron cargar las respuestas";
 "Could Not Mute Server" = "No se pudo silenciar el servidor";
 "Could Not Open Draft" = "No se pudo abrir el borrador";
+"Could Not Open Notification" = "No se pudo abrir la notificación";
 "Could Not Play the Animation" = "No se pudo reproducir la animación";
 "Could Not Play the Audio" = "No se pudo reproducir el audio";
 "Could Not Play the Video" = "No se pudo reproducir el video";

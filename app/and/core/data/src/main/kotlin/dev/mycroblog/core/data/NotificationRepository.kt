@@ -190,11 +190,19 @@ class NotificationRepository @Inject constructor(
         }
     }
 
-    /** A push can arrive before the stream or the first page. Resolve it in the same cache as the list. */
-    suspend fun resolve(context: ReaderContext, id: String): NotificationItem? {
-        val outcome = fetchOne(context, id)
-        if (outcome is TimelineLoad.Failed && outcome.failure != TimelineFailure.NoAnswer) return null
-        return items(context).first().find { it.id == id }
+    /**
+     * A push can arrive before the stream or the first page. Resolve it in the same cache as the list. What is stored
+     * opens also when the server does not answer.
+     */
+    suspend fun resolve(context: ReaderContext, id: String): AlertTarget {
+        val failure = (fetchOne(context, id) as? TimelineLoad.Failed)?.failure
+        if (failure == TimelineFailure.NotOffered) return AlertTarget.Gone
+        val item = items(context).first().find { it.id == id }
+        return when {
+            item != null -> AlertTarget.Found(item)
+            failure != null -> AlertTarget.Failed(failure)
+            else -> AlertTarget.Gone
+        }
     }
 
     suspend fun fetchOne(context: ReaderContext, id: String): TimelineLoad = load(context) { api, asked ->
@@ -530,6 +538,16 @@ private val HELD = Part.Entry(REQUESTS, "held")
 
 /** The SSE payload also identifies the notifications read beyond the shared marker, one alone or several together. */
 @Serializable
+/** What the notification of a tapped alert turned out to be. */
+sealed interface AlertTarget {
+    data class Found(val item: NotificationItem) : AlertTarget
+
+    /** The server does not have it any more, or the reader hides whom it is from. */
+    data object Gone : AlertTarget
+
+    data class Failed(val failure: TimelineFailure) : AlertTarget
+}
+
 private data class NotificationsRead(
     val id: String? = null,
     val ids: List<String> = emptyList(),

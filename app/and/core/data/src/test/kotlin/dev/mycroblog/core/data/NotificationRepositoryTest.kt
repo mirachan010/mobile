@@ -128,15 +128,29 @@ class NotificationRepositoryTest {
 
     @Test
     fun pushBeforeStreamOrListResolvesTheRightPostOrAccountWithoutMarkingItRead() = runBlocking {
-        val mention = checkNotNull(notifications.resolve(context, FakeMy.id(4)))
+        val mention = found(FakeMy.id(4))
         assertEquals(FakeMy.id(4), mention.post?.id)
         assertFalse(mention.read)
-        val follow = checkNotNull(notifications.resolve(context, FakeMy.id(1)))
+        val follow = found(FakeMy.id(1))
         assertNull(follow.post)
         assertTrue(follow.account != null)
         assertTrue(notifications.items(other).first().isEmpty())
-        assertNull(notifications.resolve(context, FakeMy.id(5)))
-        assertNull(notifications.resolve(context, "/not-a-notification"))
+        assertTrue(notifications.resolve(context, "/not-a-notification") is AlertTarget.Failed)
+        assertTrue(read.isEmpty())
+    }
+
+    private suspend fun found(id: String) = (notifications.resolve(context, id) as AlertTarget.Found).item
+
+    @Test
+    fun aNotificationThatIsGoneIsToldFromOneThatCannotBeRead() = runBlocking {
+        assertEquals(AlertTarget.Gone, notifications.resolve(context, FakeMy.id(5)))
+        refused += "/api/v1/notifications/${FakeMy.id(4)}"
+        assertTrue(notifications.resolve(context, FakeMy.id(4)) is AlertTarget.Failed)
+        refused.clear()
+        found(FakeMy.id(4))
+        // What is stored opens without the server.
+        refused += "/api/v1/notifications/${FakeMy.id(4)}"
+        found(FakeMy.id(4))
         assertTrue(read.isEmpty())
     }
 

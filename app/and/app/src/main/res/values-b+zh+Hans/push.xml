@@ -1,5 +1,7 @@
 <resources>
     <string name="push_new">新通知</string>
+    <string name="push_open_failed">无法打开通知</string>
+    <string name="push_gone">此通知已不可用</string>
     <string name="push_mentions">提及和帖子</string>
     <string name="push_reactions">表情回应、喜欢和转发</string>
     <string name="push_follows">关注</string>

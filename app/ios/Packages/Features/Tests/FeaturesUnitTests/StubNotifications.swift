@@ -7,25 +7,36 @@ import Synchronization
 /// The notifications of a server in memory, which records what it is asked to mark as read.
 final class StubNotifications: ReaderSync, ReaderStore {
     struct State {
+        var shown: NotificationSnapshot?
+        var observers: [AsyncThrowingStream<NotificationSnapshot, any Error>.Continuation] = []
         var isOffline = false
         var through: [String] = []
         var alone: [[String]] = []
+        /// What the server answers to a read of one notification.
+        var one: Result<NotificationItem, TimelineLoadError> = .failure(.unreachable)
     }
 
     let state = Mutex(State())
-    private let snapshots = AsyncThrowingStream<NotificationSnapshot, any Error>.makeStream()
     var store: StubNotifications { self }
 
     var through: [String] { state.withLock(\.through) }
     var alone: [[String]] { state.withLock(\.alone) }
 
     func show(_ items: [NotificationItem], unreadCount: Int) {
-        snapshots.continuation.yield(
-            NotificationSnapshot(items: items, unreadCount: unreadCount, hasOlder: false, wasLoaded: true))
+        let snapshot = NotificationSnapshot(items: items, unreadCount: unreadCount, hasOlder: false, wasLoaded: true)
+        state.withLock {
+            $0.shown = snapshot
+            for observer in $0.observers { observer.yield(snapshot) }
+        }
     }
 
     func observeNotifications(in context: ReaderContext) -> AsyncThrowingStream<NotificationSnapshot, any Error> {
-        snapshots.stream
+        let (stream, continuation) = AsyncThrowingStream<NotificationSnapshot, any Error>.makeStream()
+        state.withLock {
+            if let shown = $0.shown { continuation.yield(shown) }
+            $0.observers.append(continuation)
+        }
+        return stream
     }
 
     private func isOffline(_ record: (inout State) -> Void) -> Bool {
@@ -47,7 +58,7 @@ final class StubNotifications: ReaderSync, ReaderStore {
 
     @concurrent func loadOlderNotifications(in context: ReaderContext) async throws {}
     @concurrent func resolveNotification(_ id: String, in context: ReaderContext) async throws -> NotificationItem? {
-        nil
+        try state.withLock(\.one).get()
     }
     @concurrent func dismissNotifications(_ ids: [String], in context: ReaderContext) async throws {}
     @concurrent func follow(_ timeline: PublicTimeline, in context: ReaderContext) async throws {}
