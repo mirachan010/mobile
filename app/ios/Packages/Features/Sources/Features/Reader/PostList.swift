@@ -312,11 +312,12 @@ struct PostList<Rows: View>: View {
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                rows(geometry, remember)
+                // Each row centres its own column and is as wide as the scroll view, which brings the leading edge of the
+                // first one to its own when the room changes: a column narrower than that would leave the middle (#268).
+                rows(geometry, remember).readableColumn()
             }
             .scrollTargetLayout()
             .dismissesSwipedRow(of: swipes)
-            .readableColumn()
         }
         .scrollPosition($position)
         .onScrollGeometryChange(for: Viewport.self) { scroll in
