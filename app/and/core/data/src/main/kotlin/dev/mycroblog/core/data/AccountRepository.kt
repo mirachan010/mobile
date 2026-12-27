@@ -20,6 +20,7 @@ import dev.mycroblog.core.api.models.InstanceVoiceRoomStarters
 import dev.mycroblog.core.api.models.LinkCardSize
 import dev.mycroblog.core.api.models.Permission
 import dev.mycroblog.core.api.models.Preferences as ApiPreferences
+import dev.mycroblog.core.api.models.UpdatePreferencesRequest
 import dev.mycroblog.core.api.problem
 import dev.mycroblog.core.data.auth.AccountSession
 import dev.mycroblog.core.data.auth.OAuthClient
@@ -41,6 +42,7 @@ import dev.mycroblog.core.model.ShownContext
 import dev.mycroblog.core.model.SignInFailure
 import dev.mycroblog.core.model.SignInResult
 import dev.mycroblog.core.model.SignedInAccount
+import dev.mycroblog.core.model.appLanguage
 import dev.mycroblog.core.model.newPostLanguage
 import dev.mycroblog.core.model.offeredSignedInTimelines
 import dev.mycroblog.core.model.used
@@ -49,6 +51,9 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.http.HttpHeaders
 import java.io.IOException
 import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -386,9 +391,36 @@ class AccountRepository @Inject constructor(
     }
 
     private suspend fun refreshDisplay(context: ReaderContext): Boolean {
-        val result = contextClient(engine, this, context).use { PreferencesClient(it).getPreferences() }
-        if (result is NetworkResult.Success) cacheDisplay(context, result.data.displayOptions())
-        return result is NetworkResult.Success
+        contextClient(engine, this, context).use { client ->
+            val api = PreferencesClient(client)
+            val result = api.getPreferences()
+            if (result !is NetworkResult.Success) return false
+            cacheDisplay(context, result.data.displayOptions())
+            tellDevice(context, api, result.data)
+            return true
+        }
+    }
+
+    /** The language and the time zone of this device that each account was last told, by the key of its context. */
+    private val told = ConcurrentHashMap<String, UpdatePreferencesRequest>()
+
+    /**
+     * The server words pushes and emails by itself, in the language and the time zone that the clients of an account
+     * that follows its device last told. One that it does not take is sent again after the next read.
+     */
+    private suspend fun tellDevice(context: ReaderContext, api: PreferencesClient, known: ApiPreferences) {
+        val language = Locale.getDefault().appLanguage.takeIf { known.localeFollowsBrowser && it != known.locale }
+        val zone = TimeZone.getDefault().id.takeIf { known.timeZoneFollowsBrowser && it != known.timeZone }
+        if (language == null && zone == null) return
+        val change = UpdatePreferencesRequest(
+            locale = language,
+            localeFollowsBrowser = language?.let { true },
+            timeZone = zone,
+            timeZoneFollowsBrowser = zone?.let { true },
+        )
+        if (told[context.key] == change) return
+        val result = api.updatePreferences(change, UUID.randomUUID().toString())
+        if (result is NetworkResult.Success) told[context.key] = change
     }
 
     /** Shows the name and picture of [own] wherever the app shows the account of [context]. */

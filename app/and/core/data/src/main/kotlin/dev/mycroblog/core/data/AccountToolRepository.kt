@@ -77,6 +77,7 @@ import dev.mycroblog.core.model.RestrictionKind
 import dev.mycroblog.core.model.RetentionPolicy
 import dev.mycroblog.core.model.TimelineFailure
 import dev.mycroblog.core.model.ToolPage
+import dev.mycroblog.core.model.appLanguage
 import dev.mycroblog.core.model.chosenLanguage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -391,7 +392,7 @@ private fun PreferenceChange.request() = when (this) {
     )
 
     is PreferenceChange.Language -> UpdatePreferencesRequest(
-        locale = language ?: Locale.getDefault().toLanguageTag(),
+        locale = language ?: Locale.getDefault().appLanguage,
         localeFollowsBrowser = language == null,
     )
 }

@@ -20,11 +20,14 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.io.File
 import java.io.IOException
 import java.net.URLDecoder
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
@@ -56,6 +59,9 @@ class AccountStorageTest {
     private val signInFolder by lazy { folder.newFolder() }
     private val signInPreferences by lazy { ReaderPreferences(signInFolder) }
     private var accountAnswers = true
+    private var followsDevice = false
+    private var takesPreferences = true
+    private val told = mutableListOf<JsonObject>()
     private val revoked = mutableListOf<String>()
     private val engine = MockEngine { request ->
         val json = headersOf(HttpHeaders.ContentType, "application/json")
@@ -75,7 +81,13 @@ class AccountStorageTest {
             "/api/v1/accounts/verify_credentials" ->
                 if (accountAnswers) respond(ALICE, headers = json) else throw IOException("no answer")
 
-            "/api/v1/preferences" -> respond(PREFERENCES, headers = json)
+            "/api/v1/preferences" -> {
+                if (request.method == HttpMethod.Patch) {
+                    told += Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                    if (!takesPreferences) return@MockEngine respond("", HttpStatusCode.ServiceUnavailable)
+                }
+                respond(if (followsDevice) FOLLOWING else PREFERENCES, headers = json)
+            }
 
             "/api/v1/instance" -> respond(FakeMy.instanceFixture(), headers = json)
 
@@ -239,6 +251,39 @@ class AccountStorageTest {
         assertTrue(accounts.displays.first().isEmpty())
     }
 
+    /** The server words the pushes of an account in the language that its clients last told. */
+    @Test
+    fun anAccountThatFollowsTheDeviceIsToldItsLanguageAndZoneOnceForEachChange() = runBlocking<Unit> {
+        val (locale, zone) = Locale.getDefault() to TimeZone.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("zh-Hant-HK"))
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+            val accounts = repository()
+            accounts.addAccount(my, TOKENS)
+            // One that chose both is left alone.
+            assertTrue(accounts.refresh())
+            assertTrue(told.isEmpty())
+
+            followsDevice = true
+            takesPreferences = false
+            assertTrue(accounts.refresh())
+            takesPreferences = true
+            repeat(3) { assertTrue(accounts.refresh()) }
+            val language = Json.parseToJsonElement("""{"locale":"zh-TW","locale_follows_browser":true}""").jsonObject
+            assertEquals(listOf(language, language), told)
+
+            told.clear()
+            Locale.setDefault(Locale.JAPAN)
+            TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
+            repeat(2) { accounts.refresh() }
+            val moved = """{"time_zone":"Europe/Paris","time_zone_follows_browser":true}"""
+            assertEquals(listOf(Json.parseToJsonElement(moved)), told)
+        } finally {
+            Locale.setDefault(locale)
+            TimeZone.setDefault(zone)
+        }
+    }
+
     @Test
     fun aSignOutThatCannotBeRecordedKeepsTheAccountAndCanBeRepeated() = runBlocking {
         val accounts = repository()
@@ -355,5 +400,6 @@ class AccountStorageTest {
                "default_interaction_policy":{"reply":{"automatic":"everyone"},"announce":{"automatic":"everyone"},
                "quote":{"automatic":"everyone"}},"default_post_language":"ja","require_media_description":false,
                "timeline_auto_insert":false,"link_card_size":"small","timeline_languages":["ja"]}"""
+        val FOLLOWING = PREFERENCES.replace("_follows_browser\":false", "_follows_browser\":true")
     }
 }

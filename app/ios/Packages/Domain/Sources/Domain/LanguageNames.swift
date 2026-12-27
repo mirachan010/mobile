@@ -54,6 +54,10 @@ public enum LanguageNames {
         }
     }
 
+    /// The language in which the app shows its texts, as the server names it. The system chooses it among those of the
+    /// app, by what the reader set for the app or for the device.
+    public static var app: String { Bundle.main.preferredLocalizations.first.flatMap(tag(for:)) ?? "en" }
+
     /// The languages of the device, the preferred one first.
     public static var preferred: [String] { unique(Locale.preferredLanguages.compactMap(tag(for:))) }
 

@@ -21,6 +21,20 @@ class LanguagesTest {
     }
 
     @Test
+    fun theAppNamesTheLanguageOfItsTexts() {
+        val tags = mapOf(
+            "ja-JP" to "ja",
+            "en-GB" to "en",
+            "fr-CA" to "fr",
+            "pt-PT" to "pt-BR",
+            "zh-Hans-SG" to "zh-CN",
+            "zh-HK" to "zh-TW",
+            "ko-KR" to "en",
+        )
+        assertEquals(tags, tags.mapValues { Locale.forLanguageTag(it.key).appLanguage })
+    }
+
+    @Test
     fun theDeviceNamesItsLanguageAsPostsDo() {
         val tags = mapOf(
             "ja-JP" to "ja",
