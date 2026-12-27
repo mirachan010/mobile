@@ -5,6 +5,7 @@
     <string name="drafts_boosts">Boosts</string>
     <string name="drafts_confirm_delete">Supprimer ce brouillon et son éventuelle programmation ?</string>
     <string name="drafts_confirm_publish">Publier maintenant la version enregistrée ?</string>
+    <string name="compose_edit_conflict">Cette publication a été modifiée sur le serveur. Enregistrez vos modifications dans une copie ou abandonnez-les et rechargez.</string>
     <string name="drafts_conflict">Le brouillon a changé sur le serveur. Enregistrez vos modifications dans une copie, ou abandonnez-les et rechargez.</string>
     <string name="drafts_copy">Enregistrer une copie</string>
     <string name="drafts_cover">Ajouter une image de couverture</string>

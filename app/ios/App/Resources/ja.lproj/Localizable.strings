@@ -60,6 +60,7 @@
 "5 minutes" = "5分";
 "A boost needs approval from the author." = "ブーストには投稿者の承認が必要です。";
 "A newer draft exists on the server. Your edits are still on this device." = "サーバーに新しい下書きがあります。編集中の内容はこのデバイスに残っています。";
+"This article has changed on the server. Your edits are still on this device." = "サーバーの記事が変更されています。編集中の内容はこのデバイスに残っています。";
 "A restricted account moved to another account" = "制限中のアカウントが別のアカウントに引っ越しました";
 "A room holds at least two people." = "定員は2人以上にしてください。";
 "A subscribed block list could not be updated" = "購読中のブロックリストを更新できませんでした";
@@ -290,6 +291,7 @@
 "Create a list in Lists to add this account." = "このアカウントを追加するには、先に「リスト」でリストを作成してください。";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "現在は検索エンジンへの登録設定と連動しています。このスイッチを変更すると、フィードを個別に設定できます。";
 "Currently scheduled for %@" = "現在の予約日時：%@";
+"The scheduled time has passed. Choose a new one." = "予約した日時を過ぎています。新しい日時を選んでください。";
 "Custom Emoji" = "カスタム絵文字";
 "Custom emoji requests" = "カスタム絵文字の追加申請";
 "Customize Account Default" = "アカウントの既定値をカスタマイズ";
@@ -753,6 +755,7 @@
 "Public Timelines" = "公開タイムライン";
 "Public" = "公開";
 "Publish At" = "投稿日時";
+"Publish Now" = "今すぐ公開";
 "Publish a post with the room link" = "ルームのリンクを投稿する";
 "Publish public posts via Atom" = "公開投稿をAtomで配信";
 "Quote Post" = "引用する";

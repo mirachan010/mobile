@@ -159,9 +159,11 @@ class ComposeViewModel @AssistedInject constructor(
     var quoteLoading by mutableStateOf(false)
         private set
 
-    /** Whether the server draft changed since this one was read, so that saving would drop the other change. */
+    /** Whether the server draft or the edited post changed since it was read, so that saving would drop that change. */
     var conflict by mutableStateOf(false)
         private set
+
+    internal val conflictText get() = if (editing) R.string.compose_edit_conflict else R.string.drafts_conflict
 
     /** Whether the draft waits on the server for its time already. */
     var scheduledOnServer by mutableStateOf(false)
@@ -246,8 +248,11 @@ class ComposeViewModel @AssistedInject constructor(
             return
         }
         key.editPostId?.let { id ->
-            val source = saved ?: server.source(context, id)
-            start(source, source.takeIf { saved == null })
+            // The server takes the new text whatever it replaces, so a copy kept on this device needs an answer.
+            val source = readPost(id)
+            val kept = saved?.takeUnless { it.matches(source) || it.matches(it.editedFrom) }
+            conflict = kept != null && !source.matches(kept.editedFrom)
+            start(kept ?: source, source)
             return
         }
         if (saved?.editedPostId != null) {
@@ -257,6 +262,8 @@ class ComposeViewModel @AssistedInject constructor(
         }
         create(account.id, saved)
     }
+
+    private suspend fun readPost(id: String) = server.source(context, id).let { it.copy(editedFrom = it) }
 
     /** Opens a new post, reply, quote, message or share, or continues the one [saved] on this device. */
     private suspend fun create(accountId: String, saved: PostDraft?) {
@@ -558,8 +565,15 @@ class ComposeViewModel @AssistedInject constructor(
         }
     }
 
-    /** Drops the changes and continues with the draft as the server has it. */
+    /** Drops the changes and continues with the draft or the post as the server has it. */
     fun reload() = wait(R.string.drafts_failed) {
+        key.editPostId?.let { id ->
+            val source = readPost(id)
+            writes.withLock { outbox.discardDraft(context, draftId) }
+            conflict = false
+            start(source, source)
+            return@wait
+        }
         val stored = server.get(context, checkNotNull(draft?.serverDraftId))
         writes.withLock { outbox.save(context, draftId, stored.draft) }
         belongTo(stored)
@@ -698,7 +712,7 @@ class ComposeViewModel @AssistedInject constructor(
             return
         }
         if (conflict) {
-            notice = R.string.drafts_conflict
+            notice = conflictText
             return
         }
         val time = draft?.scheduledAt
@@ -718,7 +732,14 @@ class ComposeViewModel @AssistedInject constructor(
             return
         }
         if (copy) {
-            draft = draft?.copy(serverDraftId = null, serverVersion = null, scheduledAt = null)
+            draft = draft?.copy(
+                serverDraftId = null,
+                serverVersion = null,
+                scheduledAt = null,
+                editedPostId = null,
+                editedFrom = null,
+            )
+            editing = false
         }
         deliver(Delivery(DeliveryKind.SAVE))
     }

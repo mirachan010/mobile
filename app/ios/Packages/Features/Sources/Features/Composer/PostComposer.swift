@@ -15,7 +15,17 @@ final class PostComposer: Identifiable {
     }
     private(set) var isAutosaving = false
     private(set) var serverConflict = false
+    /// The draft as the server has it, or nil when this device does not know that it does.
     private(set) var lastSaved: PostDraft?
+    /// Whether the draft was compared with what the server has since it was opened.
+    private var isCompared = false
+    @ObservationIgnored private var autosaving: Task<Void, Never>?
+    /// Whether the last step of the editor waits for the server.
+    private(set) var isFinishing = false
+    /// The time chosen for a draft that is scheduled already.
+    var chosenTime: Date?
+    /// Whether the time of a scheduled draft has passed, so that the person has to choose another one.
+    var needsTime = false
     private(set) var autosaveFailed = false
     @ObservationIgnored private var attempt: (draft: PostDraft, key: String)?
     private(set) var hasUnsavedChanges = false
@@ -30,6 +40,14 @@ final class PostComposer: Identifiable {
         id = draft.id
         self.account = account
         self.outbox = outbox
+        let restored = Self.permitted(draft, for: account)
+        self.draft = restored
+        if draft.savedContent == draft.content { lastSaved = restored }
+        self.finish = finish
+    }
+
+    /// The draft with an audience that the account may post to.
+    private static func permitted(_ draft: PostDraft, for account: SignedInAccount) -> PostDraft {
         var restored = draft
         if restored.editingArticleID == nil, restored.eventID == nil, restored.quoteID == nil,
             let allowed = account.permittedVisibilities,
@@ -43,9 +61,67 @@ final class PostComposer: Identifiable {
                             .contains($0)
                 } ?? restored.visibility
         }
-        self.draft = restored
-        if draft.serverID != nil { lastSaved = draft }
-        self.finish = finish
+        return restored
+    }
+
+    // MARK: What the server has
+
+    /// Whether the server has a version of this draft.
+    private var isKnownToServer: Bool { draft.serverID != nil || draft.editingArticleID != nil }
+
+    /// Whether the server has the draft as it is.
+    var isOnServer: Bool {
+        isKnownToServer && draft.content == (lastSaved?.content ?? draft.savedContent)
+    }
+
+    /// Whether this device is not where the person would find the draft again.
+    private var belongsOnServer: Bool { isKnownToServer || draft.originalTarget != nil }
+
+    /// Whether closing the composer asks what to do with the draft.
+    var asksBeforeClosing: Bool { draft.isServerCopy ? !isOnServer : draft.hasContent }
+
+    /// Whether leaving without an answer would keep a change from the server that only this device has.
+    var hidesChanges: Bool {
+        !isFinished && belongsOnServer && !isOnServer && (isKnownToServer || draft.hasContent)
+    }
+
+    /// Compares the draft with `fetched`, which the server has now. A copy without changes follows it. Changes of an
+    /// older version are a conflict, which only the person can solve.
+    func reconcile(with fetched: PostDraft) {
+        guard !isFinished, !isAutosaving, !serverConflict else { return }
+        isCompared = true
+        var next = draft
+        if isOnServer || draft.content == fetched.content {
+            next.adopt(fetched)
+            next = Self.permitted(next, for: account)
+            lastSaved = next
+        } else if draft.isBased(on: fetched) {
+            next.rebase(on: fetched)
+            lastSaved = nil
+        } else {
+            serverConflict = true
+        }
+        if next != draft { draft = next }
+    }
+
+    /// Finds out what the server has of a draft that was restored from this device.
+    func compareWithServer(using client: any DraftService) async throws {
+        guard !isCompared, !isFinished, !isAutosaving else { return }
+        let before = draft
+        let fetched: PostDraft
+        if let id = draft.editingArticleID {
+            guard let social = client as? any SocialService else { return }
+            fetched = try await client.articleSource(try await social.preview(id).post)
+        } else if let id = draft.serverID {
+            fetched = try await client.serverDraft(id).draft
+        } else {
+            return
+        }
+        // An answer from before a save here says nothing about the version that the save made.
+        guard draft.serverETag == before.serverETag, draft.serverID == before.serverID,
+            draft.editingArticleID == before.editingArticleID
+        else { return }
+        reconcile(with: fetched)
     }
 
     /// Only the source ID and audience are persisted. The preview belongs to this presentation.
@@ -208,9 +284,12 @@ final class PostComposer: Identifiable {
     }
 
     var canSaveOnServer: Bool {
-        validTarget && !isFinished && !isAddingMedia && !isAutosaving && !serverConflict && !hasUnsavedChanges
-            && draft.eventID == nil
-            && draft.editingArticleID == nil
+        fitsServerDraft && !isAutosaving && !serverConflict && draft.editingArticleID == nil
+    }
+
+    /// Whether the server would take the draft as a draft, apart from the version that it replaces.
+    private var fitsServerDraft: Bool {
+        validTarget && !isFinished && !isAddingMedia && !hasUnsavedChanges && draft.eventID == nil
             && (draft.article == nil || draft.canBeArticle) && visibilities.contains(draft.visibility)
     }
 
@@ -253,8 +332,22 @@ final class PostComposer: Identifiable {
         draft.savedMedia?[index].focus = focus
     }
 
+    /// Whether a pause in the typing saves the draft. A draft opened from the server changes only when the person says
+    /// so.
+    var autosaves: Bool {
+        draft.article != nil && draft.scheduledAt == nil && !draft.isServerCopy && !isOnServer
+    }
+
     func autosave(using client: any ArticleSaving) async {
-        guard draft.article != nil, draft.scheduledAt == nil, canSaveOnServer, draft != lastSaved,
+        guard autosaving == nil else { return }
+        let writing = Task { await saveArticle(using: client) }
+        autosaving = writing
+        await writing.value
+        autosaving = nil
+    }
+
+    private func saveArticle(using client: any ArticleSaving) async {
+        guard autosaves, !isFinishing, canSaveOnServer,
             !draft.text.isEmpty || draft.article?.title.isEmpty == false
         else { return }
         isAutosaving = true
@@ -282,10 +375,13 @@ final class PostComposer: Identifiable {
             saved.originalTarget = snapshot.storageTarget
             saved.serverID = version.id
             saved.serverETag = tag
+            saved.savedContent = snapshot.content
             var edited = draft
             edited.originalTarget = snapshot.storageTarget
             edited.serverID = version.id
             edited.serverETag = tag
+            edited.savedContent = snapshot.content
+            isCompared = true
             lastSaved = saved
             attempt = nil
             draft = edited
@@ -302,7 +398,10 @@ final class PostComposer: Identifiable {
         copy.originalTarget = draft.storageTarget
         copy.serverID = nil
         copy.serverETag = nil
+        copy.savedContent = nil
+        copy.editingArticleID = nil
         copy.scheduledAt = nil
+        chosenTime = nil
         attempt = nil
         lastSaved = nil
         serverConflict = false
@@ -319,6 +418,31 @@ final class PostComposer: Identifiable {
         }
     }
 
+    // MARK: Sending
+
+    /// Does what the main button says: posts the draft, saves the changes of an article, or schedules a scheduled draft
+    /// again.
+    func confirm(using client: (any DraftService)?) async {
+        if let scheduled = draft.scheduledAt {
+            let time = chosenTime ?? scheduled
+            if time > .now { schedule(at: time) } else { needsTime = true }
+            return
+        }
+        // The server takes the new text of an article whatever it replaces.
+        if draft.editingArticleID != nil, !isCompared, let client {
+            isFinishing = true
+            defer { isFinishing = false }
+            do {
+                try await compareWithServer(using: client)
+            } catch {
+                errorMessage = socialError(error)
+                return
+            }
+        }
+        send()
+    }
+
+    /// Publishes the draft now, also when it is scheduled.
     func send() {
         guard canSend else { return }
         enqueue(draft.serverID == nil ? nil : .publish)
@@ -401,11 +525,78 @@ final class PostComposer: Identifiable {
         draft.media.append(attachment)
     }
 
-    /// Whether closing the composer would leave something the person wrote or added. The names a reply starts with do
-    /// not count.
-    var hasContent: Bool {
-        draft.text.split(whereSeparator: \.isWhitespace).contains { !$0.hasPrefix("@") }
-            || !draft.spoilerText.isEmpty || draft.attachmentCount > 0 || draft.poll != nil || draft.article != nil
+    // MARK: Leaving
+
+    /// Whether closing the composer would leave something the person wrote or added.
+    var hasContent: Bool { draft.hasContent }
+
+    /// How the draft can be kept when the composer closes.
+    enum Keeping { case draft, copy, changes }
+
+    var keeping: Keeping? {
+        guard !hasUnsavedChanges else { return nil }
+        if serverConflict { return fitsServerDraft ? .copy : nil }
+        if draft.editingArticleID != nil { return canSend ? .changes : nil }
+        return !belongsOnServer || isOnServer || fitsServerDraft ? .draft : nil
+    }
+
+    /// Whether nothing that keeping needs from the server is missing, so that the composer may close before it is done.
+    var keepsAtOnce: Bool {
+        keeping != nil && !isAutosaving && !isFinishing && (draft.editingArticleID == nil || isCompared)
+    }
+
+    /// Keeps the draft where the person finds it again: on the server when it is from there, or else on this device.
+    /// Returns whether the composer can close.
+    func keep(using client: (any DraftService)?) async -> Bool {
+        guard !isFinished, !isFinishing else { return false }
+        isFinishing = true
+        await autosaving?.value
+        isFinishing = false
+        switch keeping {
+        case .changes: await confirm(using: client)
+        case .copy:
+            saveAsCopy()
+            saveOnServer()
+        case .draft where isOnServer: discardCopy()
+        case .draft where belongsOnServer: saveOnServer()
+        case .draft: return true
+        case nil: break
+        }
+        return isFinished
+    }
+
+    /// Drops the draft and what was changed in it. The server keeps what it had when the draft was opened.
+    func discard(using client: (any DraftService)?) async {
+        guard !isFinished, !isFinishing else { return }
+        isFinishing = true
+        defer { isFinishing = false }
+        await autosaving?.value
+        if let id = draft.serverID, !draft.isServerCopy {
+            do {
+                guard let client else { throw TimelineLoadError.unreachable }
+                try await client.deleteDraft(id)
+            } catch TimelineLoadError.notFound {
+                // It is gone already.
+            } catch {
+                errorMessage = String(localized: "Could not delete the draft. Try again.")
+                return
+            }
+        }
+        deleteDraft()
+    }
+
+    /// Ends the editor once its screen has gone. What nobody wrote in, or the server has, leaves nothing here.
+    func leave() {
+        guard !isFinished, !isFinishing, isKnownToServer ? isOnServer : !draft.hasContent else { return }
+        discardCopy()
+    }
+
+    /// Removes the copy on this device, which holds nothing of its own.
+    private func discardCopy() {
+        cancelImport()
+        try? outbox.discard(draft.id, in: account.context)
+        isFinished = true
+        finish()
     }
 
     /// Deletes the draft from this device.

@@ -6,6 +6,7 @@
     <string name="drafts_boosts">ブースト</string>
     <string name="drafts_confirm_delete">下書きを削除し、投稿の予約も取り消しますか？</string>
     <string name="drafts_confirm_publish">保存済みの内容を今すぐ公開しますか？</string>
+    <string name="compose_edit_conflict">サーバーの投稿が変更されています。編集内容をコピーとして保存するか、破棄して読み込み直してください。</string>
     <string name="drafts_conflict">サーバー上の下書きが更新されています。編集内容をコピーとして保存するか、破棄して読み込み直してください。</string>
     <string name="drafts_copy">コピーを保存</string>
     <string name="drafts_cover">カバー画像を追加</string>

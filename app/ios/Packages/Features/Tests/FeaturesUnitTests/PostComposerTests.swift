@@ -127,6 +127,7 @@ struct PostComposerTests {
             draft.text = "Kept"
             draft.language = none
             draft.serverID = "server"
+            draft.savedContent = draft.content
             for (queue, sent) in [
                 ({ $0.send() }, device), ({ $0.schedule(at: .distantFuture) }, device), ({ $0.saveOnServer() }, none),
             ] as [((PostComposer) -> Void, String)] {

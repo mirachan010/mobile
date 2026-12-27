@@ -11,6 +11,8 @@ struct PostingPresentation: ViewModifier {
     @SceneStorage("RootView.draftAccount") private var draftAccount = ""
     @SceneStorage("RootView.draftTarget") private var draftTarget = ""
     @State private var composer: PostComposer?
+    /// The composer of the sheet, until the sheet has gone.
+    @State private var shown: PostComposer?
     @State private var kept = KeptPosting()
     @State private var list: PostingList?
     @State private var selected: PostDraft?
@@ -29,7 +31,16 @@ struct PostingPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.posting, posting)
-            .sheet(item: $composer, onDismiss: clearRoute) { model in
+            .sheet(
+                item: $composer,
+                onDismiss: {
+                    if composer == nil {
+                        shown?.leave()
+                        shown = nil
+                    }
+                    clearRoute()
+                }
+            ) { model in
                 ComposerScreen(
                     model: model, client: session.social(in: model.account.context)?.client,
                     emoji: session.emoji(of: model.account))
@@ -135,20 +146,14 @@ struct PostingPresentation: ViewModifier {
                     !current.needsSignIn
                 else { return }
                 do {
-                    let draft: PostDraft
-                    if let saved = try outbox.draft(target: proposed.storageTarget, in: account.context) {
-                        draft = saved
-                    } else {
-                        draft = proposed
-                        try outbox.save(draft, in: account.context)
-                    }
+                    guard let editor = try session.openComposer(for: current, draft: proposed, source: source)
+                    else { return }
                     draftAccount = account.id
-                    draftTarget = draft.storageTarget
-                    draftID = draft.id
-                    pendingMessage = draft.isNewMessage ? draft.id : nil
-                    let editor = session.composer(for: current, draft: draft)
-                    editor?.prepare(source, as: current)
+                    draftTarget = editor.draft.storageTarget
+                    draftID = editor.draft.id
+                    pendingMessage = editor.draft.isNewMessage ? editor.draft.id : nil
                     composer = editor
+                    shown = editor
                 } catch {
                     failedToOpen = true
                 }
@@ -169,6 +174,7 @@ struct PostingPresentation: ViewModifier {
             let editor = session.composer(for: posting.account, draft: draft)
             editor?.prepare(nil, as: posting.account)
             composer = editor
+            shown = editor
         } catch {
             failedToOpen = true
         }

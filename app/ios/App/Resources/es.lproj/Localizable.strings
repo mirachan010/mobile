@@ -44,6 +44,7 @@
 "5 minutes" = "5 minutos";
 "A boost needs approval from the author." = "Un impulso necesita la aprobación de quien escribió la publicación.";
 "A newer draft exists on the server. Your edits are still on this device." = "Hay un borrador más reciente en el servidor. Tus cambios siguen en este dispositivo.";
+"This article has changed on the server. Your edits are still on this device." = "Este artículo ha cambiado en el servidor. Tus cambios siguen en este dispositivo.";
 "A restricted account moved to another account" = "Una cuenta restringida se trasladó a otra cuenta";
 "A room holds at least two people." = "Una sala admite al menos dos personas.";
 "A subscribed block list could not be updated" = "No se pudo actualizar una lista de bloqueo suscrita";
@@ -273,6 +274,7 @@
 "Create a list in Lists to add this account." = "Crea una lista en Listas para añadir esta cuenta.";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "Ahora sigue el ajuste de indexación en buscadores. Si cambias este interruptor, el feed pasa a ser independiente.";
 "Currently scheduled for %@" = "Programación actual: %@";
+"The scheduled time has passed. Choose a new one." = "La hora programada ya ha pasado. Elige otra.";
 "Custom Emoji" = "Emojis personalizados";
 "Custom emoji requests" = "Solicitudes de emojis personalizados";
 "Customize Account Default" = "Personalizar el ajuste predeterminado de la cuenta";
@@ -735,6 +737,7 @@
 "Public Timelines" = "Cronologías públicas";
 "Public" = "Público";
 "Publish At" = "Publicar el";
+"Publish Now" = "Publicar ahora";
 "Publish a post with the room link" = "Hacer una publicación con el enlace a la sala";
 "Publish public posts via Atom" = "Difundir las publicaciones públicas por Atom";
 "Quote Post" = "Citar publicación";

@@ -60,6 +60,7 @@
 "5 minutes" = "5 分鐘";
 "A boost needs approval from the author." = "轉發需要作者核准。";
 "A newer draft exists on the server. Your edits are still on this device." = "伺服器上有較新的草稿。你的編輯內容仍保留在這部裝置上。";
+"This article has changed on the server. Your edits are still on this device." = "伺服器上的這篇文章已變更。你的編輯內容仍保留在這部裝置上。";
 "A restricted account moved to another account" = "有受限帳號搬家至另一個帳號";
 "A room holds at least two people." = "聊天室的人數上限至少須為兩人。";
 "A subscribed block list could not be updated" = "無法更新訂閱的封鎖清單";
@@ -290,6 +291,7 @@
 "Create a list in Lists to add this account." = "若要加入這個帳號，請先在「列表」中建立列表。";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "目前與搜尋索引的設定連動。變更此開關後，訂閱源將獨立設定。";
 "Currently scheduled for %@" = "目前排程於 %@";
+"The scheduled time has passed. Choose a new one." = "預定時間已過。請選擇新的時間。";
 "Custom Emoji" = "自訂表情符號";
 "Custom emoji requests" = "自訂表情符號申請";
 "Customize Account Default" = "自訂帳號預設值";
@@ -753,6 +755,7 @@
 "Public Timelines" = "公開時間軸";
 "Public" = "公開";
 "Publish At" = "發布時間";
+"Publish Now" = "立即發布";
 "Publish a post with the room link" = "發布附有聊天室連結的貼文";
 "Publish public posts via Atom" = "以 Atom 發布公開貼文";
 "Quote Post" = "引用貼文";

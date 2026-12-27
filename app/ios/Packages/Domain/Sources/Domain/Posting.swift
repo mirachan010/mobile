@@ -38,6 +38,8 @@ public struct PostDraft: Sendable, Hashable, Codable, Identifiable {
     public var savedMedia: [SavedMedia]?
     public var serverID: String?
     public var serverETag: String?
+    /// What the server held when this copy was read from it, or last saved to it.
+    public var savedContent: DraftContent?
     public var scheduledAt: Date?
     public var policyJSON: Data?
     public var delivery: DraftDelivery?

@@ -23,7 +23,8 @@ struct ComposerScreen: View {
     @State private var options = false
     @State private var showingWarning = false
     @State private var editingPoll = false
-    @State private var publishAt = Date.now.addingTimeInterval(3600)
+    @State private var inAnHour = Date.now.addingTimeInterval(3600)
+    @State private var scheduling = false
     @State private var pickingEmoji = false
     @State private var inlineImage: PhotosPickerItem?
     @State private var uploadingImage = false
@@ -77,21 +78,16 @@ struct ComposerScreen: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", action: close)
                         .confirmationDialog(
-                            "Keep this draft?", isPresented: $closing, titleVisibility: .visible
-                        ) {
-                            if !model.hasUnsavedChanges { Button("Save Draft") { dismiss() } }
-                            Button(
-                                changesPublished ? LocalizedStringKey("Discard Changes") : "Delete Draft",
-                                role: .destructive, action: model.deleteDraft)
-                            Button("Keep Editing", role: .cancel) {}
-                        }
+                            closingTitle, isPresented: $closing, titleVisibility: .visible
+                        ) { closingActions(keepRole: nil) }
+                        .disabled(model.isFinishing)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(model.draft.editingArticleID == nil ? LocalizedStringKey("Post") : "Save Changes") {
+                    Button(sendTitle) {
                         hideKeyboard()
-                        model.send()
+                        Task { await model.confirm(using: client) }
                     }
-                    .disabled(!model.canSend || uploadingImage)
+                    .disabled(!model.canSend || uploadingImage || model.isFinishing)
                 }
             }
             .sheet(isPresented: $pickingEmoji, onDismiss: { writing = true }) {
@@ -101,7 +97,13 @@ struct ComposerScreen: View {
                     }
                 }
             }
-            .sheet(isPresented: $options, onDismiss: { if !model.isFinished { writing = true } }) {
+            .sheet(
+                isPresented: $options,
+                onDismiss: {
+                    model.needsTime = false
+                    if !model.isFinished { writing = true }
+                }
+            ) {
                 settings
             }
             .sheet(isPresented: $editingPoll, onDismiss: { writing = true }) {
@@ -121,11 +123,15 @@ struct ComposerScreen: View {
                 guard firstAppearance else { return }
                 firstAppearance = false
                 showingWarning = !model.draft.spoilerText.isEmpty
-                if let date = model.draft.scheduledAt, date > .now { publishAt = date }
                 await Task.yield()
                 guard field == nil, !writing, !Task.isCancelled else { return }
                 selection = TextSelection(insertionPoint: model.draft.text.endIndex)
                 writing = true
+            }
+            .onChange(of: model.needsTime) {
+                guard model.needsTime else { return }
+                scheduling = true
+                options = true
             }
             .onChange(of: model.isFinished) {
                 if model.isFinished {
@@ -146,16 +152,24 @@ struct ComposerScreen: View {
                     get: { model.focus(of: focal.attachment) },
                     set: { model.setFocus($0, of: focal.attachment) }))
         }
-        .interactiveDismissDisabled(model.hasUnsavedChanges || model.isAddingMedia || uploadingImage)
+        .modifier(
+            SwipeToClose(
+                blocked: model.hasUnsavedChanges || model.isAddingMedia || uploadingImage || model.isFinishing,
+                asks: model.hidesChanges, canKeep: model.keepsAtOnce, title: closingTitle,
+                actions: closingActions(keepRole: .close))
+        )
+        .task {
+            // Without an answer the changes can still be edited. Saving compares the versions again.
+            if let client { try? await model.compareWithServer(using: client) }
+        }
         .task(id: previewRequest) {
             if let client = client as? any SocialService { await model.restoreSource(using: client) }
         }
         .task(id: model.draft) {
-            guard let client, model.draft.article != nil, model.draft != model.lastSaved else { return }
+            guard let client, model.autosaves else { return }
             do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
             // A new keystroke cancels the debounce, never a write whose returned ETag we need.
-            let write = Task { await model.autosave(using: client) }
-            await write.value
+            await model.autosave(using: client)
         }
         .onChange(of: model.draft.media) { before, after in
             // An article autosave replaces the staged cover with the server attachment.
@@ -179,8 +193,34 @@ struct ComposerScreen: View {
         }
     }
 
-    /// Whether the draft changes something the server already has, which deleting the draft leaves as it is.
-    private var changesPublished: Bool { model.draft.editingArticleID != nil || model.draft.serverID != nil }
+    private var sendTitle: LocalizedStringKey {
+        if model.draft.editingArticleID != nil { return "Save Changes" }
+        return model.draft.scheduledAt == nil ? "Post" : "Schedule"
+    }
+
+    private var closingTitle: LocalizedStringKey {
+        model.draft.editingArticleID == nil ? "Keep this draft?" : "Discard Your Changes?"
+    }
+
+    /// What can become of the draft when the composer closes. The one that keeps it has the role `keepRole`.
+    @ViewBuilder private func closingActions(keepRole: ButtonRole?) -> some View {
+        if let keeping = model.keeping {
+            Button(keeping.title, role: keepRole) {
+                Task { if await model.keep(using: client) { dismiss() } }
+            }
+        }
+        Button(
+            model.draft.isServerCopy ? LocalizedStringKey("Discard Changes") : "Delete Draft", role: .destructive
+        ) {
+            Task { await model.discard(using: client) }
+        }
+        Button("Keep Editing", role: .cancel) {}
+    }
+
+    /// The time in the picker: the one chosen here, that of the schedule, or an hour from now.
+    private var publishAt: Date {
+        model.chosenTime ?? model.draft.scheduledAt.flatMap { $0 > .now ? $0 : nil } ?? inAnHour
+    }
 
     private func hideKeyboard() {
         field = nil
@@ -190,12 +230,10 @@ struct ComposerScreen: View {
     private func close() {
         hideKeyboard()
         model.cancelImport()
-        if model.hasContent {
+        if model.asksBeforeClosing {
             closing = true
-        } else if changesPublished {
-            dismiss()
         } else {
-            model.deleteDraft()
+            Task { await model.discard(using: client) }
         }
     }
 
@@ -438,14 +476,24 @@ struct ComposerScreen: View {
                     Section {
                         Button("Save Draft on Server", systemImage: "tray.and.arrow.down", action: model.saveOnServer)
                             .disabled(!model.canSaveOnServer || uploadingImage)
-                        DisclosureGroup("Schedule Post") {
+                        DisclosureGroup("Schedule Post", isExpanded: $scheduling) {
+                            if let time = model.draft.scheduledAt, time <= .now {
+                                Text("The scheduled time has passed. Choose a new one.").foregroundStyle(.orange)
+                            }
                             if let zone = timeZone.nameWhenForeign() {
                                 LabeledContent("Time Zone", value: zone)
                             }
-                            DatePicker("Publish At", selection: $publishAt, in: Date.now...)
+                            DatePicker(
+                                "Publish At",
+                                selection: Binding(get: { publishAt }, set: { model.chosenTime = $0 }),
+                                in: Date.now...)
                             Button("Schedule Post") { model.schedule(at: publishAt) }
                                 .disabled(
                                     !model.canSaveOnServer || uploadingImage || !model.canSend || publishAt <= .now)
+                        }
+                        if model.draft.scheduledAt != nil {
+                            Button("Publish Now", systemImage: "paperplane", action: model.send)
+                                .disabled(!model.canSend || uploadingImage)
                         }
                     }
                 }
@@ -507,16 +555,20 @@ struct ComposerScreen: View {
             Text("Draft not saved. Check the space available on this device.").foregroundStyle(.red)
             Button("Retry Save", action: model.save)
         }
-        if canUseServer {
-            if model.serverConflict {
+        if model.serverConflict {
+            if model.draft.editingArticleID == nil {
                 Text("A newer draft exists on the server. Your edits are still on this device.")
-                Button("Save as a New Draft") { model.saveAsCopy() }
-            } else if model.isAutosaving {
+            } else {
+                Text("This article has changed on the server. Your edits are still on this device.")
+            }
+            Button("Save as a New Draft") { model.saveAsCopy() }
+        } else if canUseServer {
+            if model.isAutosaving {
                 ProgressView("Saving article…")
             } else if model.autosaveFailed, let client {
                 Text("Article saved on this device only.")
                 Button("Retry Autosave") { Task { await model.autosave(using: client) } }
-            } else if model.lastSaved == model.draft, model.draft.article != nil {
+            } else if model.isOnServer, model.draft.article != nil {
                 Label("Article saved on server", systemImage: "checkmark")
             }
             if let date = model.draft.scheduledAt {
@@ -699,6 +751,36 @@ struct ComposerScreen: View {
         Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
     }
 
+}
+
+/// Asks before a swipe closes the composer with a change that only this device has. The dialog of the system needs iOS
+/// 27: before that, and where nothing can keep the change, such a swipe does not close it and the Close button asks.
+private struct SwipeToClose<Actions: View>: ViewModifier {
+    let blocked: Bool
+    let asks: Bool
+    let canKeep: Bool
+    let title: LocalizedStringKey
+    let actions: Actions
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            content
+                .interactiveDismissDisabled(blocked || (asks && !canKeep))
+                .dismissalConfirmationDialog(title, shouldPresent: asks && canKeep && !blocked) { actions }
+        } else {
+            content.interactiveDismissDisabled(blocked || asks)
+        }
+    }
+}
+
+extension PostComposer.Keeping {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .draft: "Save Draft"
+        case .copy: "Save as a New Draft"
+        case .changes: "Save Changes"
+        }
+    }
 }
 
 private struct ComposerIconStyle: ButtonStyle {

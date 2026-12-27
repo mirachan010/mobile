@@ -79,12 +79,12 @@ import Testing
         }
     }
 
-    private struct NoServer: ServerSelection {
+    struct NoServer: ServerSelection {
         func load() -> ChosenServer? { nil }
         func save(_ server: ChosenServer?) {}
     }
 
-    private nonisolated final class ChangingAccounts: ReaderAccounts, SocialAccounts {
+    nonisolated final class ChangingAccounts: ReaderAccounts, SocialAccounts {
         let list: Mutex<[SignedInAccount]>
         let service: StubSocial
         let (stream, changes) = AsyncStream<[SignedInAccount]>.makeStream()

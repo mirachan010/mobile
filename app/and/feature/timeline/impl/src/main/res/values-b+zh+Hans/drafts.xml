@@ -5,6 +5,7 @@
     <string name="drafts_boosts">转发</string>
     <string name="drafts_confirm_delete">删除此草稿并取消定时发布？</string>
     <string name="drafts_confirm_publish">立即发布已保存的版本？</string>
+    <string name="compose_edit_conflict">服务器上的这篇帖子已更改。请将你的编辑另存为副本，或放弃编辑并重新加载。</string>
     <string name="drafts_conflict">服务器上的草稿已更改。请将你的编辑另存为副本，或放弃编辑并重新加载。</string>
     <string name="drafts_copy">保存副本</string>
     <string name="drafts_cover">添加封面图片</string>

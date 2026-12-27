@@ -342,6 +342,56 @@ class ComposeViewModelTest {
         }
     }
 
+    /** The app was killed while a post was edited, so that the changes stayed on this device. */
+    private fun leftover(text: String, from: PostDraft?) = PostDraft(text, editedPostId = "post", editedFrom = from)
+
+    @Test
+    fun aCopyLeftFromEditingAPostIsHeldAgainstWhatItSaysNow() {
+        val edit = ComposeKey(origin, "me", editPostId = "post")
+        val old = PostDraft("Old", editedPostId = "post")
+        val new = PostDraft("New", editedPostId = "post")
+
+        server.source = old
+        outbox.drafts["edit:post"] = leftover("Mine", old)
+        editing(edit) { editor ->
+            assertEquals("Mine", editor.draft?.text)
+            assertFalse(editor.conflict)
+            editor.close()
+            assertEquals(Leaving.CHANGES, editor.leaving)
+        }
+
+        server.source = new
+        outbox.drafts["edit:post"] = leftover("Old", old)
+        editing(edit) { editor ->
+            assertEquals("New", editor.draft?.text)
+            assertFalse(editor.conflict)
+            editor.close()
+            assertTrue(editor.closed)
+        }
+
+        // The version before this one did not keep what the post said.
+        for (from in listOf(old, null)) {
+            outbox.drafts["edit:post"] = leftover("Mine", from)
+            editing(edit) { editor ->
+                assertEquals("Mine", editor.draft?.text)
+                assertTrue(editor.conflict)
+                editor.send()
+                assertEquals(R.string.compose_edit_conflict, editor.notice)
+                assertTrue(outbox.queue.isEmpty())
+                editor.reload()
+                assertEquals("New", editor.body.text.toString())
+                assertFalse(editor.conflict)
+            }
+        }
+
+        outbox.drafts["edit:post"] = leftover("Mine", old)
+        editing(edit) { editor ->
+            editor.saveRemote(copy = true)
+            assertEquals("Mine" to Delivery(DeliveryKind.SAVE), outbox.queue.single())
+            assertNull(outbox.sent.single().editedPostId)
+        }
+    }
+
     @Test
     fun aScheduledDraftGoesOutWithItsTime() = editing { editor ->
         val time = System.currentTimeMillis() + 3_600_000
