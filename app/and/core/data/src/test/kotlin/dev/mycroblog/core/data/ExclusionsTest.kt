@@ -169,7 +169,7 @@ class ExclusionsTest {
         notifications = NotificationRepository(engine, database, accounts, sync)
         social = SocialRepository(engine, database, accounts)
         val storage = OutboxStorage(queue, folder.newFolder(), scheduler) { error("No media") }
-        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         for (timeline in listOf(HomeTimeline, PublicTimeline.FEDERATED)) {
             assertEquals(TimelineLoad.Loaded, sync.refresh(context, timeline))
         }

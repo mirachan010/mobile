@@ -237,7 +237,7 @@ class StoreOrderTest {
         }
         val storage = OutboxStorage(queue, folder.newFolder(), scheduler)
         drafts = DraftRepository(engine, accounts, storage, database, sync)
-        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned)
         assertEquals(TimelineLoad.Loaded, sync.refresh(context, HomeTimeline))
     }
 

@@ -156,7 +156,7 @@ object OutboxModule {
         social: SocialRepository,
         timelines: TimelineSync,
     ): SocialActionRepository =
-        SocialActionRepository(engine, accounts, database, storage, social::relationship, timelines)
+        SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned, timelines)
 
     @Provides
     fun socialActions(actions: SocialActionRepository): SocialActions = actions

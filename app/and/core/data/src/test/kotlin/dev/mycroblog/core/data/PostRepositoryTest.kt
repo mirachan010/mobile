@@ -153,7 +153,7 @@ class PostRepositoryTest {
         engine.close()
     }
 
-    private fun actions() = SocialActionRepository(engine, accounts, cache, storage, { _, _, _ -> }) { now }
+    private fun actions() = SocialActionRepository(engine, accounts, cache, storage, { _, _, _ -> }, {}) { now }
 
     @Test
     fun reactingAndUndoingUseTheReturnedCountsInTheSharedCache() = runBlocking {

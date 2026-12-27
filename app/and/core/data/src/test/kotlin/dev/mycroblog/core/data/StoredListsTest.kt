@@ -185,7 +185,9 @@ class StoredListsTest {
         threads = ThreadSync(engine, database, accounts)
         notifications = NotificationRepository(engine, database, accounts, sync)
         social = SocialRepository(engine, database, accounts, sync)
-        actions = SocialActionRepository(engine, accounts, database, storage, social::relationship, sync)
+        actions = SocialActionRepository(
+            engine, accounts, database, storage, social::relationship, social::pinned, sync,
+        )
         tools = AccountToolRepository(engine, accounts, sync)
     }
 

@@ -373,6 +373,19 @@ class SocialRepository @Inject constructor(
         val id = value.id.toString()
         if (value.blocking != true) dao.removeSocial(context.key, SocialFeed(SocialKind.BLOCKS).key, id)
         if (value.muting != true) dao.removeSocial(context.key, SocialFeed(SocialKind.MUTES).key, id)
+        val own = context.accountId ?: return
+        // What the token may not see is absent.
+        if (value.following == false) dao.removeSocial(context.key, SocialFeed(SocialKind.FOLLOWING, own).key, id)
+        if (value.followedBy == false) dao.removeSocial(context.key, SocialFeed(SocialKind.FOLLOWERS, own).key, id)
+    }
+
+    /** Reads the stored lists of the reader's own posts that show pins again, as far as they were read. */
+    internal suspend fun pinned(context: ReaderContext) {
+        val own = context.accountId ?: return
+        for (scope in listOf(ProfileScope.POSTS, ProfileScope.REPLIES)) {
+            val feed = SocialFeed(SocialKind.PROFILE, own, scope)
+            if (dao.social(context.key, feed.key).isNotEmpty()) read(context, feed, Read.AGAIN)
+        }
     }
 
     private fun Relationship.encoded() = json.encodeToString(
@@ -411,8 +424,11 @@ class SocialRepository @Inject constructor(
         return FollowedResult(known, (result as? TimelineLoad.Failed)?.failure)
     }
 
-    /** Why a page is read: the reader asked for the newest or for the next one, or the stream may have missed some. */
-    private enum class Read { REFRESH, OLDER, CATCH_UP }
+    /**
+     * Why a page is read: the reader asked for the newest or for the next one, the stream may have missed
+     * some, or a change of the reader moved some.
+     */
+    private enum class Read { REFRESH, OLDER, CATCH_UP, AGAIN }
 
     override suspend fun load(context: ReaderContext, feed: SocialFeed, older: Boolean): TimelineLoad =
         read(context, feed, if (older) Read.OLDER else Read.REFRESH)
@@ -449,7 +465,9 @@ class SocialRepository @Inject constructor(
                 for (number in 1..TimelineSync.MAX_PAGES) {
                     cursor = incoming.fetch(cursor?.let(::queryValue))
                     if (older || cursor == null) break
-                    if (isStale) {
+                    if (reason == Read.AGAIN) {
+                        if (incoming.rows.size >= known.size) break
+                    } else if (isStale) {
                         if (before.drop(1).indexOfLast { row -> incoming.rows.any { it.id == row.id } } >= place) break
                     } else if (!keepsTail || joined.isEmpty() || incoming.rows.any { it.id in joined }) {
                         break
@@ -924,6 +942,7 @@ class SocialRepository @Inject constructor(
             else -> Unit
         }
         if (action is CommunityAction.Restore) accounts.refreshUnread(context, client)
+        if (action is CommunityAction.Read) notifications?.announcementRead(context, action.id)
     }
 
     /** What a change made of the stored lists, whichever page of them it is on. */
@@ -944,7 +963,6 @@ class SocialRepository @Inject constructor(
                         }
                     }
                 }
-        if (action is CommunityAction.Read) notifications?.announcementRead(context, action.id)
                 dao.removeSocial(context.key, feed.key, action.id)
             }
 
