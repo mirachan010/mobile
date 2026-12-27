@@ -127,8 +127,10 @@ struct PostComposerTests {
             draft.text = "Kept"
             draft.language = none
             draft.serverID = "server"
+            draft.savedContent = draft.content
             for (queue, sent) in [
-                ({ $0.send() }, device), ({ $0.schedule(at: .distantFuture) }, device), ({ $0.saveOnServer() }, none),
+                ({ $0.send() }, device), ({ $0.schedule(at: .now.addingTimeInterval(86_400)) }, device),
+                ({ $0.saveOnServer() }, none),
             ] as [((PostComposer) -> Void, String)] {
                 let outbox = RecordingOutbox()
                 let model = PostComposer(account: author, outbox: outbox, draft: draft) {}
@@ -170,7 +172,7 @@ struct PostComposerTests {
     @Test func postsCarryLanguagesWithoutTheRegion() {
         #expect(LanguageNames.tag(for: "ja-JP") == "ja")
         #expect(LanguageNames.tag(for: "en_GB") == "en")
-        #expect(LanguageNames.tag(for: "zh-Hant-TW") == "zh-Hant")
+        #expect(LanguageNames.tag(for: "zh-Hant-TW") == "zh-TW")
         #expect(LanguageNames.unique(["ja", "en", "ja"]) == ["ja", "en"])
     }
 
@@ -481,6 +483,81 @@ struct PostComposerTests {
         #expect(!draft.isNewMessage)
         #expect(draft.visibility == .direct)
         #expect(draft.replyTo == post.id)
+    }
+
+    @Test(arguments: PostVisibility.allCases)
+    func aReplyStartsWithTheAuthorAndThoseThePostMentions(_ visibility: PostVisibility) {
+        let zoe = Account(id: "zoe", displayName: [], handle: "@zoe", avatar: nil)
+        var post = Post(id: "post", accountID: zoe.id, visibility: visibility, createdAt: .now, content: [])
+        post.actions = PostActions(
+            favourited: false, boosted: false, bookmarked: false, allowsBoost: true, allowsReply: true,
+            mentions: ["zoe": "@zoe", "bob": "@bob@two.example", author.accountID: "@alice"])
+        let draft = PostComposer.newDraft(replyingTo: TimelineItem(id: post.id, post: post, author: zoe), as: author)
+        #expect(draft.text == "@zoe @bob@two.example ")
+        #expect(!PostComposer(account: author, outbox: RecordingOutbox(), draft: draft) {}.hasContent)
+    }
+
+    @Test func aReplyFromAConversationIsForAllOfIt() {
+        func person(_ id: String) -> Account { Account(id: id, displayName: [], handle: "@" + id, avatar: nil) }
+        let all = [person("bob"), person("zoe"), person(author.accountID)]
+        func text(_ visibility: PostVisibility) -> String {
+            let post = Post(id: "post", accountID: "zoe", visibility: visibility, createdAt: .now, content: [])
+            let item = TimelineItem(id: post.id, post: post, author: person("zoe"))
+            return PostComposer.newDraft(replyingTo: item, in: all, as: author).text
+        }
+        #expect(text(.direct) == "@zoe @bob ")
+        #expect(text(.public) == "@zoe ")
+    }
+
+    @Test func onlyOthersVoteInAPoll() {
+        let zoe = Account(id: "zoe", displayName: [], handle: "@zoe", avatar: nil)
+        var post = Post(id: "post", accountID: zoe.id, createdAt: .now, content: [])
+        #expect(!TimelineItem(id: post.id, post: post, author: zoe).takesVote(of: author.accountID))
+        post.poll = PostPoll(
+            id: "poll", options: [.init(title: "A", votes: 1), .init(title: "B", votes: 0)], multiple: false,
+            voted: false, ownVotes: [], expired: false, expiresAt: nil, votes: 1)
+        let item = TimelineItem(id: post.id, post: post, author: zoe)
+        #expect(item.takesVote(of: author.accountID))
+        #expect(!item.takesVote(of: zoe.id))
+    }
+
+    @Test func thePostAboutANewRoomNamesIt() {
+        #expect(RoomEditor.opening(of: "Tea ") == "I opened a voice room: Tea")
+        #expect(RoomEditor.opening(of: " ") == "I opened a voice room.")
+    }
+
+    @Test func aReplyToMyOwnPostThatMentionsNobodyStartsEmpty() {
+        let me = Account(id: author.accountID, displayName: [], handle: "@alice", avatar: nil)
+        let post = Post(id: "mine", accountID: me.id, visibility: .public, createdAt: .now, content: [])
+        let draft = PostComposer.newDraft(replyingTo: TimelineItem(id: post.id, post: post, author: me), as: author)
+        #expect(draft.text.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("やった", "", "やった :blob:"), ("a1", "b", "a1 :blob: b"), ("note:", "", "note: :blob:"),
+        ("x:cat:", "", "x:cat: :blob:"), (":cat:", "", ":cat::blob:"), ("!", ":cat: b", "!:blob::cat: b"),
+        ("", ":cat:b", ":blob: :cat:b"), ("(", ")", "(:blob:)"),
+    ])
+    func aPickedShortcodeIsSetApartFromWordsAndColonsOnly(_ before: String, _ after: String, _ expected: String) {
+        #expect(before + EmojiInsertion.spaced(":blob:", after: before[...], before: after[...]) + after == expected)
+        #expect(EmojiInsertion.spaced("🎉", after: before[...], before: after[...]) == "🎉")
+    }
+
+    @Test func mediaAreSensitiveUnderAWarningAndATextNever() {
+        var draft = PostDraft()
+        draft.sensitive = true
+        draft.spoilerText = "Spoiler"
+        #expect(!draft.marksSensitive)
+        draft.media = [DraftMedia(id: "a", name: "a", mimeType: "image/png")]
+        #expect(draft.marksSensitive)
+        draft.sensitive = false
+        #expect(draft.marksSensitive)
+        draft.spoilerText = " "
+        #expect(!draft.marksSensitive)
+        draft.article = ArticleDraft()
+        draft.sensitive = true
+        draft.media = []
+        #expect(draft.marksSensitive)
     }
 
     @Test func aFailedWriteKeepsTheEditorOpen() {

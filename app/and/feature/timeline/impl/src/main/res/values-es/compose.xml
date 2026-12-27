@@ -8,11 +8,6 @@
     <string name="compose_language">Idioma</string>
     <string name="compose_language_none">Sin definir</string>
     <string name="compose_audience">Visibilidad</string>
-    <string name="compose_public">Público</string>
-    <string name="compose_local">Local</string>
-    <string name="compose_unlisted">No listado</string>
-    <string name="compose_private">Seguidores</string>
-    <string name="compose_direct">Cuentas mencionadas</string>
     <string name="compose_attach">Añadir multimedia</string>
     <string name="compose_description">Descripción del archivo</string>
     <string name="compose_sensitive">Multimedia sensible</string>

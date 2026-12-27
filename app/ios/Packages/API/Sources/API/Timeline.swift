@@ -46,6 +46,8 @@ extension APIClient {
         switch status {
         case 404: return .notFound
         case 429: return .rateLimited(retryAfter: answer.headers.retryAfter)
+        // The first request with the same key still runs. No other conflict says when to try again.
+        case 409 where answer.headers.retryAfter != nil: return .rateLimited(retryAfter: answer.headers.retryAfter)
         default:
             switch answer.body {
             case .applicationProblemJson(let problem): return .problem(title: problem.title, status: problem.status)
@@ -118,7 +120,7 @@ extension Post {
             accountID: status.account.id,
             boostOf: status.boost?.id,
             inReplyToID: status.inReplyToId,
-            visibility: PostVisibility(rawValue: status.visibility.rawValue) ?? .direct,
+            visibility: PostVisibility(rawValue: status.visibility.rawValue),
             url: status.url.flatMap(URL.init(string:)),
             createdAt: status.createdAt,
             editedAt: status.editedAt,
@@ -179,6 +181,8 @@ extension Post {
         actions?.muted = status.muted
         actions?.reaction = summary.first(where: \.me)?.name
         actions?.allowsQuote = status.permissions?.value1.quote.value1 != .denied
+        let tagLinks = status.tags.flatMap { tag in (tag.links ?? []).map { ($0, tag.name) } }
+        if !tagLinks.isEmpty { hashtagLinks = Dictionary(tagLinks, uniquingKeysWith: { first, _ in first }) }
         if includingQuote, let payload = status.quote?.value1 {
             let state = payload.state.rawValue
             var item: TimelineItem?

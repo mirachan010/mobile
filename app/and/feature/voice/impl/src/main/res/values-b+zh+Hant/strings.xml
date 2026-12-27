@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">誰可以加入</string>
     <string name="voice_who_can_speak">誰可以發言</string>
     <string name="voice_opening_post">開場貼文</string>
+    <string name="voice_opening_text">我開了一個語音聊天室：%1$s</string>
+    <string name="voice_opening_text_unnamed">我開了一個語音聊天室。</string>
     <string name="voice_save">儲存</string>
     <string name="voice_restricted">這個聊天室開放中，但這個帳號無法使用。</string>
     <string name="voice_room_ended">這個聊天室已結束</string>

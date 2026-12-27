@@ -25,6 +25,45 @@ struct DraftTests {
         #expect(transport.sent.first?.request.path?.hasSuffix("/media/image") == true)
     }
 
+    /// Every way to write a post or a draft, by the operation that the server answers.
+    private static let writes: [String: @Sendable (APIClient) async throws -> Void] = {
+        var article = PostDraft()
+        article.text = "Text"
+        article.article = ArticleDraft(title: "Trip")
+        var edit = article
+        edit.editingArticleID = "article"
+        var saved = article
+        saved.serverID = "draft"
+        saved.serverETag = "1"
+        let (new, changed, kept) = (article, edit, saved)
+        return [
+            "createStatus": {
+                var post = PostDraft()
+                post.text = "Text"
+                _ = try await $0.createStatus(post, mediaIDs: [], key: "key")
+            },
+            "publishArticle": { _ = try await $0.publishArticle(new, mediaIDs: [], key: "key") },
+            "editArticle": { _ = try await $0.publishArticle(changed, mediaIDs: [], key: "key") },
+            "createDraft": { _ = try await $0.saveDraftVersion(new, mediaIDs: [], key: "key") },
+            "updateDraft": { _ = try await $0.saveDraftVersion(kept, mediaIDs: [], key: "key") },
+            "scheduleDraft": { try await $0.scheduleDraft("draft", at: .now, key: "key") },
+            "publishDraft": { _ = try await $0.publishDraft("draft", key: "key") },
+        ]
+    }()
+
+    @Test(arguments: writes.keys.sorted())
+    func aRepeatOfARequestThatStillRunsIsToWaitAndNotRefused(_ name: String) async throws {
+        let write = try #require(Self.writes[name])
+        func error(_ headers: [HTTPField.Name: String]) async -> TimelineLoadError? {
+            let transport = ThreadRequestTests.answer(
+                .conflict, headers: headers, body: ThreadRequestTests.problem(409))
+            let client = APIClient(origin: origin, transport: transport)
+            return await ThreadRequestTests.error { try await write(client) }
+        }
+        #expect(await error([.retryAfter: "1"]) == .rateLimited(retryAfter: 1))
+        #expect(await error([:]) == .problem(title: "Problem", status: 409))
+    }
+
     @Test func aShareLinkIsScopedAndUsesTheLastValueAndReplyPrecedence() throws {
         let url = URL(
             string:
@@ -37,6 +76,17 @@ struct DraftTests {
         #expect(!link.isURI)
         #expect(link.visibility == nil)
         #expect(SharedLink(url, for: URL(string: "https://other.org")!) == nil)
+    }
+
+    @Test func aSharedReplyHasTheMentionsBeforeItsText() async throws {
+        let body = String(decoding: try SharedFixture.data("thread/status.json"), as: UTF8.self)
+        let client = APIClient(origin: origin, transport: ThreadRequestTests.answer(.ok, body: body))
+        let link = try #require(
+            SharedLink(URL(string: "https://example.org/share?text=Hello&replyId=r")!, for: origin))
+        let me = SignedInAccount(origin: origin, accountID: "me", username: "me", displayName: "Me")
+        let draft = try await client.sharedDraft(link, as: me, defaults: PostingDefaults(visibility: .public))
+        #expect(draft.replyTo != nil)
+        #expect(draft.text == "@carol Hello")
     }
 
     @Test func customEmojiRetainAliasesCategoryAndStaticImage() async throws {

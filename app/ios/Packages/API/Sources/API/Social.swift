@@ -3,6 +3,9 @@ import Foundation
 import GeneratedAPI
 
 extension APIClient: SocialService {
+    /// The most that a search by prefix gives. It has no further pages.
+    private static let searchLimit = 20
+
     public func canSearchPosts() async throws -> Bool {
         switch try await generated.getInstance() {
         case .ok(let response): return try response.body.json.fullTextSearch.available
@@ -50,13 +53,14 @@ extension APIClient: SocialService {
         case .accounts(let query):
             return try await accountMatches(query)
         case .followedAccounts(let query):
-            switch try await generated.searchAccounts(query: .init(q: query, following: true)) {
+            switch try await generated.searchAccounts(query: .init(q: query, following: true, limit: Self.searchLimit))
+            {
             case .ok(let response):
                 return SocialPage(entries: try response.body.json.items.map { .account(Account($0)) })
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .tags(let query):
-            switch try await generated.searchTags(query: .init(q: query)) {
+            switch try await generated.searchTags(query: .init(q: query, limit: Self.searchLimit)) {
             case .ok(let response):
                 return SocialPage(
                     entries: try response.body.json.items.map { .tag(name: $0.name, count: $0.statusesCount) })
@@ -139,7 +143,7 @@ extension APIClient: SocialService {
         let url = name.lowercased().hasPrefix("https://") || name.lowercased().hasPrefix("http://")
         var matches: [Account] = []
         if !url {
-            switch try await generated.searchAccounts(query: .init(q: name)) {
+            switch try await generated.searchAccounts(query: .init(q: name, limit: Self.searchLimit)) {
             case .ok(let response): matches = try response.body.json.items.map { Account($0) }
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
@@ -445,9 +449,11 @@ extension APIClient: SocialService {
                 let attachments = post.media.map {
                     Components.Schemas.StatusMediaItem(id: $0.id, description: $0.description)
                 }
+                let warned = !source.warning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 // Without a language the server would give the post the account's default.
                 let request = Components.Schemas.EditStatusRequest(
-                    text: source.text, spoilerText: source.warning, sensitive: post.isSensitive,
+                    text: source.text, spoilerText: source.warning,
+                    sensitive: !attachments.isEmpty && (post.isSensitive || warned),
                     language: LanguageNames.chosen(source.language) ?? LanguageNames.undetermined, media: attachments)
                 switch try await generated.editStatus(
                     path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(request))

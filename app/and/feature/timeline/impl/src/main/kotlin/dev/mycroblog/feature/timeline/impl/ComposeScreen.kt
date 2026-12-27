@@ -548,7 +548,7 @@ private fun Toolbar(
     }
     if (emoji) {
         EmojiDialog(rememberEmojiCatalog(view.context), { emoji = false }) {
-            view.insert(it)
+            view.insertEmoji(it)
             chosen++
         }
     }
@@ -570,7 +570,7 @@ private fun Conflict(view: ComposeViewModel, draft: PostDraft, enabled: Boolean)
         Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Outlined.Warning, null)
-                Text(stringResource(R.string.drafts_conflict))
+                Text(stringResource(view.conflictText))
             }
             Row(Modifier.align(Alignment.End)) {
                 TextButton(view::reload, enabled = enabled && view.work == null) {

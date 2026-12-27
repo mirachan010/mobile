@@ -430,17 +430,19 @@ private fun ContextRoot(
     }
 
     val pushTap by viewModel.pushTap.collectAsStateWithLifecycle()
-    LaunchedEffect(reader, pushTap) {
-        val tap = pushTap?.takeIf { it.context == reader } ?: return@LaunchedEffect
-        state.showNotifications()
-        val item = viewModel.resolve(tap)
-        if (item != null && viewModel.pushTap.value === tap &&
-            state.selected == TopLevelDestination.NOTIFICATIONS && state.shownStacks.last().size == 1
-        ) {
-            notifications.open(tap.context, item, state::openDetail)
-        }
-        viewModel.handled(tap)
-    }
+    OpensAlert(
+        pushTap?.takeIf { it.context == reader },
+        resolve = {
+            state.showNotifications()
+            viewModel.resolve(it)
+        },
+        isWaiting = { tap ->
+            viewModel.pushTap.value === tap && state.selected == TopLevelDestination.NOTIFICATIONS &&
+                state.shownStacks.last().size == 1
+        },
+        open = { tap, item -> notifications.open(tap.context, item, state::openDetail) },
+        handled = viewModel::handled,
+    )
 
     val entryProvider = entryProvider<NavKey> {
         timelineEntries(

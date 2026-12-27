@@ -129,29 +129,36 @@ class PushRepository @Inject constructor(
             // If a newer synchronization supersedes this worker, keep the registration or its deletion durable.
             withContext(NonCancellable) { register(relay, account, token, serverKey) } ?: return false
         }
-        // Token rotation belongs only to the relay. The server's endpoint and Web Push keys stay unchanged.
-        val rotated = token != current.token
-        val key = if (rotated) {
-            current.serverKey
-        } else {
-            authorizedClient(engine, session).use { server -> subscribe(PushClient(server), current, stored != null) }
-                ?: return false
+        if (stored != null) {
+            // The relay may have ended the registration, which only a token revives, also one that it knows.
+            if (!change(relay, context, current, "token" to token)) return false
+            // Token rotation belongs only to the relay. The server's endpoint and Web Push keys stay unchanged.
+            if (token != current.token) return true
         }
-        val changes = buildMap {
-            if (rotated) put("token", token)
-            if (key != current.serverKey) put("vapidKey", key)
-        }
-        if (changes.isEmpty()) return true
+        val key = authorizedClient(engine, session).use { server ->
+            subscribe(PushClient(server), current, stored != null)
+        } ?: return false
+        return key == current.serverKey || change(relay, context, current, "vapidKey" to key)
+    }
+
+    /** Changes a registration at the relay, and here. One that the relay does not have is made anew the next time. */
+    private suspend fun change(
+        relay: HttpClient,
+        context: ReaderContext,
+        current: Subscription,
+        change: Pair<String, String>,
+    ): Boolean {
         val response = relay.patch("$REGISTRATIONS/${current.relay.id}") {
             bearerAuth(current.relay.secret)
             contentType(ContentType.Application.Json)
-            setBody(changes)
+            setBody(mapOf(change))
         }
         if (response.status.value == 404) store.retire(context.key)
         if (!response.status.isSuccess()) return false
         store.edit { state ->
             if (state.subscriptions[context.key]?.relay != current.relay) return@edit state
-            val updated = current.copy(token = token, serverKey = key)
+            val (name, value) = change
+            val updated = if (name == "token") current.copy(token = value) else current.copy(serverKey = value)
             state.copy(subscriptions = state.subscriptions + (context.key to updated))
         }
         return true

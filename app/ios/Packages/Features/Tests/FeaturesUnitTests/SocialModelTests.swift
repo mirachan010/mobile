@@ -40,11 +40,20 @@ struct SocialModelTests {
     @Test func routesOnlyStructuredServerLinks() {
         let url = "https://example.org/@alice"
         let mention = ContentLink(kind: .mention, href: url)
-        #expect(mention.route(mentions: [url: "123"]) == .profile("123"))
-        #expect(mention.route(mentions: [:]) == nil)
-        #expect(
-            ContentLink(kind: .hashtag, href: "https://example.org/tags/cats").route(mentions: nil) == .hashtag("cats"))
-        #expect(ContentLink(kind: .url, href: url).route(mentions: [url: "123"]) == nil)
+        #expect(mention.route(mentions: [url: "123"], hashtags: nil) == .profile("123"))
+        #expect(mention.route(mentions: [:], hashtags: nil) == nil)
+        let hashtag = ContentLink(kind: .hashtag, href: "https://example.org/tags/cats")
+        #expect(hashtag.route(mentions: nil, hashtags: nil) == .hashtag("cats"))
+        #expect(ContentLink(kind: .url, href: url).route(mentions: [url: "123"], hashtags: nil) == nil)
+    }
+
+    /// Misskey does not mark the links of its hashtags; the server names them (#290).
+    @Test(arguments: [ContentLink.Kind.url, .hashtag, .mention])
+    func aLinkTheServerNamesOpensItsHashtag(_ kind: ContentLink.Kind) {
+        let href = "https://misskey.example/search?tag=dogs"
+        let link = ContentLink(kind: kind, href: href)
+        #expect(link.route(mentions: nil, hashtags: [href: "Dogs"]) == .hashtag("Dogs"))
+        #expect(link.route(mentions: nil, hashtags: ["https://misskey.example/": "Dogs"]) != .hashtag("Dogs"))
     }
 
     @Test func restoredNavigationIsScopedToAccountServerAndTab() throws {
@@ -107,9 +116,25 @@ struct SocialModelTests {
         // A block can change every list of posts, but no list of accounts except the blocks.
         await model.changed(.relationship)
         #expect(model.version(of: .hashtag("tag")) == before[1])
-        await model.changed(.audience)
+        await model.changed(.audience(ended: false))
         #expect(model.version(of: .hashtag("tag")) == before[1] + 1)
         #expect(model.version(of: .followers("a")) == before[4])
+    }
+
+    /// The lists of posts under the screen that changed something read again, each kind when it is concerned.
+    @Test(arguments: [SocialRefresh.followedPosts, .openPosts])
+    func aListThatIsNoLongerCurrentReadsAgain(_ target: SocialRefresh) async {
+        let stored = StubFeeds()
+        stored.stale = [target]
+        let model = SocialModel(
+            account: StubSocial.account,
+            session: SocialSession(service: StubSocial(), feeds: stored, changed: { _ in }))
+        let feeds: [SocialFeed] = [.list("list"), .hashtag("tag"), .posts("word"), .bookmarks]
+        let before = feeds.map(model.version(of:))
+        let observing = Task { await model.observe() }
+        let changes = target == .followedPosts ? [1, 0, 0, 0] : [0, 1, 1, 0]
+        #expect(await eventually { feeds.map(model.version(of:)) == zip(before, changes).map(+) })
+        observing.cancel()
     }
 
     @Test func aChangedRelationshipIsKeptAndToldByWhatItDoes() async throws {
@@ -125,6 +150,20 @@ struct SocialModelTests {
         #expect(await told.audiences == 1)
         try await model.change(.unmute, of: "a")
         #expect(await told.audiences == 2)
+    }
+
+    @Test func aReadAnnouncementIsToldForItsNotificationOnceTheServerTookIt() async throws {
+        let told = Told()
+        let service = StubSocial()
+        let model = SocialModel(
+            account: StubSocial.account,
+            session: SocialSession(service: service, changed: { change in await told.add(change) }))
+        service.fails = true
+        await #expect(throws: TimelineLoadError.self) { try await model.perform(.markAnnouncementRead("news")) }
+        #expect(await told.announcements.isEmpty)
+        service.fails = false
+        try await model.perform(.markAnnouncementRead("news"))
+        #expect(await told.announcements == ["news"])
     }
 
     @Test func aRefreshReadsAsManyPagesAsTheReaderHadLoaded() async {
@@ -214,8 +253,10 @@ struct SocialModelTests {
 
 private actor Told {
     var audiences = 0
+    var announcements: [String] = []
 
     func add(_ change: SocialChange) {
         if case .audience = change { audiences += 1 }
+        if case .announcementRead(let id) = change { announcements.append(id) }
     }
 }

@@ -34,6 +34,16 @@ struct VoiceAndSettingsTests {
         #expect(summary.host == nil)
     }
 
+    @Test func leavingNamesTheNextHostOrEndsTheRoom() async throws {
+        let transport = StubTransport(status: .noContent, contentType: "application/json", body: Data())
+        let client = APIClient(origin: origin, transport: transport)
+        try await client.leaveRoom("room", session: "one", next: nil, end: false)
+        try await client.leaveRoom("room", session: "one", next: "two", end: false)
+        try await client.leaveRoom("room", session: "one", next: nil, end: true)
+        let queries = transport.sent.map { $0.request.path?.split(separator: "?").last.map(String.init) }
+        #expect(queries == ["session=one", "session=one&next_host_id=two", "session=one&end=true"])
+    }
+
     @Test func policyEditsUseTheAccountScopedEndpoint() async throws {
         let body = Data(
             """

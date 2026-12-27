@@ -263,7 +263,7 @@ extension APIClient: EventService {
         }
         let request = Components.Schemas.EventBoardPostCreate(
             text: draft.text, spoilerText: draft.spoilerText,
-            sensitive: draft.sensitive, language: draft.language.isEmpty ? nil : draft.language,
+            sensitive: draft.marksSensitive, language: draft.language.isEmpty ? nil : draft.language,
             inReplyToId: draft.replyTo.map { .init(value1: $0) },
             media: media.isEmpty ? nil : media, poll: poll)
         do {
@@ -274,9 +274,6 @@ extension APIClient: EventService {
             case .unprocessableContent(let response):
                 throw Self.rejection(try response.body.applicationProblemJson)
             case .default(let status, let problem):
-                if status == 409, let delay = problem.headers.retryAfter {
-                    throw TimelineLoadError.rateLimited(retryAfter: delay)
-                }
                 throw Self.timelineError(status: status, problem)
             }
         } catch let error as TimelineLoadError {

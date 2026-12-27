@@ -134,7 +134,8 @@ import Foundation
     func providerDidReset(_ provider: CXProvider) {
         let previous = engine
         clear()
-        previous?.systemEnded()
+        // The system dropped the call; the person did not leave the room.
+        previous?.fail()
         if activated {
             activated = false
             LKRTCAudioSession.sharedInstance().audioSessionDidDeactivate(AVAudioSession.sharedInstance())

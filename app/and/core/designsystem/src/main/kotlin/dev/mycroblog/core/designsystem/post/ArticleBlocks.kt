@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -46,6 +47,11 @@ fun ArticleBlocks(
             val image = block.image
             when {
                 image != null -> ArticleImage(image, onOpenImage)
+
+                block.type == BlockType.RULE -> {
+                    val name = stringResource(R.string.post_rule)
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp).semantics { contentDescription = name })
+                }
 
                 block.type == BlockType.TABLE -> ArticleTable(block.rows, emojis)
 

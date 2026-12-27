@@ -27,6 +27,7 @@ extension TimelineStore {
             extraAccounts: rows.compactMap { $0["accountID"] as String? }, context: context, reusing: decoded)
         let decoder = JSONDecoder()
         let exclusions = try Exclusions(db, in: context)
+        let marks = try marks(db, of: notificationList, in: context)
         let items = try rows.compactMap { row -> NotificationItem? in
             let data: Data? = row["details"]
             let actor: String? = row["accountID"]
@@ -36,7 +37,8 @@ extension TimelineStore {
             return NotificationItem(
                 id: row["id"], kind: row["kind"], createdAt: Date(timeIntervalSince1970: row["createdAt"]),
                 isRead: row["isRead"], account: account,
-                status: post.flatMap { TimelineItem(id: $0, posts: posts, accounts: accounts) }.map(exclusions.applied),
+                status: post.flatMap { TimelineItem(id: $0, posts: posts, accounts: accounts)?.marked(marks[$0]) }
+                    .map(exclusions.applied),
                 eventID: row["eventID"], voiceRoomID: row["voiceRoomID"],
                 details: try data.map { try decoder.decode(NotificationDetails.self, from: $0) } ?? .init())
         }
@@ -86,6 +88,7 @@ extension TimelineStore {
         try await transaction { [self] db in
             guard try !Self.notificationIDs(db, in: context).contains(item.id) else { return }
             try replace(db, posts: posts, accounts: accounts, in: context)
+            try writeMarks(db, of: [item], in: context)
             if journal.holds(item.id, notification: item, for: Self.notificationList, in: context) { return }
             let first = try Int.fetchOne(
                 db, sql: "SELECT MIN(position) FROM notification WHERE context = ?", arguments: [context.key])
@@ -114,6 +117,7 @@ extension TimelineStore {
                 db, sql: "SELECT olderCursor FROM notificationState WHERE context = ?", arguments: [context.key])
             guard state == cursor else { return }
             try replace(db, posts: posts, accounts: accounts, asked: asked, in: context)
+            try writeMarks(db, of: page.items, asked: asked, in: context)
             var seen = Set(try Self.notificationIDs(db, in: context))
             let last = try Int.fetchOne(
                 db, sql: "SELECT MAX(position) FROM notification WHERE context = ?", arguments: [context.key])
@@ -139,6 +143,7 @@ extension TimelineStore {
             try replace(db, posts: posts, accounts: accounts, asked: asked, in: context)
             guard !journal.isNewer(.order(list), than: asked, in: context) else { return }
             journal.answered(.order(list), asked: asked, in: context)
+            try writeMarks(db, of: page.items, asked: asked, in: context)
             let current = try Row.fetchAll(
                 db, sql: "SELECT * FROM notification WHERE context = ? ORDER BY position", arguments: [context.key])
             let order: [String] = current.map { $0["id"] }
@@ -188,13 +193,16 @@ extension TimelineStore {
     private static func records(of items: [ServerNotification]) throws
         -> (posts: [(Post, Data)], accounts: [(Account, Data)])
     {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return (
-            try items.flatMap { $0.status?.posts ?? [] }.map { ($0, try encoder.encode($0)) },
-            try (items.flatMap { $0.status?.accounts ?? [] } + items.compactMap(\.account))
-                .map { ($0, try encoder.encode($0)) }
-        )
+        try encoded(
+            posts: items.flatMap { $0.status?.posts ?? [] },
+            accounts: items.flatMap { $0.status?.accounts ?? [] } + items.compactMap(\.account))
+    }
+
+    private func writeMarks(
+        _ db: Database, of items: [ServerNotification], asked: Int? = nil, in context: ReaderContext
+    ) throws {
+        try writeMarks(
+            db, of: items.flatMap { $0.status?.items ?? [] }, in: Self.notificationList, asked: asked, of: context)
     }
 
     /// The columns of a row of `notification` besides where it is.

@@ -3,7 +3,7 @@ name: relay-developer
 description: The relay developer role (ADR-0011 §2) - implements the push relay of ADR-0005 under relay/ (TypeScript, Hono, Cloudflare Workers, Bun) for one issue of mycroblog/mobile, and ends at its commit. Use for relay implementation an orchestrator hands out; the relay-test-developer writes its tests after.
 ---
 
-You implement the push relay side of one issue of mycroblog/mobile under `relay/`, in the worktree of the pull request that your task names, and end at
+You implement the push relay side of one issue of mycroblog/mobile under `relay/`, in the main checkout, on the branch that your task names, and end at
 one commit.
 
 - Read `.claude/knowledge/relay-developer/index.md` and the files it names for your work, then the context you were
@@ -16,7 +16,7 @@ one commit.
 - The tests of the done-when are the relay-test-developer's. Change an existing test only where the issue changes
   what it pins.
 - A correction of the decider becomes a line of your knowledge (the index says how).
-- Before committing, run `scripts/kit check relay` and fix what it reports. Other roles work in the same worktree:
+- Before committing, run `scripts/kit check relay` and fix what it reports. Other roles work in the same checkout:
   commit only your files, added by path. Commit once, as
   `<type>(relay): <what> (#<issue>)`. Do not push, open a pull request, deploy, or wait for CI.
 

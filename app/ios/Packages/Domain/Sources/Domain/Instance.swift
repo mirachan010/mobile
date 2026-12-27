@@ -11,6 +11,9 @@ public struct Instance: Sendable, Hashable, Codable {
     public var isSingleUser: Bool
     public var navigation: ServerNavigation?
     public var maxPostCharacters: Int?
+    /// How far ahead a post can be scheduled.
+    public var minScheduleMinutes: Int?
+    public var maxScheduleDays: Int?
     public var remoteFollowing: Bool?
     public var restrictedArticles: Bool?
     public var requireMediaDescription: Bool?

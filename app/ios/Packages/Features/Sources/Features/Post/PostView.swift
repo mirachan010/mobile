@@ -264,7 +264,9 @@ struct PostView: View {
     @ViewBuilder private var closing: some View {
         if !isContentHidden {
             // Below, the actions of a signed-in reader take the votes of an open poll.
-            if let poll = post.poll, socialModel == nil || !poll.isOpen() { PollView(poll: poll) }
+            if let poll = post.poll, !(socialModel.map { item.takesVote(of: $0.account.accountID) } ?? false) {
+                PollView(poll: poll)
+            }
             if let card = post.card {
                 PostLinkPreview(card: card, hidden: post.isSensitive && !isMediaShown)
                 if post.isSensitive && card.image != nil {
@@ -344,6 +346,7 @@ struct PostView: View {
         VStack(alignment: .trailing, spacing: 2) {
             HStack(spacing: 4) {
                 if let marks = commands?.marks, !marks.isEmpty { PostMarks(marks: marks) }
+                if let audience = PostAudience(post) { PostAudienceIcon(audience: audience) }
                 PostAge(date: post.createdAt)
             }
             if post.isEdited { Text("Edited") }
@@ -378,7 +381,7 @@ struct PostView: View {
             openMedia(item, index, from: previews)
         } else if socialModel != nil, let openSocial, !isContentHidden,
             let link = post.content.flatMap(\.allRuns).compactMap(\.link).first(where: { $0.url == url }),
-            let route = link.route(mentions: post.actions?.mentionLinks)
+            let route = link.route(mentions: post.actions?.mentionLinks, hashtags: post.hashtagLinks)
         {
             openSocial.open(route)
         } else {

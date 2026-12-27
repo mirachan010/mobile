@@ -170,7 +170,7 @@ struct PostContentView: View {
     @ViewBuilder private func blockView(_ block: ContentBlock) -> some View {
         switch block.kind {
         case .paragraph:
-            RunsText(runs: block.runs)
+            if block.level == nil { RunsText(runs: block.runs) } else { ListLine(block: block) }
         case .quote:
             HStack(alignment: .top, spacing: 8) {
                 RoundedRectangle(cornerRadius: quoteBarWidth / 2)
@@ -188,17 +188,18 @@ struct PostContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 6))
         case .listItem:
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: "•")
-                    .accessibilityHidden(true)
-                RunsText(runs: block.runs)
-            }
+            ListLine(block: block)
         case .heading:
             heading(block)
         case .image:
             if let image = block.image { ContentImageView(image: image, open: openImage) }
         case .table:
             ContentTable(rows: block.rows ?? [])
+        case .rule:
+            Divider()
+                .padding(.vertical, 4)
+                .accessibilityElement()
+                .accessibilityLabel("Separator")
         }
     }
 
@@ -212,6 +213,50 @@ struct PostContentView: View {
         case 5: text.fontWeight(.semibold).accessibilityHeading(.h5)
         default: text.fontWeight(.semibold).accessibilityHeading(.h6)
         }
+    }
+}
+
+/// An item of a list, or a later paragraph of one, at its level. Its mark ends where the marks of the other items end,
+/// with room for a number of two digits, so that the texts of a list start in one line.
+struct ListLine: View {
+    let block: ContentBlock
+
+    @ScaledMetric(relativeTo: .body) private var step: CGFloat = 20
+
+    /// The indent stops growing with the level and with the text size where the text needs the width.
+    private static let deepestIndent = 4
+    private static let widestStep: CGFloat = 28
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            ZStack(alignment: .trailingFirstTextBaseline) {
+                Text(verbatim: "00.").hidden()
+                if let mark { Text(verbatim: mark) }
+            }
+            .monospacedDigit()
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: spokenMark))
+            .accessibilityHidden(spokenMark.isEmpty)
+            RunsText(runs: block.runs)
+        }
+        .padding(.leading, CGFloat(min(level, Self.deepestIndent) - 1) * min(step, Self.widestStep))
+        // One element with its number, unless that would take the links of the text away from VoiceOver.
+        .accessibilityElement(children: block.runs.contains { $0.link != nil } ? .contain : .combine)
+    }
+
+    private var level: Int { max(1, block.level ?? 1) }
+
+    private var mark: String? {
+        guard block.kind == .listItem else { return nil }
+        return block.ordinal.map { "\($0)." } ?? "•"
+    }
+
+    /// What VoiceOver reads before the text: the level of an item in a nested list, and its number.
+    var spokenMark: String {
+        guard block.kind == .listItem else { return "" }
+        return [level > 1 ? String(localized: "Level \(level)") : nil, block.ordinal.map { "\($0)." }]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 

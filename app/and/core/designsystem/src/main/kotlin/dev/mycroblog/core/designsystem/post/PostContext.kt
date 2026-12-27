@@ -3,6 +3,7 @@ package dev.mycroblog.core.designsystem.post
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -104,7 +106,19 @@ fun QuotePreview(quote: PostQuote, open: ((String) -> Unit)? = null) {
                 }
                 TextButton(onClick = { revealed = true }) { Text(label) }
             } else {
-                RunsText(author.displayName, author.emojis, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RunsText(
+                        author.displayName,
+                        author.emojis,
+                        Modifier.weight(1f),
+                        MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                    )
+                    AudienceIcon(quote.visibility)
+                }
                 author.handle?.let {
                     Text(
                         it,

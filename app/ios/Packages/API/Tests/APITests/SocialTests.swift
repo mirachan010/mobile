@@ -7,6 +7,17 @@ import Testing
 struct SocialTests {
     let origin = URL(string: "https://example.org")!
 
+    @Test func searchesByPrefixAskForAllThatTheServerGives() async throws {
+        let transport = ThreadRequestTests.answer(.ok, body: #"{"items":[]}"#)
+        let client = APIClient(origin: URL(string: "https://example.org")!, transport: transport)
+        for feed in [SocialFeed.accounts("yu"), .followedAccounts("yu"), .tags("yu")] {
+            _ = try await client.page(feed)
+        }
+        let paths = transport.sent.compactMap(\.request.path)
+        #expect(paths.count == 3)
+        #expect(paths.allSatisfy { $0.contains("limit=20") })
+    }
+
     @Test func profileQueriesKeepPinnedPostsUniqueAndLimitTagsToTheirAuthor() async throws {
         let status = String(decoding: try SharedFixture.data("thread/status.json"), as: UTF8.self)
         let body = Data(#"{"items":[\#(status)],"next_cursor":"older","remote_fetch_started":false}"#.utf8)

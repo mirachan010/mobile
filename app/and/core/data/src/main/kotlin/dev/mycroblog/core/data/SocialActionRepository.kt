@@ -55,6 +55,8 @@ class SocialActionRepository(
     database: StoreDatabase,
     private val storage: OutboxStorage,
     private val relationship: suspend (ReaderContext, Relationship, MuteSettings?) -> Unit,
+    private val pinned: suspend (ReaderContext) -> Unit,
+    private val timelines: TimelineSync? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : SocialActions {
     private val cache = database.timelines()
@@ -71,7 +73,11 @@ class SocialActionRepository(
             else -> null
         }
         val key = UUID.randomUUID().toString()
-        if (target == null) return@withContext execute(context, action, key)
+        if (target == null) {
+            val result = execute(context, action, key)
+            if (result == TimelineLoad.Loaded && action.kind in PINS) pinned(context)
+            return@withContext result
+        }
         val row = ActionEntity(context.key, target, key, json.encodeToString(action), now())
         var result: TimelineLoad = TimelineLoad.Failed(TimelineFailure.Unexpected)
         accounts.writeIfSignedIn(context) {
@@ -206,6 +212,11 @@ class SocialActionRepository(
                 }
             }
         }
+        when (action.kind) {
+            ActionKind.FOLLOW, ActionKind.UNFOLLOW -> timelines?.renew(context, Renewal.FOLLOWED)
+            ActionKind.UNBLOCK, ActionKind.UNMUTE -> timelines?.renew(context, Renewal.ALL)
+            else -> Unit
+        }
         if (action.kind in AUDIENCE) {
             authorizedClient(engine, session).use { accounts.refreshUnread(context, it) }
         }
@@ -279,6 +290,8 @@ class SocialActionRepository(
 
     private companion object {
         const val LIFETIME = 24 * 60 * 60 * 1000L
+
+        val PINS = setOf(ActionKind.PIN, ActionKind.UNPIN)
 
         /** What changes whose notifications the server counts. */
         val AUDIENCE = setOf(ActionKind.BLOCK, ActionKind.UNBLOCK, ActionKind.MUTE, ActionKind.UNMUTE)

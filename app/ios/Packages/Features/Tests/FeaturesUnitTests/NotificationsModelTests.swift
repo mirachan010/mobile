@@ -125,6 +125,15 @@
             #expect(announcement.community == .announcement("news"))
         }
 
+        @Test func aPostOnABoardOpensTheBoardAndAnyOtherNewsOfAnEventTheEvent() {
+            func item(_ kind: String, event: String? = "event") -> NotificationItem {
+                NotificationItem(id: "1", kind: kind, createdAt: .now, isRead: false, eventID: event)
+            }
+            #expect(item("event_board_posted").eventRoute == .eventPart("event", .board))
+            #expect(item("event_changed").eventRoute == .event("event"))
+            #expect(item("mention", event: nil).eventRoute == nil)
+        }
+
         @Test func theNotificationNeverRevealsThePostBehindAWarning() async throws {
             let timeline = TimelineFixture.posts.model()
             await timeline.run()

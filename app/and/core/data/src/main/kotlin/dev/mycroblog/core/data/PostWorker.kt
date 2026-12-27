@@ -126,10 +126,11 @@ object OutboxModule {
         val db = Room.databaseBuilder<OutboxDatabase>(app, directory.resolve("outbox.db").absolutePath)
             .setDriver(BundledSQLiteDriver())
             .build()
-        return OutboxStorage(db, directory.resolve("attachments"), OutboxScheduler(app)) { value ->
+        return OutboxStorage(db, directory.resolve("attachments"), OutboxScheduler(app), ::heicToJpeg) { value ->
             val uri = value.toUri()
             require(uri.scheme == "content")
-            val mime = requireNotNull(app.contentResolver.getType(uri))
+            // A provider that does not know the type of a file says nothing, or that it is some file.
+            val mime = app.contentResolver.getType(uri)?.takeUnless { it == "application/octet-stream" }
             mime to requireNotNull(app.contentResolver.openInputStream(uri))
         }
     }
@@ -153,7 +154,9 @@ object OutboxModule {
         database: StoreDatabase,
         storage: OutboxStorage,
         social: SocialRepository,
-    ): SocialActionRepository = SocialActionRepository(engine, accounts, database, storage, social::relationship)
+        timelines: TimelineSync,
+    ): SocialActionRepository =
+        SocialActionRepository(engine, accounts, database, storage, social::relationship, social::pinned, timelines)
 
     @Provides
     fun socialActions(actions: SocialActionRepository): SocialActions = actions

@@ -42,6 +42,14 @@ public struct PostQuote: Sendable, Hashable, Codable {
         return quote
     }
 
+    /// The same preview folded by the filters named `label`, or by none. One that shows no source stays as it is.
+    func filtered(by label: String?) -> PostQuote {
+        guard isAvailable else { return self }
+        var quote = self
+        quote.filterLabel = label
+        return quote
+    }
+
     private static func excerpt(_ blocks: [ContentBlock]) -> [ContentBlock] {
         var remaining = 360
         var result = [ContentBlock]()
@@ -58,7 +66,9 @@ public struct PostQuote: Sendable, Hashable, Codable {
                 }
                 runs.append(run)
             }
-            if !runs.isEmpty { result.append(ContentBlock(kind: block.kind, runs: runs, level: block.level)) }
+            if !runs.isEmpty {
+                result.append(ContentBlock(kind: block.kind, runs: runs, level: block.level, ordinal: block.ordinal))
+            }
             if remaining == 0 { break }
         }
         return result

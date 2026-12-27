@@ -8,14 +8,14 @@ extension SocialModel {
     func muteServer(_ domain: String, with tools: any AccountTools) async throws -> MutedDomain {
         let muted = try await tools.muteDomain(domain)
         try? await feeds?.save([SocialRecord(id: muted.domain, value: muted)], as: .mutedServers, replacing: false)
-        await changed(.audience)
+        await changed(.audience(ended: false))
         return muted
     }
 
     func unmuteServer(_ domain: String, with tools: any AccountTools) async throws {
         try await tools.unmuteDomain(domain)
         try? await feeds?.forget(.mutedServers, id: domain)
-        await changed(.audience)
+        await changed(.audience(ended: true))
     }
 }
 

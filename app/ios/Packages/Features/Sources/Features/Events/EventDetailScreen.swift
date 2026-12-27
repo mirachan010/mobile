@@ -82,6 +82,7 @@ private struct EventContents: View {
     let session: ReaderSession
     let account: SignedInAccount
     @Environment(\.openSocial) private var openSocial
+    @Environment(\.scenePhase) private var scenePhase
     @State private var editing = false
     @State private var canceling = false
     @State private var addingOrganizer = false
@@ -110,6 +111,9 @@ private struct EventContents: View {
             }
         }
         .refreshable { await detail.refresh() }
+        .task(id: scenePhase.isOnScreen) {
+            if scenePhase.isOnScreen { await detail.followRoom() }
+        }
         .sheet(isPresented: $editing) {
             EventEditor(client: detail.client, event: event, hostsVoice: account.hostsVoice) { updated in
                 Task { await detail.replace(with: updated) }

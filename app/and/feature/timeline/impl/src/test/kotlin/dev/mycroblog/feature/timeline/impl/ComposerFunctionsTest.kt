@@ -21,6 +21,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -99,6 +100,31 @@ class ComposerFunctionsTest {
         assertEquals("one **two**" to TextRange(6, 9), changed { wrapped("**", "**") })
         assertEquals("one !" to TextRange(5), changed { inserted("!") })
         assertEquals("hello @bob@there.example", "@bob hello @bob@there.example".withoutRecipient("@bob"))
+    }
+
+    @Test
+    fun aPickedShortcodeIsSetApartFromWordsAndColonsOnly() {
+        fun put(before: String, after: String, value: String = ":blob:") =
+            before + spacedEmoji(value, before, after) + after
+        assertEquals("やった :blob:", put("やった", ""))
+        assertEquals("a1 :blob: b", put("a1", "b"))
+        assertEquals("note: :blob:", put("note:", ""))
+        assertEquals("x:cat: :blob:", put("x:cat:", ""))
+        assertEquals(":cat::blob:", put(":cat:", ""))
+        assertEquals("!:blob::cat: b", put("!", ":cat: b"))
+        assertEquals(":blob: :cat:b", put("", ":cat:b"))
+        assertEquals("(:blob:)", put("(", ")"))
+        assertEquals("やった🎉b", put("やった", "b", "🎉"))
+    }
+
+    @Test
+    fun mediaAreSensitiveUnderAWarningAndATextNever() {
+        val media = listOf(DraftMedia("a", "image/png"))
+        assertTrue(PostDraft(spoilerText = "Spoiler", media = media).marksSensitive)
+        assertTrue(PostDraft(sensitive = true, media = media).marksSensitive)
+        assertFalse(PostDraft(spoilerText = " ", media = media).marksSensitive)
+        assertFalse(PostDraft(spoilerText = "Spoiler", sensitive = true).marksSensitive)
+        assertTrue(PostDraft(sensitive = true, article = ArticleDraft()).marksSensitive)
     }
 
     @Test

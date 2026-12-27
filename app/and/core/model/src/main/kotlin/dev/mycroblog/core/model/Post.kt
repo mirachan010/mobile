@@ -101,6 +101,7 @@ data class PostRecord(
     val approvalRequired: Boolean = false,
     val pendingBoost: Boolean = false,
     val pendingApproval: Boolean = false,
+    val declinedApproval: Boolean = false,
     val favourited: Boolean = false,
     val boosted: Boolean = false,
     val bookmarked: Boolean = false,
@@ -115,6 +116,9 @@ data class PostRecord(
     val mentionedHandles: Map<String, String> = emptyMap(),
     /** The IDs of the accounts the server names in the post, by the addresses of their links. */
     val mentionLinks: Map<String, String> = emptyMap(),
+    /** The hashtags the server names in the post, by the addresses of their links on another server. */
+    val hashtagLinks: Map<String, String> = emptyMap(),
+    /** What the list that shows the post says of it ([marks]), as [followedTags] is. */
     val filterTitles: List<String> = emptyList(),
     val language: String? = null,
     val card: PostLinkCard? = null,
@@ -125,6 +129,18 @@ data class PostRecord(
 ) {
     val filterLabel: String? get() = filterTitles.takeIf { it.isNotEmpty() }?.joinToString(", ")
 
+    val marks: PostMarks get() = PostMarks(filterTitles, quote?.filter, followedTags)
+
+    fun marked(marks: PostMarks): PostRecord = if (marks == this.marks) {
+        this
+    } else {
+        copy(
+            filterTitles = marks.filterTitles,
+            followedTags = marks.followedTags,
+            quote = quote?.let { if (it.id == null) it else it.copy(filter = marks.quoteFilter) },
+        )
+    }
+
     fun canQuote(viewerId: String?) = viewerId != null && eventId == null && allowsQuote &&
         visibility != null && visibility != PostVisibility.DIRECT &&
         (visibility != PostVisibility.PRIVATE || accountId == viewerId)
@@ -132,6 +148,23 @@ data class PostRecord(
     fun canBoost(viewerId: String?) = viewerId != null && eventId == null && allowsBoost &&
         visibility != null && visibility != PostVisibility.DIRECT &&
         (visibility != PostVisibility.PRIVATE || accountId == viewerId)
+}
+
+/**
+ * What the server says of a post for the one list or thread that shows it: another place says something else of the same
+ * post, or nothing. The filters fold the post, or its quote; the followed hashtags are those that alone brought it.
+ */
+@Serializable
+data class PostMarks(
+    val filterTitles: List<String> = emptyList(),
+    val quoteFilter: String? = null,
+    val followedTags: List<String> = emptyList(),
+) {
+    val isEmpty: Boolean get() = this == NONE
+
+    companion object {
+        val NONE = PostMarks()
+    }
 }
 
 /**
@@ -147,7 +180,14 @@ data class TimelinePost(
     @kotlinx.serialization.Transient val entryCreatedAt: Long = post.createdAt,
     @kotlinx.serialization.Transient val mixedSource: MixedSource? = null,
 ) {
-    val contentWarning: List<ContentRun>? get() = post.contentWarning
+    /** What the content is hidden behind: the filters that fold the post here, then its own content warning. */
+    val contentWarning: List<ContentRun>?
+        get() {
+            val titles = post.filterTitles.filter(String::isNotBlank).joinToString(" · ")
+            if (titles.isEmpty()) return post.contentWarning
+            val own = post.contentWarning ?: return listOf(TextRun(titles))
+            return listOf(TextRun("$titles · ")) + own
+        }
     val content: List<ContentBlock> get() = post.content
 
     /** A content warning hides the content until the reader opens it. */
@@ -173,10 +213,17 @@ enum class MixedSource { HOME, LOCAL, BOTH }
 /** Merge by timeline entry ID, keeping boost entries distinct from their original posts. */
 fun mergeMixedPosts(home: List<TimelinePost>, local: List<TimelinePost>): List<TimelinePost> {
     val homeIds = home.mapTo(mutableSetOf()) { it.id }
-    val localIds = local.mapTo(mutableSetOf()) { it.id }
+    val localById = local.associateBy { it.id }
     return (home + local).distinctBy { it.id }.map {
-        it.copy(mixedSource = when {
-            it.id in homeIds && it.id in localIds -> MixedSource.BOTH
+        // The merged row must retain the restrictions in either source, never uncover a folded post.
+        val other = localById[it.id]?.takeIf { it.id in homeIds }
+        val record = if (other != null) it.post.marked(PostMarks(
+            filterTitles = (it.post.filterTitles + other.post.filterTitles).distinct(),
+            quoteFilter = it.post.quote?.filter ?: other.post.quote?.filter,
+            followedTags = (it.post.followedTags + other.post.followedTags).distinct(),
+        )) else it.post
+        it.copy(post = record, mixedSource = when {
+            it.id in homeIds && it.id in localById -> MixedSource.BOTH
             it.id in homeIds -> MixedSource.HOME
             else -> MixedSource.LOCAL
         })

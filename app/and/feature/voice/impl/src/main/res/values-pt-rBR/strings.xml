@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">Quem pode participar</string>
     <string name="voice_who_can_speak">Quem pode falar</string>
     <string name="voice_opening_post">Post de abertura</string>
+    <string name="voice_opening_text">Abri uma sala de voz: %1$s</string>
+    <string name="voice_opening_text_unnamed">Abri uma sala de voz.</string>
     <string name="voice_save">Salvar</string>
     <string name="voice_restricted">Esta sala está aberta, mas não está disponível para esta conta.</string>
     <string name="voice_room_ended">Esta sala foi encerrada</string>

@@ -11,7 +11,7 @@ sealed interface PostLink {
 }
 
 /** What a [link] of the text opens in the app, or null when it opens in the browser. */
-fun PostRecord.inApp(link: RunLink): PostLink? = when (link.type) {
+fun PostRecord.inApp(link: RunLink): PostLink? = hashtagLinks[link.href]?.let(PostLink::Hashtag) ?: when (link.type) {
     LinkType.MENTION -> mentionLinks[link.href]?.let(PostLink::Profile)
     LinkType.HASHTAG -> hashtagOf(link.href)?.let(PostLink::Hashtag)
     LinkType.URL -> null

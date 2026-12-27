@@ -82,9 +82,9 @@ class ThreadSync @Inject constructor(
         thread: StatusContext,
         asked: Long,
     ) {
+        val statuses = thread.ancestors + status + thread.descendants
+        val records = withContext(Dispatchers.Default) { statuses.map { it.toRecords() } }
         val (posts, accounts, entries) = withContext(Dispatchers.Default) {
-            val statuses = thread.ancestors + status + thread.descendants
-            val records = statuses.map { it.toRecords() }
             val posts = records.flatMap { it.posts }.distinctBy { it.id }.map { it.toEntity(context) }
             val accounts = records.flatMap { it.accounts }.distinctBy { it.id }.map { it.toEntity(context) }
             val order = threadOrder(status, thread)
@@ -94,7 +94,8 @@ class ThreadSync @Inject constructor(
             Triple(posts, accounts, entries)
         }
         this.accounts.writeForContext(context) {
-            dao.writeThread(posts, accounts, ThreadEntity(context.key, postId, now()), entries, asked)
+            val marks = records.associate { it.id to it.marks }
+            dao.writeThread(posts, accounts, ThreadEntity(context.key, postId, now()), entries, asked, marks)
         }
     }
 

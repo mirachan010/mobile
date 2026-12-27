@@ -11,6 +11,8 @@ struct PostingPresentation: ViewModifier {
     @SceneStorage("RootView.draftAccount") private var draftAccount = ""
     @SceneStorage("RootView.draftTarget") private var draftTarget = ""
     @State private var composer: PostComposer?
+    /// The composer of the sheet, until the sheet has gone.
+    @State private var shown: PostComposer?
     @State private var kept = KeptPosting()
     @State private var list: PostingList?
     @State private var selected: PostDraft?
@@ -29,7 +31,16 @@ struct PostingPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.posting, posting)
-            .sheet(item: $composer, onDismiss: clearRoute) { model in
+            .sheet(
+                item: $composer,
+                onDismiss: {
+                    if composer == nil {
+                        shown?.leave()
+                        shown = nil
+                    }
+                    clearRoute()
+                }
+            ) { model in
                 ComposerScreen(
                     model: model, client: session.social(in: model.account.context)?.client,
                     emoji: session.emoji(of: model.account))
@@ -135,20 +146,14 @@ struct PostingPresentation: ViewModifier {
                     !current.needsSignIn
                 else { return }
                 do {
-                    let draft: PostDraft
-                    if let saved = try outbox.draft(target: proposed.storageTarget, in: account.context) {
-                        draft = saved
-                    } else {
-                        draft = proposed
-                        try outbox.save(draft, in: account.context)
-                    }
+                    guard let editor = try session.openComposer(for: current, draft: proposed, source: source)
+                    else { return }
                     draftAccount = account.id
-                    draftTarget = draft.storageTarget
-                    draftID = draft.id
-                    pendingMessage = draft.isNewMessage ? draft.id : nil
-                    let editor = session.composer(for: current, draft: draft)
-                    editor?.prepare(source, as: current)
+                    draftTarget = editor.draft.storageTarget
+                    draftID = editor.draft.id
+                    pendingMessage = editor.draft.isNewMessage ? editor.draft.id : nil
                     composer = editor
+                    shown = editor
                 } catch {
                     failedToOpen = true
                 }
@@ -169,6 +174,7 @@ struct PostingPresentation: ViewModifier {
             let editor = session.composer(for: posting.account, draft: draft)
             editor?.prepare(nil, as: posting.account)
             composer = editor
+            shown = editor
         } catch {
             failedToOpen = true
         }
@@ -194,6 +200,8 @@ final class Posting {
     let browse: () -> Void
     let showOutbox: () -> Void
     let presentWithSource: (PostDraft, TimelineItem?) -> Void
+    /// Who takes part in the conversation on the screen. Its replies are for all of them.
+    private var conversation: [Account] = []
 
     init(
         account: SignedInAccount, outbox: any PostOutbox, share: @escaping (SharedLink) -> Void,
@@ -208,11 +216,23 @@ final class Posting {
         self.presentWithSource = presentWithSource
     }
 
+    /// The same for the screen of a conversation of `accounts`.
+    func within(_ accounts: [Account]) -> Posting {
+        let posting = Posting(
+            account: account, outbox: outbox, share: share, browse: browse, showOutbox: showOutbox,
+            presentWithSource: presentWithSource)
+        posting.conversation = accounts
+        return posting
+    }
+
     func present(_ draft: PostDraft) { presentWithSource(draft, nil) }
 
     func open(_ item: TimelineItem?, _ direct: Bool) {
         guard direct || item?.post.actions?.allowsReply != false else { return }
-        var draft = direct ? PostComposer.newMessage(as: account) : PostComposer.newDraft(replyingTo: item, as: account)
+        var draft =
+            direct
+            ? PostComposer.newMessage(as: account)
+            : PostComposer.newDraft(replyingTo: item, in: conversation, as: account)
         if direct, let defaults = account.postingDefaults { draft.apply(defaults) }
         presentWithSource(draft, direct ? nil : item)
     }

@@ -9,11 +9,6 @@
     <string name="compose_language">Language</string>
     <string name="compose_language_none">Not set</string>
     <string name="compose_audience">Visibility</string>
-    <string name="compose_public">Public</string>
-    <string name="compose_local">Local</string>
-    <string name="compose_unlisted">Unlisted</string>
-    <string name="compose_private">Followers</string>
-    <string name="compose_direct">Mentioned accounts</string>
     <string name="compose_attach">Add media</string>
     <string name="compose_description">Media description</string>
     <string name="compose_sensitive">Sensitive media</string>

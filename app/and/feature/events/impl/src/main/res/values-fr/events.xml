@@ -4,7 +4,6 @@
     <string name="event_add_host">Ajouter à la coorganisation</string>
     <string name="event_add_reminder">Ajouter un rappel</string>
     <string name="event_address">Adresse</string>
-    <string name="event_address_error">Saisissez l’adresse du lieu</string>
     <string name="event_all">Tout</string>
     <string name="event_already_invited">Invitation envoyée</string>
     <string name="event_approval">Approbation des participants</string>

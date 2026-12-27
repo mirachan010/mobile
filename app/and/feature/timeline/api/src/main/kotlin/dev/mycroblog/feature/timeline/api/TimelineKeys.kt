@@ -24,11 +24,17 @@ data object FederatedTimelineKey : NavKey
 /**
  * The thread of the post [postId] of the server at [origin], read as its account [accountId], or without an account
  * when it is null (the context, ADR-0007 §3): the detail of a timeline at an expanded width (ADR-0010 §4), pushed on
- * the stack otherwise.
+ * the stack otherwise. [conversation] are the IDs of those who take part in the conversation it was opened from.
  */
 @Serializable
-data class ThreadKey(val origin: String, val postId: String, val accountId: String? = null) : NavKey {
-    constructor(context: ReaderContext, postId: String) : this(context.origin, postId, context.accountId)
+data class ThreadKey(
+    val origin: String,
+    val postId: String,
+    val accountId: String? = null,
+    val conversation: List<String> = emptyList(),
+) : NavKey {
+    constructor(context: ReaderContext, postId: String, conversation: List<String> = emptyList()) :
+        this(context.origin, postId, context.accountId, conversation)
 
     val context: ReaderContext
         get() = ReaderContext(origin, accountId)
@@ -65,6 +71,8 @@ data class ComposeKey(
     val recoveryId: String? = null,
     /** The event whose board the post is for. A reply to a post of a board finds its event by itself. */
     val eventId: String? = null,
+    /** The IDs of those who take part in the conversation that a reply starts from. It is for all of them. */
+    val conversation: List<String> = emptyList(),
 ) : NavKey {
     val context: ReaderContext get() = ReaderContext(origin, accountId)
 }

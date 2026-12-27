@@ -3,6 +3,7 @@ package dev.mycroblog.core.data
 import dev.mycroblog.core.api.ApiJson
 import dev.mycroblog.core.api.models.CustomEmoji
 import dev.mycroblog.core.api.models.FilterResult
+import dev.mycroblog.core.api.models.InteractionApprovalState
 import dev.mycroblog.core.api.models.MatchedKeywordFilter
 import dev.mycroblog.core.api.models.QuoteState
 import dev.mycroblog.core.api.models.Status
@@ -18,6 +19,9 @@ import dev.mycroblog.core.model.narrowTo
 import java.net.URI
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,6 +55,24 @@ class PostInteractionTest {
         assertNull(post.reactions[3].action(post.id))
         val old = original.copy(reactions = emptyList()).toTimelinePost().post
         assertTrue(json.decodeFromString<PostRecord>(json.encodeToString(old)).reactions.isEmpty())
+    }
+
+    @Test
+    fun theAnswerToAReplyAndABoostAndTheAudienceAreKept() {
+        fun stored(status: Status) =
+            json.decodeFromString<PostRecord>(json.encodeToString(status.toTimelinePost().post))
+        val plain = stored(original)
+        assertFalse(plain.pendingApproval || plain.declinedApproval || plain.pendingBoost)
+        assertEquals(PostVisibility.PUBLIC, plain.visibility)
+        val waiting = stored(original.copy(approval = InteractionApprovalState.PENDING))
+        assertTrue(waiting.pendingApproval && !waiting.declinedApproval)
+        val declined = stored(original.copy(approval = InteractionApprovalState.REJECTED))
+        assertTrue(declined.declinedApproval && !declined.pendingApproval)
+        assertTrue(stored(original.copy(boostApproval = InteractionApprovalState.PENDING)).pendingBoost)
+        assertNull(stored(original.copy(visibility = Visibility.UNRECOGNIZED)).visibility)
+        val known = json.encodeToJsonElement(plain).jsonObject
+        val old = JsonObject(known - "visibility" - "declinedApproval")
+        assertEquals(plain.copy(visibility = null), json.decodeFromString<PostRecord>(old.toString()))
     }
 
     @Test
@@ -132,10 +154,9 @@ class PostInteractionTest {
             dao.upsertPosts(listOf(post.toEntity(first), post.toEntity(second)))
             dao.removePost(first.key, original.id.toString())
             assertTrue(dao.hasPost(first.key, post.id))
-            assertTrue(dao.quotingPosts(first.key).isEmpty())
-            assertEquals(post.id, dao.quotingPosts(second.key).single().id)
-            dao.expireQuotes(second.key, null)
-            assertTrue(dao.quotingPosts(second.key).isEmpty())
+            val source = original.id.toString()
+            assertTrue(dao.quotingPosts(first.key, source).isEmpty())
+            assertEquals(post.id, dao.quotingPosts(second.key, source).single().id)
         } finally {
             database.close()
         }

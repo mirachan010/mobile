@@ -5,6 +5,7 @@
     <string name="drafts_boosts">Boosts</string>
     <string name="drafts_confirm_delete">Delete this draft and any schedule?</string>
     <string name="drafts_confirm_publish">Publish the saved version now?</string>
+    <string name="compose_edit_conflict">This post has changed on the server. Save your edits as a copy or discard them and reload.</string>
     <string name="drafts_conflict">The server draft has changed. Save your edits as a copy or discard them and reload.</string>
     <string name="drafts_copy">Save a copy</string>
     <string name="drafts_cover">Add cover image</string>

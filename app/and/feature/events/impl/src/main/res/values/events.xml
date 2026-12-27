@@ -5,7 +5,6 @@
     <string name="event_add_host">Make co-organizer</string>
     <string name="event_add_reminder">Add a reminder</string>
     <string name="event_address">Address</string>
-    <string name="event_address_error">Enter the address of the venue</string>
     <string name="event_all">All</string>
     <string name="event_already_invited">Invited</string>
     <string name="event_approval">Approval of attendees</string>

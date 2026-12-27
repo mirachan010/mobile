@@ -1,3 +1,4 @@
+import API
 import GeneratedAPI
 import Testing
 
@@ -20,5 +21,13 @@ struct InstanceFixtureTests {
 
         #expect(instance.name == expected.name)
         #expect(instance.shortDescription == expected.shortDescription)
+    }
+
+    @Test func readsHowFarAheadAPostCanBeScheduled() async throws {
+        let body = String(decoding: try SharedFixture.data("instance/response.json"), as: UTF8.self)
+        let transport = ThreadRequestTests.answer(.ok, body: body)
+        let limits = try await APIClient(origin: ThreadRequestTests.origin, transport: transport).instance()
+        #expect(limits.minScheduleMinutes == 1)
+        #expect(limits.maxScheduleDays == 366)
     }
 }

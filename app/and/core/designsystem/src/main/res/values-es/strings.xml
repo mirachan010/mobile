@@ -48,4 +48,15 @@
         <item quantity="other">%1$d favoritos</item>
     </plurals>
     <string name="post_filtered">Coincide con el filtro: %1$s</string>
+    <string name="post_public">Público</string>
+    <string name="post_local">Local</string>
+    <string name="post_unlisted">No listado</string>
+    <string name="post_private">Seguidores</string>
+    <string name="post_direct">Cuentas mencionadas</string>
+    <string name="post_board">Muro del evento</string>
+    <string name="post_reply_waiting">Tu respuesta está pendiente de aprobación.</string>
+    <string name="post_reply_declined">Quien escribió la publicación rechazó tu respuesta.</string>
+    <string name="post_boost_waiting">Tu impulso está pendiente de aprobación.</string>
+    <string name="post_list_level">Nivel %1$d,</string>
+    <string name="post_rule">Separador</string>
 </resources>

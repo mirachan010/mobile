@@ -33,7 +33,9 @@ pass and says the fix (`scripts/kit help`).
 
 1. `scripts/kit issue claim <n> --plan "<one line>"`, then `scripts/kit ctx <n>` for the issue, what it depends on,
    and the ADRs it cites.
-2. Work in a worktree, on one branch per goal, `<type>/<issue>-<slug>`.
+2. Edit, build and check in the main checkout, the directory that holds `.git/`, on one branch per goal:
+   `git switch -c <type>/<issue>-<slug> origin/main`. A build in a linked worktree is refused
+   ([ADR-0012](docs/adr/0012-work-resources.md) §6).
 3. Ask `ios-platform-advisor` or `android-platform-advisor` before relying on how the OS behaves.
 4. `scripts/kit check`, then `scripts/kit pr open`, then `scripts/kit pr land <pr>`.
 

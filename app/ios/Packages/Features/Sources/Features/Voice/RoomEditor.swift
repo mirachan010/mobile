@@ -14,15 +14,27 @@ struct RoomEditor: View {
     init(model: VoiceModel, initial: RoomOptions?) {
         self.model = model
         creating = initial == nil
-        original = initial ?? RoomOptions(startedBy: model.account)
+        var new = RoomOptions(startedBy: model.account)
+        new.post = Self.opening(of: "")
+        original = initial ?? new
         _options = State(initialValue: original)
     }
+
+    /// What the post about a room called `name` says, before its link, until the reader writes something else.
+    static func opening(of name: String) -> String {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty
+            ? String(localized: "I opened a voice room.") : String(localized: "I opened a voice room: \(name)")
+    }
+
+    /// A new room without a maximum gets that of the server. A room that is open cannot go back to it.
+    static func fits(capacity: Int?, creating: Bool) -> Bool { capacity.map { $0 >= 2 } ?? creating }
 
     private var changed: Bool { options != original }
     private var nameFits: Bool { options.name.unicodeScalars.count <= 100 }
     private var descriptionFits: Bool { options.description.unicodeScalars.count <= 500 }
     private var tagsFit: Bool { options.tags.split { $0 == "," || $0.isWhitespace }.count <= 5 }
-    private var capacityFits: Bool { (options.capacity ?? 2) >= 2 }
+    private var capacityFits: Bool { Self.fits(capacity: options.capacity, creating: creating) }
     private var ready: Bool {
         nameFits && descriptionFits && tagsFit && capacityFits
             && !options.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -65,7 +77,9 @@ struct RoomEditor: View {
     private var about: some View {
         Section {
             TextField("Name", text: $options.name)
-                .onChange(of: options.name) { old, new in if options.post == old { options.post = new } }
+                .onChange(of: options.name) { old, new in
+                    if options.post == Self.opening(of: old) { options.post = Self.opening(of: new) }
+                }
             if !nameFits { problem("Use up to 100 characters.") }
             icon
             TextField("Description", text: $options.description, axis: .vertical)
@@ -132,7 +146,7 @@ struct RoomEditor: View {
             Toggle(
                 "Publish a post with the room link",
                 isOn: Binding(
-                    get: { options.post != nil }, set: { options.post = $0 ? options.name : nil }
+                    get: { options.post != nil }, set: { options.post = $0 ? Self.opening(of: options.name) : nil }
                 ))
             if options.post != nil {
                 TextField(

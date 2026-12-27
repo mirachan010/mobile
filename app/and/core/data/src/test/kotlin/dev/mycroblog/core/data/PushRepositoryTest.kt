@@ -37,6 +37,10 @@ class PushRepositoryTest {
     private val removed = mutableListOf<String>()
     private var registrations = 0
     private var offline = false
+
+    /** The registrations that the relay does not have any more. */
+    private val lost = mutableSetOf<String>()
+    private val patches = mutableListOf<String>()
     private var enabled = true
     private var state = PushState()
 
@@ -83,8 +87,13 @@ class PushRepositoryTest {
             path.startsWith("/push/registrations/") -> {
                 assertEquals("mira-timeline-push.mirachan010.workers.dev", request.url.host)
                 assertEquals("Bearer secret-${path.substringAfterLast('/')}", auth)
-                if (call.startsWith("PATCH")) assertEquals("""{"token":"rotated"}""", body)
-                respond("", if (offline) HttpStatusCode.ServiceUnavailable else HttpStatusCode.NoContent)
+                if (call.startsWith("PATCH")) patches += body
+                val status = when {
+                    offline -> HttpStatusCode.ServiceUnavailable
+                    path.substringAfterLast('/') in lost -> HttpStatusCode.NotFound
+                    else -> HttpStatusCode.NoContent
+                }
+                respond("", status)
             }
 
             call == "PUT /api/v1/push/subscription" -> {
@@ -163,6 +172,8 @@ class PushRepositoryTest {
         calls.clear()
         assertTrue(push.synchronize("rotated"))
         assertEquals(listOf("PATCH /push/registrations/reg1", "PATCH /push/registrations/reg2"), calls)
+        assertEquals(List(2) { """{"token":"rotated"}""" }, patches)
+        assertTrue(state.subscriptions.values.all { it.token == "rotated" })
         assertEquals(first.relay, state.subscriptions.getValue(alice.context.key).relay)
     }
 
@@ -219,8 +230,26 @@ class PushRepositoryTest {
         subscribed = alerts.map { it.value }.reversed()
         calls.clear()
         assertTrue(push.synchronize("device-token"))
-        assertEquals(List(2) { "GET /api/v1/push/subscription" }, calls)
+        assertEquals(2, calls.count { it == "GET /api/v1/push/subscription" })
+        assertEquals(0, calls.count { it == "PUT /api/v1/push/subscription" })
         assertEquals(2, registrations)
+    }
+
+    /** The relay takes up a registration that it had ended only when it gets a token, also the one that it knew. */
+    @Test
+    fun everyCheckSendsTheTokenAndARegistrationThatTheRelayLostIsMadeAnew() = runBlocking {
+        assertTrue(push.synchronize("device-token"))
+        assertTrue(patches.isEmpty())
+        subscribed = alerts.map { it.value }
+        assertTrue(push.synchronize("device-token"))
+        assertEquals(List(2) { """{"token":"device-token"}""" }, patches)
+        assertEquals(2, registrations)
+
+        lost += "reg1"
+        assertFalse(push.synchronize("device-token"))
+        assertTrue(push.synchronize("device-token"))
+        assertEquals("reg3", push.registration(alice.context))
+        assertEquals("reg2", push.registration(bob.context))
     }
 
     @Test

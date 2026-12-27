@@ -13,7 +13,6 @@
     <string name="compose_appeal">要求重新審查</string>
     <string name="compose_appeal_confirm">要將遭拒的貼文內容和你的說明傳送給管理員嗎？</string>
     <string name="compose_appealed">已要求重新審查</string>
-    <string name="compose_pending">等待核准</string>
     <string name="compose_reason">要求重新審查的理由</string>
     <string name="compose_autosaved">草稿已儲存在伺服器上</string>
     <string name="compose_autosave_failed">無法儲存到伺服器。你的文章保留在這部裝置上。</string>

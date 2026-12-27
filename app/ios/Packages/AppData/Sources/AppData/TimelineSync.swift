@@ -55,7 +55,7 @@ public final class TimelineSync: ReaderSync {
     /// `maxPagesToMeet` pages. When they meet, the new entries go above the stored ones; when they do not, the
     /// stored list is replaced by what was read. With nothing stored there is nothing to meet, so only the newest page
     /// is read; older ones follow as the reader scrolls. Used when a timeline is opened and when it is pulled to
-    /// refresh.
+    /// refresh. A list that a change of the reader made stale is replaced in any case, down to where the reader is in it.
     @concurrent public func refresh(_ timeline: PublicTimeline, in context: ReaderContext) async throws {
         try await updates.run {
             try await self.store.journal.asking { try await self.refreshPage(timeline, asked: $0, in: context) }
@@ -67,17 +67,33 @@ public final class TimelineSync: ReaderSync {
         let own = store.journal.ownPosts(in: timeline.rawValue, of: context)
         let before = try await store.entryIDs(of: timeline, in: context).filter { !own.contains($0) }
         let positions = Dictionary(before.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let isStale = try await store.pagingState(of: timeline, in: context)?.isStale == true
+        let place = isStale ? try await store.readingPosition(of: timeline, in: context) : nil
+        let goal = place.flatMap { positions[$0.anchorID] } ?? (isStale ? -1 : 0)
         var pages: [PostPage] = []
         var metAt: Int?
         // Take the entire overlapping page: a post between two matches may have disappeared offline.
         for _ in 0..<(before.isEmpty ? 1 : Self.maxPagesToMeet) {
             let page = try await source.page(of: timeline, in: context, cursor: pages.last?.nextCursor)
             pages.append(page)
-            metAt = page.entryIDs.compactMap { positions[$0] }.max()
-            if page.nextCursor == nil || metAt != nil { break }
+            metAt = ([metAt] + page.entryIDs.map { positions[$0] }).compactMap(\.self).max()
+            if page.nextCursor == nil || (metAt ?? -1) >= goal { break }
         }
         try await store.write(
-            .init(pages: pages, before: before, metAt: metAt), of: timeline, asked: asked, in: context)
+            .init(pages: pages, before: before, metAt: metAt, replaces: isStale), of: timeline, asked: asked,
+            in: context)
+    }
+
+    /// Reads those of `timelines` that are stored again from their newest page, in place of what is stored, because the
+    /// reader changed what the server lists. One that cannot be read now stays as it is until its next refresh.
+    @concurrent func renew(_ timelines: [PublicTimeline], in context: ReaderContext) async {
+        try? await updates.write { [store] in try await store.markStale(timelines, in: context) }
+        await withTaskGroup(of: Void.self) { group in
+            for timeline in timelines
+            where (try? await store.pagingState(of: timeline, in: context))??.isStale == true {
+                group.addTask { try? await self.refresh(timeline, in: context) }
+            }
+        }
     }
 
     /// Appends the page older than the last entry of `timeline`, if there is one.

@@ -101,4 +101,49 @@ struct ListLayoutTests {
             }
         }
     }
+
+    /// A timeline as posts stand in it, where the reader left it or at its top.
+    private struct Posts: View {
+        let place: ReadingPosition?
+        let jump: Int
+        private let ids = (0..<40).map { "post-\($0)" }
+
+        var body: some View {
+            PostList(ids: ids, saved: { place }, jump: jump, save: { _ in }) { geometry, _ in
+                ForEach(ids, id: \.self) { id in
+                    Text(verbatim: String(repeating: "\(id) says something long. ", count: 12))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .measuredPost(id, in: geometry)
+                }
+            }
+            .environment(\.dynamicTypeSize, .large)
+        }
+    }
+
+    private static func scrollView(in view: UIView) -> UIScrollView? {
+        (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
+    }
+
+    /// The posts reflow as the room changes, and the list goes back to the post that the reader is at: up and down
+    /// only, so that the column stays in the middle (#268).
+    @Test func aTimelineScrollsOnlyUpAndDownAsItsRoomChanges() async throws {
+        let place = ReadingPosition(anchorID: "post-5", offset: 10)
+        try await Self.showing(Posts(place: place, jump: 0)) { controller in
+            let host = try #require(controller as? UIHostingController<Posts>)
+            for width in [587, 669, 587, 1000, 669] as [CGFloat] {
+                host.view.frame = CGRect(x: 0, y: 0, width: width, height: 700)
+                try await Task.sleep(for: .milliseconds(400))
+                let scroll = try #require(Self.scrollView(in: host.view))
+                #expect(scroll.contentSize.width == width)
+                #expect(scroll.contentOffset.x == 0, "in \(width)")
+                #expect(scroll.contentOffset.y > 300, "the list lost its place in \(width)")
+            }
+            host.rootView = Posts(place: place, jump: 1)
+            let atTop = await eventually {
+                Self.scrollView(in: host.view).map { $0.contentOffset.y <= -$0.adjustedContentInset.top + 1 } == true
+            }
+            #expect(atTop)
+            #expect(Self.scrollView(in: host.view)?.contentOffset.x == 0)
+        }
+    }
 }

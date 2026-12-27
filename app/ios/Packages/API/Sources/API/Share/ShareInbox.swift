@@ -84,9 +84,18 @@ public struct ShareInbox: Sendable {
             to: result(uploadKey), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    public func fail(_ post: SharedPost) {
-        guard exists(record(post.key)) else { return }
-        try? Data().write(to: failure(post.key), options: .atomic)
+    /// Marks the share as not sent, because of `problem` where it is known. What stopped it first stays: the other
+    /// uploads of the same share fail after it for reasons of their own.
+    public func fail(_ post: SharedPost, _ problem: SendProblem? = nil) {
+        guard exists(record(post.key)), self.problem(of: post)?.failure == nil else { return }
+        let data = problem.flatMap { try? JSONEncoder().encode($0) } ?? Data()
+        try? data.write(
+            to: failure(post.key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Why a failed share was not sent. Its file is empty when that is not known.
+    public func problem(of post: SharedPost) -> SendProblem? {
+        (try? Data(contentsOf: failure(post.key))).flatMap { try? JSONDecoder().decode(SendProblem.self, from: $0) }
     }
 
     public func failed(_ post: SharedPost) -> Bool { exists(failure(post.key)) }

@@ -5,6 +5,7 @@
     <string name="drafts_boosts">Impulsos</string>
     <string name="drafts_confirm_delete">Excluir este rascunho e qualquer agendamento?</string>
     <string name="drafts_confirm_publish">Publicar a versão salva agora?</string>
+    <string name="compose_edit_conflict">Esta publicação foi alterada no servidor. Salve suas edições como cópia ou descarte-as e recarregue.</string>
     <string name="drafts_conflict">O rascunho no servidor mudou. Salve suas edições como cópia ou descarte-as e recarregue.</string>
     <string name="drafts_copy">Salvar uma cópia</string>
     <string name="drafts_cover">Adicionar imagem de capa</string>

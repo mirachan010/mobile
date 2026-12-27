@@ -510,6 +510,101 @@ struct VoiceCallTests {
         #expect(call.end == .left && engine.closed && calls.current == nil && calls.interrupted == nil)
     }
 
+    private func hosted(by host: String = "me", with others: [RoomMember]) -> RoomInfo {
+        let me = RoomMember(account: person("me"), speaker: true, host: host == "me", session: "session")
+        return RoomInfo(
+            id: "room", options: RoomOptions(), host: person(host), count: others.count + 1, people: [me] + others,
+            canSpeak: true)
+    }
+
+    private func cohost(_ id: String, blocked: Bool = false) -> RoomMember {
+        RoomMember(account: person(id), speaker: true, cohost: true, blocked: blocked, session: id)
+    }
+
+    /// What the app asks of the server when the system ends the call in `room`, or `ending` does, and the server
+    /// answers the first requests with `refusals`.
+    private func leaves(
+        _ room: RoomInfo, refusals: [TimelineLoadError] = [], count: Int,
+        ending: (VoiceMediaEvents) -> Void = { $0.ended() }
+    ) async throws -> [String] {
+        let calls = VoiceCalls()
+        let (api, engine) = (TestVoiceService(), TestVoiceMedia())
+        let call = try await joined(api, engine, calls: calls)
+        call.receive(.state(room), session: "session")
+        await api.refuseLeaves(refusals)
+        ending(try #require(engine.events))
+        #expect(call.join == nil && engine.closed && calls.current == nil)
+        await api.waitForLeaves(count)
+        // A request too many would follow at once.
+        try await Task.sleep(for: .milliseconds(50))
+        return await api.leaves
+    }
+
+    private let listener = RoomMember(
+        account: Account(id: "peer", displayName: [], handle: "@peer", avatar: nil), speaker: false, session: "peer")
+
+    @Test func aHostWhoHangsUpHandsOverToTheFirstCohostWhoIsNotBlocked() async throws {
+        let room = hosted(with: [listener, cohost("blocked", blocked: true), cohost("first"), cohost("second")])
+        #expect(try await leaves(room, count: 1) == ["first"])
+    }
+
+    @Test func aHostWhoHangsUpWithoutACohostEndsTheRoom() async throws {
+        #expect(try await leaves(hosted(with: [listener]), count: 1) == ["end"])
+        #expect(try await leaves(hosted(with: [cohost("blocked", blocked: true)]), count: 1) == ["end"])
+    }
+
+    @Test(arguments: [400, 409, 422])
+    func aRefusedNextHostEndsTheRoom(status: Int) async throws {
+        let refusal = TimelineLoadError.problem(title: "Refused", status: status)
+        #expect(try await leaves(hosted(with: [cohost("first")]), refusals: [refusal], count: 2) == ["first", "end"])
+    }
+
+    @Test(arguments: [
+        TimelineLoadError.unreachable, .notFound, .rateLimited(retryAfter: 1), .problem(title: "", status: 401),
+        .problem(title: "", status: 403), .problem(title: "", status: 503),
+    ])
+    func aFailureThatDoesNotRefuseTheNextHostDoesNotEndTheRoom(failure: TimelineLoadError) async throws {
+        #expect(try await leaves(hosted(with: [cohost("first")]), refusals: [failure], count: 1) == ["first"])
+    }
+
+    @Test func oneWhoDoesNotHostOrIsAloneJustLeaves() async throws {
+        #expect(try await leaves(hosted(by: "host", with: [cohost("first")]), count: 1) == ["leave"])
+        #expect(try await leaves(hosted(with: []), count: 1) == ["leave"])
+    }
+
+    @Test func aLeaveThatFindsOneHostingOthersMeanwhileFallsBack() async throws {
+        let conflict = TimelineLoadError.problem(title: "Choose the next host", status: 409)
+        #expect(try await leaves(hosted(with: []), refusals: [conflict], count: 2) == ["leave", "end"])
+        let room = hosted(by: "host", with: [cohost("first")])
+        #expect(try await leaves(room, refusals: [conflict, conflict], count: 3) == ["leave", "first", "end"])
+        let refused = TimelineLoadError.problem(title: "Refused", status: 422)
+        #expect(try await leaves(hosted(with: []), refusals: [refused], count: 1) == ["leave"])
+    }
+
+    @Test func aHostWhoseCallFailsNeitherHandsOverNorEndsTheRoom() async throws {
+        let conflict = TimelineLoadError.problem(title: "Choose the next host", status: 409)
+        for room in [hosted(with: [cohost("first")]), hosted(with: [listener])] {
+            #expect(try await leaves(room, refusals: [conflict], count: 1) { $0.failed() } == ["leave"])
+        }
+    }
+
+    @Test func aHostWhoseJoinIsCancelledStillLeavesTheRoom() async throws {
+        let calls = VoiceCalls()
+        let api = TestVoiceService()
+        let call = VoiceModel(service: api, account: account, calls: calls, factory: { TestVoiceMedia() })
+        let room = hosted(with: [cohost("first")])
+        let grant = entry().grant
+        call.run {
+            try await call.enter {
+                call.stop(notify: true)
+                return RoomJoin(room: room, session: "session", grant: grant)
+            }
+        }
+        await api.waitForLeaves(1)
+        #expect(await api.leaves == ["first"])
+        #expect(call.join == nil && calls.current == nil)
+    }
+
     @Test func anotherHashtagEmptiesTheLobbyAndTheSameOneKeepsIt() async throws {
         let api = TestVoiceService()
         func room(_ id: String) -> RoomEntry { RoomEntry(id: id, name: id, open: true) }
@@ -598,7 +693,21 @@ private actor TestVoiceService: VoiceService {
         for _ in 0..<2_000 where departures.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
-    func leaveRoom(_ id: String, session: String, next: String?) async throws { departures.append(session) }
+    /// What each request to leave asked for: the next host, "end", or "leave" for neither.
+    var leaves: [String] = []
+    private var leaveRefusals: [TimelineLoadError] = []
+    /// Refuses the next requests to leave, in this order.
+    func refuseLeaves(_ errors: [TimelineLoadError]) { leaveRefusals = errors }
+    func waitForLeaves(_ count: Int) async {
+        for _ in 0..<2_000 where leaves.count < count { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    func leaveRoom(_ id: String, session: String, next: String?, end: Bool) async throws {
+        try Task.checkCancellation()
+        departures.append(session)
+        leaves.append(next ?? (end ? "end" : "leave"))
+        if !leaveRefusals.isEmpty { throw leaveRefusals.removeFirst() }
+    }
     func heartbeat(_ id: String, session: String) async throws {}
     /// Requests that fail before the server is reachable.
     var outages = 0

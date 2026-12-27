@@ -48,6 +48,7 @@ class PostLinksTest {
     private val alice = line("@alice", LinkType.MENTION, "https://my.example/@alice")
     private val stranger = line("@stranger", LinkType.MENTION, "https://far.example/@stranger")
     private val cats = line("#cats", LinkType.HASHTAG, "https://my.example/tags/cats")
+    private val dogs = line("#dogs", LinkType.URL, "https://misskey.example/tags/dogs")
     private val page = line("a page", LinkType.URL, "https://my.example/tags/cats")
 
     private fun show(block: ContentBlock, article: Boolean = false, signedIn: Boolean = true) {
@@ -58,6 +59,7 @@ class PostLinksTest {
             counts = PostCounts(0, 0, 0), emojis = emptyList(),
             article = if (article) Article("Title", "", listOf(block)) else null,
             mentionLinks = mapOf("https://my.example/@alice" to "3"),
+            hashtagLinks = mapOf("https://misskey.example/tags/dogs" to "dogs"),
         )
         val author = Account("2", listOf(TextRun("Bob")), "@bob", null, emptyList(), null)
         compose.setContent {
@@ -88,6 +90,12 @@ class PostLinksTest {
     fun aHashtagOpensItsTimeline() {
         show(cats)
         opened(listOf(PostLink.Hashtag("cats")))
+    }
+
+    @Test
+    fun aHashtagThatOnlyTheServerNamesOpensItsTimeline() {
+        show(dogs)
+        opened(listOf(PostLink.Hashtag("dogs")))
     }
 
     @Test

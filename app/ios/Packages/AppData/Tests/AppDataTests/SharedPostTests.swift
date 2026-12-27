@@ -90,6 +90,38 @@ struct SharedPostTests {
         #expect(await receiver.takeFailures().isEmpty)
     }
 
+    @Test func aRefusedShareSaysWhyAndCanBeAppealed() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let inbox = ShareInbox(directory: directory.appending(path: "Shares"), appGroup: nil)
+        let store = try PostingStore(directory: directory.appending(path: "Outbox")) { _ in account }
+        var draft = PostDraft()
+        draft.text = "Shared"
+        let share = SharedPost(context: account.context, draft: draft)
+        try inbox.submit(share)
+        inbox.fail(
+            share, SendProblem(PostRejection(text: "Against the rules", decisionID: "decision"), sending: draft))
+        let post = try #require(await ShareReceiver(inbox: inbox, store: store).receive(finished: nil).first)
+        let shown = post.presentation(transfer: 0)
+        #expect(shown.isUnsent && shown.failure == .refused)
+        #expect(shown.reason == "Against the rules" && shown.decisionID == "decision")
+    }
+
+    /// The released version of the extension left an empty file.
+    @Test func aFailedShareWithoutAReasonIsStillTakenOver() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let folder = directory.appending(path: "Shares")
+        let inbox = ShareInbox(directory: folder, appGroup: nil)
+        let store = try PostingStore(directory: directory.appending(path: "Outbox")) { _ in account }
+        var draft = PostDraft()
+        draft.text = "Shared"
+        let share = SharedPost(context: account.context, draft: draft)
+        try inbox.submit(share)
+        try Data().write(to: folder.appending(component: share.key + ".failed"))
+        let post = try #require(await ShareReceiver(inbox: inbox, store: store).receive(finished: nil).first)
+        #expect(post.isUnsent && post.failure == nil && post.reason == nil)
+        #expect(inbox.pending().isEmpty)
+    }
+
     @Test func aShareThatCannotBeTakenOverIsReportedOnceAndStays() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let inbox = ShareInbox(directory: directory.appending(path: "Shares"), appGroup: nil)

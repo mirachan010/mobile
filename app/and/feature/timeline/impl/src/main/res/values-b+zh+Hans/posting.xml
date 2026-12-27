@@ -13,7 +13,6 @@
     <string name="compose_appeal">申请复核</string>
     <string name="compose_appeal_confirm">将被拒绝的帖子内容和你的说明发送给管理员？</string>
     <string name="compose_appealed">已申请复核</string>
-    <string name="compose_pending">等待批准</string>
     <string name="compose_reason">申请复核的理由</string>
     <string name="compose_autosaved">草稿已保存到服务器</string>
     <string name="compose_autosave_failed">无法保存到服务器。你的文章已保留在此设备上。</string>

@@ -372,7 +372,7 @@ public final class PostingQueue: PostOutbox {
                 if post.draft.editingArticleID == nil {
                     try? await sync.addOwn(page, in: post.context)
                 } else {
-                    try? await sync.apply(.edit(page), to: .home, in: post.context)
+                    await sync.apply(.post(page), in: post.context)
                 }
             }
             if let parent = post.draft.replyTo {

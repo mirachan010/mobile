@@ -1,5 +1,5 @@
 {
-  "rule": "How a client turns the sanitized HTML of a status's content (or the plain text of a content warning or a display name) and its custom emoji into blocks of runs. Blocks: p -> paragraph, blockquote -> quote, pre -> code, each li of ul or ol -> list_item; h1 to h6 -> heading with its level; text outside any block is a paragraph. Inside a block, whitespace collapses to one space and is trimmed at both ends, except in code; br is a newline and the whitespace around it is dropped. A run has text, optional styles (strong for b and strong, emphasis for i and em, strikethrough for del and s, underline for u, code for code; in this order), and an optional link: mention for an a with class mention without hashtag, hashtag for an a with class hashtag, url for any other a. A span with class invisible is dropped; a span with class ellipsis keeps its text and adds an ellipsis after it. ruby keeps its base text and rp and rt text in order. Any other element keeps its text, and any other block element (div, for one) is a paragraph. A :shortcode: of the emoji list becomes an emoji run (same link as its surroundings), any other :word: stays text. Adjacent runs with the same styles and link merge. A paragraph with no runs is dropped. An img with an http or https src is an image block of its own, with its src, its alt unless empty, and its width and height when it has both; the text around it is the blocks before and after it. Any other img is dropped. A table is one table block of rows of cells, each with its runs, and header true for a th; what is around a cell is blocks before the table, and inside a cell a block element is a space and an img its alt. A row without cells and a table without runs are dropped.",
+  "rule": "How a client turns the sanitized HTML of a status's content (or the plain text of a content warning or a display name) and its custom emoji into blocks of runs. Blocks: p -> paragraph, blockquote -> quote, pre -> code, li -> list_item with its level (how many lists it is in, from 1) and, in an ol, its ordinal (counted from the start of the ol, or from 1); hr -> rule, without runs; h1 to h6 -> heading with its level; text outside any block is a paragraph. Inside a block, whitespace collapses to one space and is trimmed at both ends, except in code; br is a newline and the whitespace around it is dropped. A run has text, optional styles (strong for b and strong, emphasis for i and em, strikethrough for del and s, underline for u, code for code; in this order), and an optional link: mention for an a with class mention without hashtag, hashtag for an a with class hashtag, url for any other a. A span with class invisible is dropped; a span with class ellipsis keeps its text and adds an ellipsis after it. ruby keeps its base text and rp and rt text in order. Any other element keeps its text, and any other block element (div, for one) is a paragraph. A :shortcode: of the emoji list becomes an emoji run (same link as its surroundings), any other :word: stays text. Adjacent runs with the same styles and link merge. A paragraph with no runs is dropped. An img with an http or https src is an image block of its own, with its src, its alt unless empty, and its width and height when it has both; the text around it is the blocks before and after it. Any other img is dropped. A table is one table block of rows of cells, each with its runs, and header true for a th; what is around a cell is blocks before the table, and inside a cell a block element is a space and an img its alt. A row without cells and a table without runs are dropped. Only the first text of an li is its list_item: a later paragraph of the same li is a paragraph with the level of the li. When an li of an ol begins with a quote, a code block, a heading, an image or a table, a list_item with its ordinal and no runs is before that. In a table, li has no ordinal and hr is a space.",
   "cases": [
     {
       "name": "plain paragraphs and a line break",
@@ -222,6 +222,7 @@
         },
         {
           "type": "list_item",
+          "level": 1,
           "runs": [
             {
               "text": "one"
@@ -230,10 +231,342 @@
         },
         {
           "type": "list_item",
+          "level": 1,
           "runs": [
             {
               "text": "two"
             }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a numbered list",
+      "format": "html",
+      "input": "<ol><li>one</li><li>two</li></ol><p>between</p><ol><li>one again</li></ol>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1,
+          "runs": [
+            {
+              "text": "one"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 2,
+          "runs": [
+            {
+              "text": "two"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "between"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1,
+          "runs": [
+            {
+              "text": "one again"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a numbered list from its start",
+      "format": "html",
+      "input": "<ol start=\"9\"><li>nine</li><li></li><li>eleven</li></ol><ol start=\"-1\"><li>minus one</li><li>zero</li></ol><ol start=\"x\"><li>one</li></ol>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 9,
+          "runs": [
+            {
+              "text": "nine"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 11,
+          "runs": [
+            {
+              "text": "eleven"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": -1,
+          "runs": [
+            {
+              "text": "minus one"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 0,
+          "runs": [
+            {
+              "text": "zero"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1,
+          "runs": [
+            {
+              "text": "one"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nested and mixed lists",
+      "format": "html",
+      "input": "<ol><li>one<ul><li>dot<ol start=\"3\"><li>three</li></ol></li></ul></li><li>two</li></ol><ul><li>dot<ul><li>deeper</li></ul></li></ul>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1,
+          "runs": [
+            {
+              "text": "one"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 2,
+          "runs": [
+            {
+              "text": "dot"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 3,
+          "ordinal": 3,
+          "runs": [
+            {
+              "text": "three"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 2,
+          "runs": [
+            {
+              "text": "two"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "runs": [
+            {
+              "text": "dot"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 2,
+          "runs": [
+            {
+              "text": "deeper"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the paragraphs of an item",
+      "format": "html",
+      "input": "<ol><li><p>first</p><p>more</p><ul><li>dot</li></ul><p>last</p></li><li><p>second</p></li></ol>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1,
+          "runs": [
+            {
+              "text": "first"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "level": 1,
+          "runs": [
+            {
+              "text": "more"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 2,
+          "runs": [
+            {
+              "text": "dot"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "level": 1,
+          "runs": [
+            {
+              "text": "last"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 2,
+          "runs": [
+            {
+              "text": "second"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an item that begins with another block",
+      "format": "html",
+      "input": "<ol><li><pre>x = 1</pre>why</li><li><img src=\"https://my.example/a.webp\"></li></ol><ul><li><pre>y</pre></li></ul>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 1
+        },
+        {
+          "type": "code",
+          "runs": [
+            {
+              "text": "x = 1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "level": 1,
+          "runs": [
+            {
+              "text": "why"
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "level": 1,
+          "ordinal": 2
+        },
+        {
+          "type": "image",
+          "src": "https://my.example/a.webp"
+        },
+        {
+          "type": "code",
+          "runs": [
+            {
+              "text": "y"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rules",
+      "format": "html",
+      "input": "<p>before</p><hr><p>after</p><hr/>the end",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "rule"
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "after"
+            }
+          ]
+        },
+        {
+          "type": "rule"
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "the end"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lists and rules in a table",
+      "format": "html",
+      "input": "<table><tr><td><ol><li>a</li><li>b</li></ol><hr>c</td></tr></table>",
+      "emojis": [],
+      "blocks": [
+        {
+          "type": "table",
+          "rows": [
+            [
+              {
+                "runs": [
+                  {
+                    "text": "a b c"
+                  }
+                ]
+              }
+            ]
           ]
         }
       ]

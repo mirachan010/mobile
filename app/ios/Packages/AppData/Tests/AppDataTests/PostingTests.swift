@@ -138,6 +138,32 @@ struct PostingTests {
         #expect(posts.first { $0.key == next }?.savedServerID == "saved")
     }
 
+    @Test func aCopyOfAServerDraftKeepsWhatItWasMadeFromAndFollowsTheServerInPlace() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var draft = PostDraft()
+        draft.serverID = "saved"
+        draft.serverETag = "1"
+        draft.text = "Old"
+        draft.savedContent = draft.content
+        draft.text = "Mine"
+        _ = try open().save(draft, in: account.context, sending: false)
+        let store = try open()
+        var kept = try #require(try store.writer.read { try StoredPost.read($0).first }).draft
+        #expect(kept == draft)
+        #expect(kept.savedContent != kept.content)
+
+        var fetched = PostDraft()
+        fetched.serverID = "saved"
+        fetched.serverETag = "2"
+        fetched.text = "Newer"
+        kept.adopt(fetched)
+        _ = try store.save(kept, in: account.context, sending: false)
+        let rows = try store.writer.read { try StoredPost.read($0).map(\.draft) }
+        #expect(rows.map(\.id) == [draft.id])
+        #expect(rows.map(\.text) == ["Newer"])
+        #expect(rows.first?.savedContent == fetched.content)
+    }
+
     @Test func rateLimitDoesNotExtendTheIdempotencyWindow() {
         let now = Date(timeIntervalSince1970: 100)
         var post = StoredPost(context: account.context, draft: PostDraft())

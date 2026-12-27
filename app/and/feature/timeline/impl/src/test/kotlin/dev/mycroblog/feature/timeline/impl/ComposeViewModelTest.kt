@@ -3,6 +3,7 @@ package dev.mycroblog.feature.timeline.impl
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.text.TextRange
+import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Accounts
 import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.ArticlePreview
@@ -17,8 +18,10 @@ import dev.mycroblog.core.model.EventPoll
 import dev.mycroblog.core.model.Notifications
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PickerEmoji
+import dev.mycroblog.core.model.PostCounts
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostOutbox
+import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PostVisibility
 import dev.mycroblog.core.model.PostingDefaults
 import dev.mycroblog.core.model.ReaderContext
@@ -59,6 +62,8 @@ class ComposeViewModelTest {
     private val outbox = FakeOutbox()
     private val server = FakeServer()
     private val composer = FakeComposer()
+    private var threads = unused<ThreadStore>()
+    private var people = unused<Notifications>()
 
     private fun editing(
         key: ComposeKey = ComposeKey(origin, "me"),
@@ -74,8 +79,8 @@ class ComposeViewModelTest {
                     key,
                     outbox,
                     accounts,
-                    unused<ThreadStore>(),
-                    unused<Notifications>(),
+                    threads,
+                    people,
                     server,
                     composer,
                     unused<Socials>(),
@@ -131,6 +136,84 @@ class ComposeViewModelTest {
         editor.send()
         assertTrue(editor.closed)
         assertEquals("party", outbox.sent.last().eventId)
+    }
+
+    @Test
+    fun aReplyStartsWithTheAuthorAndThoseThePostMentionsWhateverItsAudience() {
+        for (visibility in PostVisibility.entries) {
+            answering(visibility)
+            editing(ComposeKey(origin, "me", replyId = "post")) { editor ->
+                assertEquals("@zoe @bob@two.example ", editor.body.text.toString())
+                assertEquals(TextRange(editor.body.text.length), editor.body.selection)
+                editor.close()
+                assertNull(editor.leaving)
+                assertTrue(editor.closed)
+            }
+        }
+        assertTrue(outbox.drafts.isEmpty())
+    }
+
+    @Test
+    fun aReplyOnABoardStartsWithTheMentionsToo() {
+        answering(PostVisibility.PUBLIC, event = "party")
+        editing(ComposeKey(origin, "me", replyId = "post", eventId = "party")) { editor ->
+            assertTrue(editor.board)
+            assertEquals("@zoe @bob@two.example ", editor.draft?.text)
+        }
+    }
+
+    @Test
+    fun aSharedReplyHasTheMentionsBeforeItsText() {
+        answering(PostVisibility.PUBLIC)
+        outbox.drafts["share:1"] = PostDraft("Look", incoming = true, sharedReply = "post")
+        editing(ComposeKey(origin, "me", shareId = "share:1")) { editor ->
+            assertEquals("@zoe @bob@two.example Look", editor.draft?.text)
+        }
+    }
+
+    @Test
+    fun aReplyStartsWithTheDefaultAudienceNarrowedToThatOfThePost() {
+        val all = PostVisibility.entries
+        for (parent in all) {
+            for (default in all) {
+                answering(parent)
+                composer.answer = CompletableDeferred(PostingDefaults(visibility = default, audiences = all))
+                val expected = when {
+                    parent == PostVisibility.PUBLIC || parent == default -> default
+                    default == PostVisibility.PUBLIC -> parent
+                    else -> maxOf(parent, default, PostVisibility.PRIVATE)
+                }
+                editing(ComposeKey(origin, "me", replyId = "post")) { editor ->
+                    assertEquals("$default to $parent", expected, editor.draft?.visibility)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aReplyFromAConversationIsForAllOfIt() {
+        people = object : Notifications by unused() {
+            override fun account(context: ReaderContext, id: String) =
+                flowOf(Account(id, emptyList(), "@$id", null, emptyList(), null))
+        }
+        val key = ComposeKey(origin, "me", replyId = "post", conversation = listOf("zoe", "me", "ann"))
+        answering(PostVisibility.DIRECT)
+        editing(key) { assertEquals("@zoe @bob@two.example @ann ", it.draft?.text) }
+        answering(PostVisibility.PUBLIC)
+        editing(key) { assertEquals("@zoe @bob@two.example ", it.draft?.text) }
+    }
+
+    /** Has the device hold the post "post" of Zoe, which mentions Zoe, the reader and Bob. */
+    private fun answering(visibility: PostVisibility, event: String? = null) {
+        val mentions = mapOf("zoe" to "@zoe", "me" to "@me", "bob" to "@bob@two.example")
+        val post = PostRecord(
+            "post", "zoe", null, 0, null, null, emptyList(), false, emptyList(), 0, false, PostCounts(0, 0, 0),
+            emptyList(), visibility = visibility, eventId = event, mentionedHandles = mentions,
+        )
+        val zoe = Account("zoe", emptyList(), "@zoe", null, emptyList(), null)
+        threads = object : ThreadStore by unused() {
+            override fun post(context: ReaderContext, postId: String) = flowOf(TimelinePost("post", null, zoe, post))
+        }
     }
 
     @Test
@@ -274,6 +357,56 @@ class ComposeViewModelTest {
             editor.stay()
             editor.send()
             assertEquals("New" to Delivery(DeliveryKind.EDIT), outbox.queue.single())
+        }
+    }
+
+    /** The app was killed while a post was edited, so that the changes stayed on this device. */
+    private fun leftover(text: String, from: PostDraft?) = PostDraft(text, editedPostId = "post", editedFrom = from)
+
+    @Test
+    fun aCopyLeftFromEditingAPostIsHeldAgainstWhatItSaysNow() {
+        val edit = ComposeKey(origin, "me", editPostId = "post")
+        val old = PostDraft("Old", editedPostId = "post")
+        val new = PostDraft("New", editedPostId = "post")
+
+        server.source = old
+        outbox.drafts["edit:post"] = leftover("Mine", old)
+        editing(edit) { editor ->
+            assertEquals("Mine", editor.draft?.text)
+            assertFalse(editor.conflict)
+            editor.close()
+            assertEquals(Leaving.CHANGES, editor.leaving)
+        }
+
+        server.source = new
+        outbox.drafts["edit:post"] = leftover("Old", old)
+        editing(edit) { editor ->
+            assertEquals("New", editor.draft?.text)
+            assertFalse(editor.conflict)
+            editor.close()
+            assertTrue(editor.closed)
+        }
+
+        // The version before this one did not keep what the post said.
+        for (from in listOf(old, null)) {
+            outbox.drafts["edit:post"] = leftover("Mine", from)
+            editing(edit) { editor ->
+                assertEquals("Mine", editor.draft?.text)
+                assertTrue(editor.conflict)
+                editor.send()
+                assertEquals(R.string.compose_edit_conflict, editor.notice)
+                assertTrue(outbox.queue.isEmpty())
+                editor.reload()
+                assertEquals("New", editor.body.text.toString())
+                assertFalse(editor.conflict)
+            }
+        }
+
+        outbox.drafts["edit:post"] = leftover("Mine", old)
+        editing(edit) { editor ->
+            editor.saveRemote(copy = true)
+            assertEquals("Mine" to Delivery(DeliveryKind.SAVE), outbox.queue.single())
+            assertNull(outbox.sent.single().editedPostId)
         }
     }
 

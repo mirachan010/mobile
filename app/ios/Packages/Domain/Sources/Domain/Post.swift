@@ -189,6 +189,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     // Older cached posts have no visibility. Keep a reply private until the original is read again.
     private var storedVisibility: PostVisibility?
     public var visibility: PostVisibility { storedVisibility ?? .direct }
+    /// The visibility as the server gave it, or nil when the app cannot tell what it is.
+    public var knownVisibility: PostVisibility? { storedVisibility }
     /// The post on the web.
     public var url: URL?
     public var createdAt: Date
@@ -211,6 +213,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     }
     public var language: String?
     public var card: PostLinkCard?
+    /// What the list that shows the post says of it (``marks``).
     public var followedTags: [String]?
     public var filterTitles: [String]?
     public var filterLabel: String? {
@@ -241,6 +244,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     public var voiceRoomID: String?
     public var actions: PostActions?
     public var poll: PostPoll?
+    /// The hashtags the server names in the post, by the addresses of their links on another server.
+    public var hashtagLinks: [String: String]?
     /// The parts of the post this app does not show yet, such as an article.
     public var unshownParts: [UnshownPart]?
 
@@ -249,7 +254,7 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
         accountID: String,
         boostOf: String? = nil,
         inReplyToID: String? = nil,
-        visibility: PostVisibility = .public,
+        visibility: PostVisibility? = .public,
         url: URL? = nil,
         createdAt: Date,
         editedAt: Date? = nil,
@@ -285,6 +290,36 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     public var hasUnshownParts: Bool { unshownParts?.isEmpty == false }
 }
 
+/// What the server says of a post for the one list or thread that shows it: another place says something else of the
+/// same post, or nothing.
+public struct PostMarks: Sendable, Hashable, Codable {
+    /// The titles of the keyword filters that fold the post there.
+    public var filterTitles: [String]?
+    /// The label of the filters that fold its quote there.
+    public var quoteFilter: String?
+    /// The followed hashtags that alone brought the post there.
+    public var followedTags: [String]?
+
+    public init(filterTitles: [String]? = nil, quoteFilter: String? = nil, followedTags: [String]? = nil) {
+        self.filterTitles = filterTitles
+        self.quoteFilter = quoteFilter
+        self.followedTags = followedTags
+    }
+
+    public var isEmpty: Bool { self == PostMarks() }
+}
+
+extension Post {
+    public var marks: PostMarks {
+        get { PostMarks(filterTitles: filterTitles, quoteFilter: quote?.filterLabel, followedTags: followedTags) }
+        set {
+            filterTitles = newValue.filterTitles
+            followedTags = newValue.followedTags
+            quote = quote?.filtered(by: newValue.quoteFilter)
+        }
+    }
+}
+
 /// A part of a post that this app does not show yet.
 public enum UnshownPart: String, Sendable, Hashable, Codable {
     case poll
@@ -309,6 +344,28 @@ public struct TimelineItem: Sendable, Hashable, Identifiable {
         self.post = post
         self.author = author
         self.boostedBy = boostedBy
+    }
+
+    /// Whether `reader` may still vote in the poll of the post. The author sees how it stands instead.
+    public func takesVote(of reader: String) -> Bool { post.poll?.isOpen() == true && author.id != reader }
+
+    /// What a reply that `reader` writes starts with: the author and the accounts that the post mentions, and in a
+    /// direct message the others of its `conversation`, but the reader. The server notifies those whom the text of a
+    /// reply mentions, and nobody else.
+    public func replyMentions(for reader: String, in conversation: [Account] = []) -> String {
+        var others = post.actions?.mentions ?? [:]
+        others.removeValue(forKey: author.id)
+        others.removeValue(forKey: reader)
+        var handles = Set(others.values).sorted()
+        if author.id != reader, let handle = author.handle {
+            handles.removeAll { $0 == handle }
+            handles.insert(handle, at: 0)
+        }
+        if post.visibility == .direct {
+            for case let handle? in conversation.filter({ $0.id != reader }).map(\.handle)
+            where !handles.contains(handle) { handles.append(handle) }
+        }
+        return handles.map { $0 + " " }.joined()
     }
 
     /// The item of the entry `id`, from the records `posts` and `accounts`, or nil when one it needs is missing.

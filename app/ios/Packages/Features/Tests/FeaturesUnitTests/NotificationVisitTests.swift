@@ -51,6 +51,67 @@ struct NotificationVisitTests {
         #expect(visit.marked.isEmpty)
     }
 
+    @Test(arguments: [(TimelineLoadError.unreachable, false), (.notFound, true)])
+    func anAlertThatDoesNotOpenKeepsTheListUnreadUntilItIsPutAway(error: TimelineLoadError, isGone: Bool) async {
+        let tap = UUID()
+        model.openingAlert = tap
+        server.state.withLock { $0.one = .failure(error) }
+        await model.openAlert("1", tap: tap, isWaiting: { true }, open: { _ in Issue.record("Nothing to open") })
+        #expect(model.unopenedAlert?.isGone == isGone)
+        #expect(model.openingAlert == tap)
+        #expect(server.through.isEmpty && server.alone.isEmpty)
+
+        model.putAway(UUID())
+        #expect(model.openingAlert == tap)
+        model.putAway(tap)
+        #expect(model.openingAlert == nil && model.unopenedAlert == nil)
+    }
+
+    @Test func anAlertOpensOnceTheServerAnswersAgain() async {
+        let tap = UUID()
+        model.openingAlert = tap
+        await model.openAlert("1", tap: tap, isWaiting: { true }, open: { _ in })
+        #expect(model.unopenedAlert != nil)
+
+        model.triesAgain()
+        #expect(model.unopenedAlert == nil && model.openingAlert == tap)
+        server.state.withLock { $0.one = .success(item("1")) }
+        var opened: [String] = []
+        await model.openAlert("1", tap: tap, isWaiting: { true }, open: { opened.append($0.id) })
+        #expect(opened == ["1"])
+        #expect(server.alone == [["1"]] && server.through.isEmpty)
+        #expect(model.openingAlert == nil && model.unopenedAlert == nil)
+    }
+
+    @Test func aReaderWhoHasGoneElsewhereIsNotTold() async {
+        let tap = UUID()
+        model.openingAlert = tap
+        await model.openAlert("1", tap: tap, isWaiting: { false }, open: { _ in Issue.record("Not awaited") })
+        #expect(model.openingAlert == nil && model.unopenedAlert == nil)
+
+        // Another alert was tapped meanwhile.
+        let next = UUID()
+        model.openingAlert = next
+        await model.openAlert("1", tap: tap, isWaiting: { true }, open: { _ in Issue.record("Not awaited") })
+        #expect(model.openingAlert == next && model.unopenedAlert == nil)
+    }
+
+    /// An alert may come late, for what was read while the app was away.
+    @Test func whatIsReadIsToldAgainWhenTheAppIsBack() async {
+        var told: [Set<String>] = []
+        let model = NotificationsModel(context: model.context, sync: server) { told.append($0) }
+        #expect(!model.hasRead("1"))
+        server.show([item("2"), item("1", isRead: true)], unreadCount: 1)
+        for times in 1...2 {
+            let observing = Task { await model.observe() }
+            #expect(await eventually { told.count == times })
+            observing.cancel()
+            await observing.value
+        }
+        #expect(told == [["1"], ["1"]])
+        #expect(model.hasRead("1") && !model.hasRead("2"))
+    }
+
     @Test func whatIsReadIsToldOnceForEachChange() async {
         var told: [Set<String>] = []
         let model = NotificationsModel(context: model.context, sync: server) { told.append($0) }

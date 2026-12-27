@@ -15,6 +15,8 @@ final class NotificationsModel {
     private(set) var refused: Set<String> = []
     /// The tap on an alert whose notification is about to open over the list. The reader has not come for the list.
     var openingAlert: UUID?
+    /// The tapped alert whose notification could not be opened, until the reader has put that away or tried again.
+    private(set) var unopenedAlert: UnopenedAlert?
     /// Told what the store holds as read, each time that changes.
     @ObservationIgnored private let onRead: (Set<String>) -> Void
     @ObservationIgnored private var read: Set<String> = []
@@ -32,6 +34,8 @@ final class NotificationsModel {
 
     /// The active scene observes the badge even while the user is reading another tab.
     func observe() async {
+        // An alert may have come for what was read before, while nobody observed.
+        read = []
         do {
             for try await value in sync.store.observeNotifications(in: context) {
                 guard !Task.isCancelled else { return }
@@ -109,10 +113,41 @@ final class NotificationsModel {
         snapshot.items.first { $0.id == id } ?? (resolved?.id == id ? resolved : nil)
     }
 
-    func resolve(_ id: String) async -> NotificationItem? {
-        guard let item = try? await sync.resolveNotification(id, in: context), !Task.isCancelled else { return nil }
+    func hasRead(_ id: String) -> Bool { read.contains(id) }
+
+    private func resolve(_ id: String) async throws -> NotificationItem {
+        guard let item = try await sync.resolveNotification(id, in: context) else {
+            throw TimelineLoadError.invalidAnswer
+        }
         resolved = item
         return item
+    }
+
+    /// Opens the notification `id` of the tapped alert with `open` and reads it, while the reader waits for it. When it
+    /// cannot be opened, the reader is told. Until they have put that away, they have not come for the list.
+    func openAlert(_ id: String, tap: UUID, isWaiting: () -> Bool, open: (NotificationItem) -> Void) async {
+        do {
+            let item = try await resolve(id)
+            if openingAlert == tap, isWaiting() {
+                open(item)
+                await markRead(item)
+            }
+        } catch {
+            if openingAlert == tap, isWaiting() {
+                unopenedAlert = UnopenedAlert(tap: tap, error: error)
+                return
+            }
+        }
+        putAway(tap)
+    }
+
+    /// The reader wants the notification to be opened again. They still have not come for the list.
+    func triesAgain() { unopenedAlert = nil }
+
+    /// The tap has led to its notification, or the reader has given it up.
+    func putAway(_ tap: UUID) {
+        if openingAlert == tap { openingAlert = nil }
+        if unopenedAlert?.tap == tap { unopenedAlert = nil }
     }
 
     /// Reads what the list shows while the reader looks at it: everything up to the newest notification, also what is
@@ -158,6 +193,20 @@ final class NotificationsModel {
         } catch {
             if !Task.isCancelled { refused.formUnion(ids) }
         }
+    }
+}
+
+/// Why the notification of a tapped alert does not open.
+struct UnopenedAlert: Equatable {
+    let tap: UUID
+    /// The server does not have it any more, so that trying again would not help.
+    let isGone: Bool
+    let reason: String
+
+    init(tap: UUID, error: any Error) {
+        self.tap = tap
+        isGone = error as? TimelineLoadError == .notFound
+        reason = socialError(error)
     }
 }
 
@@ -268,6 +317,11 @@ extension NotificationItem {
             return { .request(.interaction(nil), id, accept: $0) }
         default: return nil
         }
+    }
+
+    /// The event it is about, or the board of the event when someone posted there.
+    var eventRoute: SocialRoute? {
+        eventID.map { type == .eventBoardPosted ? .eventPart($0, .board) : .event($0) }
     }
 
     var community: CommunityRoute? {

@@ -44,6 +44,7 @@
 "5 minutes" = "5 minutos";
 "A boost needs approval from the author." = "Un impulso necesita la aprobación de quien escribió la publicación.";
 "A newer draft exists on the server. Your edits are still on this device." = "Hay un borrador más reciente en el servidor. Tus cambios siguen en este dispositivo.";
+"This article has changed on the server. Your edits are still on this device." = "Este artículo ha cambiado en el servidor. Tus cambios siguen en este dispositivo.";
 "A restricted account moved to another account" = "Una cuenta restringida se trasladó a otra cuenta";
 "A room holds at least two people." = "Una sala admite al menos dos personas.";
 "A subscribed block list could not be updated" = "No se pudo actualizar una lista de bloqueo suscrita";
@@ -166,6 +167,9 @@
 "Bookmarked" = "Guardadas en marcadores";
 "Boosted" = "Impulsada";
 "Favourited" = "Marcada como favorita";
+"I opened a voice room." = "He abierto una sala de voz.";
+"I opened a voice room: %@" = "He abierto una sala de voz: %@";
+"Level %lld" = "Nivel %lld";
 "Reacted" = "Con tu reacción";
 "Bookmarks" = "Marcadores";
 "Boost awaiting approval." = "Impulso pendiente de aprobación.";
@@ -241,6 +245,7 @@
 "Could Not Load the Replies" = "No se pudieron cargar las respuestas";
 "Could Not Mute Server" = "No se pudo silenciar el servidor";
 "Could Not Open Draft" = "No se pudo abrir el borrador";
+"Could Not Open Notification" = "No se pudo abrir la notificación";
 "Could Not Play the Animation" = "No se pudo reproducir la animación";
 "Could Not Play the Audio" = "No se pudo reproducir el audio";
 "Could Not Play the Video" = "No se pudo reproducir el video";
@@ -271,6 +276,8 @@
 "Create a list in Lists to add this account." = "Crea una lista en Listas para añadir esta cuenta.";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "Ahora sigue el ajuste de indexación en buscadores. Si cambias este interruptor, el feed pasa a ser independiente.";
 "Currently scheduled for %@" = "Programación actual: %@";
+"Choose another time within the server scheduling window." = "Elige otra hora dentro del plazo de programación del servidor.";
+"The scheduled time has passed. Choose a new one." = "La hora programada ya ha pasado. Elige otra.";
 "Custom Emoji" = "Emojis personalizados";
 "Custom emoji requests" = "Solicitudes de emojis personalizados";
 "Customize Account Default" = "Personalizar el ajuste predeterminado de la cuenta";
@@ -733,6 +740,7 @@
 "Public Timelines" = "Cronologías públicas";
 "Public" = "Público";
 "Publish At" = "Publicar el";
+"Publish Now" = "Publicar ahora";
 "Publish a post with the room link" = "Hacer una publicación con el enlace a la sala";
 "Publish public posts via Atom" = "Difundir las publicaciones públicas por Atom";
 "Quote Post" = "Citar publicación";
@@ -850,6 +858,7 @@
 "Sending…" = "Enviando…";
 "Sensitive content" = "Contenido sensible";
 "Sensitive media" = "Multimedia sensible";
+"Separator" = "Separador";
 "Server Drafts" = "Borradores del servidor";
 "Server Emoji" = "Emojis del servidor";
 "Server Information" = "Información del servidor";

@@ -11,6 +11,13 @@ import Testing
         #expect(options.iconCode == ":cat_2:")
     }
 
+    @Test func onlyANewRoomGoesWithoutAMaximum() {
+        #expect(RoomEditor.fits(capacity: nil, creating: true))
+        #expect(!RoomEditor.fits(capacity: nil, creating: false))
+        #expect(RoomEditor.fits(capacity: 2, creating: false))
+        #expect(!RoomEditor.fits(capacity: 1, creating: true))
+    }
+
     @Test func aUnicodeEmojiStaysAsItIs() {
         var options = RoomOptions()
         #expect(options.iconCode.isEmpty)

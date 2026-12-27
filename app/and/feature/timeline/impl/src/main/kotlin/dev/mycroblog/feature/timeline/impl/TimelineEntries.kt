@@ -100,7 +100,9 @@ fun EntryProviderScope<NavKey>.timelineEntries(
             onOpenMedia = { postId, index -> navigate(MediaViewerKey(key.context, postId, index)) },
             onBack = back,
             context = key.context,
-            onReply = { id -> key.accountId?.let { navigate(ComposeKey(key.origin, it, id)) } },
+            onReply = { id ->
+                key.accountId?.let { navigate(ComposeKey(key.origin, it, id, conversation = key.conversation)) }
+            },
             onQuote = { id, visibility ->
                 key.accountId?.let {
                     navigate(ComposeKey(key.origin, it, quotedStatusId = id, quotedVisibility = visibility))

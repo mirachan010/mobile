@@ -2,10 +2,57 @@ import API
 import Domain
 import Foundation
 import HTTPTypes
+import OpenAPIRuntime
+import Synchronization
 import Testing
 
 struct DisplayOptionsTests {
     let origin = URL(string: "https://example.org")!
+
+    private final class Recorder: ClientTransport {
+        let bodies = Mutex<[Data]>([])
+        let answer: Data
+
+        init(answer: Data) { self.answer = answer }
+
+        func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws
+            -> (HTTPResponse, HTTPBody?)
+        {
+            if let body {
+                let data = try await Data(collecting: body, upTo: 100_000)
+                bodies.withLock { $0.append(data) }
+            }
+            return (
+                HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(answer)
+            )
+        }
+    }
+
+    @Test func whatFollowsTheDeviceIsKnownAndGoesOnFollowingIt() async throws {
+        let transport = Recorder(
+            answer: Data(
+                """
+                {"locale":"ja","locale_follows_browser":true,"time_zone":"Asia/Tokyo","time_zone_chosen":true,
+                "time_zone_follows_browser":false,"default_visibility":"public","default_post_language":"und",
+                "default_interaction_policy":{"reply":{"automatic":"everyone"},"announce":{"automatic":"everyone"},
+                "quote":{"automatic":"everyone"}},"require_media_description":false,"timeline_auto_insert":true,
+                "link_card_size":"large","timeline_languages":[]}
+                """.utf8))
+        let client = APIClient(origin: origin, transport: transport)
+        let preferences = try await client.preferences()
+        #expect(preferences.device == DeviceSettings(locale: "ja"))
+        #expect(preferences.locale == nil && preferences.timeZone == "Asia/Tokyo")
+        _ = try await client.update(.device(DeviceSettings(locale: "zh-TW")))
+        _ = try await client.update(.device(DeviceSettings(timeZone: "Europe/Paris")))
+        let patches = try transport.bodies.withLock { $0 }.map {
+            try JSONSerialization.jsonObject(with: $0) as? [String: AnyHashable]
+        }
+        #expect(
+            patches == [
+                ["locale": "zh-TW", "locale_follows_browser": true],
+                ["time_zone": "Europe/Paris", "time_zone_follows_browser": true],
+            ])
+    }
 
     @Test func interactionRulesRoundTripAndFiltersKeepUndeterminedLanguages() async throws {
         let body = Data(

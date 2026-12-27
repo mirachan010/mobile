@@ -493,6 +493,12 @@ public struct RootView: View {
                     )
                 }
             )
+            .tellsUnopenedAlert(
+                of: resolvingNotification.flatMap { session.notifications(in: $0.context) },
+                tap: resolvingNotification?.tap
+            ) {
+                if let resolvingNotification { Task { await resolve(resolvingNotification) } }
+            }
             .alert("Could Not Sign Out", isPresented: $signOutFailed) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -536,6 +542,7 @@ public struct RootView: View {
             return
         }
         session.pendingNotification = nil
+        if let former = resolvingNotification { session.notifications(in: former.context)?.putAway(former.tap) }
         // Before the list is shown: it is only on the way to what the alert is about.
         if destination.id != nil { session.notifications(in: context)?.openingAlert = destination.tap }
         switchingAccounts = false
@@ -552,13 +559,12 @@ public struct RootView: View {
     private func resolve(_ destination: ReaderSession.NotificationDestination) async {
         let context = destination.context
         guard let id = destination.id, let model = session.notifications(in: context) else { return }
-        defer { if model.openingAlert == destination.tap { model.openingAlert = nil } }
-        guard let item = await model.resolve(id), !Task.isCancelled,
-            shownContext == context, navigation.selection == .destination(.notifications),
-            !notificationNavigations[context].isOpen
-        else { return }
-        notificationNavigations[context].open(id)
-        await model.markRead(item)
+        await model.openAlert(id, tap: destination.tap) {
+            !Task.isCancelled && shownContext == context && navigation.selection == .destination(.notifications)
+                && !notificationNavigations[context].isOpen
+        } open: { _ in
+            notificationNavigations[context].open(id)
+        }
     }
 
     /// Shows the top-level destination `destination`.

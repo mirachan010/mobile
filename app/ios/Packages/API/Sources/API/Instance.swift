@@ -62,6 +62,8 @@ extension Instance {
         restrictedEvents = instance.eventCreators == .permitted
         restrictedVoiceRooms = instance.voiceRoomStarters == .permitted
         maxPostCharacters = instance.limits.maxPostCharacters
+        minScheduleMinutes = instance.limits.drafts?.scheduledPostMinLeadMinutes
+        maxScheduleDays = instance.limits.drafts?.scheduledPostMaxLeadDays
         requireMediaDescription = instance.limits.requireMediaDescription
         navigation = ServerNavigation(
             bar: instance.navigation.bar.filter { $0 != .unrecognized }.map(\.rawValue),

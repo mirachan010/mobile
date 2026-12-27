@@ -368,6 +368,30 @@ public final class ReaderSession {
 
     // MARK: Models
 
+    /// Opens `proposed` in a composer, or goes on with what this device kept of the same document. A draft or an article
+    /// that was just read from the server decides what a kept copy is worth.
+    func openComposer(for account: SignedInAccount, draft proposed: PostDraft, source: TimelineItem? = nil) throws
+        -> PostComposer?
+    {
+        guard let outbox else { return nil }
+        var proposed = proposed
+        var kept = try outbox.draft(target: proposed.storageTarget, in: account.context)
+        let isRead = proposed.isServerCopy && proposed.id != kept?.id
+        if isRead { proposed.savedContent = proposed.content }
+        if let empty = kept, empty.id != proposed.id, empty.serverID == nil, empty.editingArticleID == nil,
+            !empty.hasContent, composers[empty.id] == nil
+        {
+            // Nobody wrote in it, so that the new one starts with the defaults of today.
+            try outbox.discard(empty.id, in: account.context)
+            kept = nil
+        }
+        if kept == nil { try outbox.save(proposed, in: account.context) }
+        let composer = composer(for: account, draft: kept ?? proposed)
+        if isRead { composer?.reconcile(with: proposed) }
+        composer?.prepare(source, as: account)
+        return composer
+    }
+
     /// Windows editing the same draft share its changes and close together when it is sent.
     func composer(for account: SignedInAccount, draft: PostDraft) -> PostComposer? {
         guard let outbox, !account.needsSignIn, self.account(of: account.context) == account else { return nil }
@@ -438,6 +462,11 @@ public final class ReaderSession {
         let model = NotificationsModel(context: context, sync: sync) { [weak self] in self?.showRead?($0, context) }
         notificationModels[context] = model
         return model
+    }
+
+    /// Whether the reader has read the notification `id`, as far as the app knows.
+    public func hasRead(_ id: String, in context: ReaderContext) -> Bool {
+        notificationModels[context]?.hasRead(id) == true
     }
 
     /// The model of `timeline` of the server read without an account; see ``model(of:in:)``.

@@ -30,6 +30,7 @@ import dev.mycroblog.core.social.FeedLoad
 import dev.mycroblog.core.social.Writes
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,8 +68,11 @@ internal class EventViewModel @AssistedInject constructor(
         private set
     private var closed = false
 
-    /** The changes whose answer did not come, with the key that lets the server recognize them. */
-    private val unanswered = mutableMapOf<EventChange, String>()
+    /**
+     * The last change of each target while its answer did not come, with the key that lets the server recognize it. An
+     * older one is made anew: the server would answer it as it did, and leave what came after.
+     */
+    private val unanswered = mutableMapOf<Pair<String, String>, Pair<EventChange, String>>()
 
     /** The calendar file of an event, once it is downloaded and until it is stored. */
     var calendar by mutableStateOf<String?>(null)
@@ -97,6 +101,18 @@ internal class EventViewModel @AssistedInject constructor(
         if (event is TimelineLoad.Failed) event else events.load(context, feed)
     }
 
+    /** Reads the event [id] again while its voice room is about to appear, for as long as the caller goes on. */
+    suspend fun followRoom(id: String) {
+        val feed = EventFeed(EventSection.DETAILS, id)
+        while (true) {
+            delay(ROOM_MILLIS)
+            val event = observe(feed).value?.events?.firstOrNull() ?: continue
+            if (event.opensRoom(System.currentTimeMillis()) && pending.isEmpty() && !load(feed).loading) {
+                refresh(feed, pulled = false)
+            }
+        }
+    }
+
     fun loadOlder(feed: EventFeed) = load(feed).older { events.load(context, feed, older = true) }
 
     /**
@@ -107,12 +123,13 @@ internal class EventViewModel @AssistedInject constructor(
         formFailure = null
         val target = feed.eventId.orEmpty() to name
         write(name, target, action, {
-            val key = unanswered.getOrPut(action) { UUID.randomUUID().toString() }
+            val key = unanswered[target]?.takeIf { it.first == action }?.second ?: UUID.randomUUID().toString()
+            unanswered[target] = action to key
             events.change(context, feed.eventId, action, key).outcome
         }) { failure ->
             when {
                 failure == null -> {
-                    unanswered -= action
+                    unanswered -= target
                     if (feed.section != EventSection.DETAILS) refresh(feed, pulled = false)
                     saved?.invoke()
                 }
@@ -196,6 +213,7 @@ internal class EventViewModel @AssistedInject constructor(
 }
 
 private const val STOP_MILLIS = 5_000L
+private const val ROOM_MILLIS = 10_000L
 
 /** A form on its way to the server. The same content sent again is recognized by the server. */
 internal class Submission(

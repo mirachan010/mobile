@@ -423,6 +423,24 @@ class OutboxDeliveryTest {
         assertEquals(listOf("ja", "fr"), sent.map { it.getValue("language").jsonPrimitive.content })
     }
 
+    @Test
+    fun leavingAVoiceRoomSaysWhatBecomesOfIt() = runBlocking<Unit> {
+        val queries = mutableListOf<String>()
+        answers["DELETE /voice/rooms/id/participation"] = { request ->
+            queries += request.url.encodedQuery
+            respond("", HttpStatusCode.NoContent)
+        }
+        val rooms = VoiceRepository(engine, accounts, cache)
+        val next = FakeMy.id(2)
+        rooms.leave(context, FakeMy.id(1), "session")
+        rooms.leave(context, FakeMy.id(1), "session", nextHost = next)
+        rooms.leave(context, FakeMy.id(1), "session", end = true)
+        assertEquals(
+            listOf("session=session", "session=session&next_host_id=$next", "end=true&session=session"),
+            queries,
+        )
+    }
+
     private fun threadEngine() = MockEngine { request ->
         val replies = listOf(11, 12).map(my::answered)
         val focus = FakeMy.status(10)

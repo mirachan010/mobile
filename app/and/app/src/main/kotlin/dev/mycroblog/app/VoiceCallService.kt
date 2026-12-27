@@ -223,7 +223,7 @@ class VoiceCallService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        if (host.detached(this)) voice.current?.hangUp()
+        if (host.detached(this)) voice.current?.lose()
         super.onDestroy()
     }
 }

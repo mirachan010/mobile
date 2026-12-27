@@ -102,7 +102,8 @@ extension APIClient {
             try JSONDecoder().decode(Components.Schemas.InteractionPolicyChange.self, from: $0)
         }
         let request = Components.Schemas.DraftRequest(
-            text: draft.text, spoilerText: draft.article == nil ? draft.spoilerText : nil, sensitive: draft.sensitive,
+            text: draft.text, spoilerText: draft.article == nil ? draft.spoilerText : nil,
+            sensitive: draft.marksSensitive,
             language: draft.language.isEmpty ? nil : draft.language, visibility: visibility,
             inReplyToId: draft.replyTo.map { .init(value1: $0) },
             quotedStatusId: draft.quoteID.map { .init(value1: $0) },

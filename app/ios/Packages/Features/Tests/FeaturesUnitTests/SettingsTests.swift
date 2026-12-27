@@ -23,6 +23,35 @@ struct SettingsTests {
         #expect(model.loadFailure == nil)
     }
 
+    /// The server words the pushes of an account in the language that its clients last told.
+    @Test func theServerHearsOfTheDeviceOnceForEachChange() async {
+        let preferences = DisplayPreferences()
+        let context = StubSocial.account.context
+        let known = DeviceSettings(locale: "ja", timeZone: "Asia/Tokyo")
+        var sent: [PreferenceChange] = []
+        var refuses = true
+        func tell(_ locale: String, _ zone: String, knows known: DeviceSettings) async {
+            await preferences.tell(DeviceSettings(locale: locale, timeZone: zone), to: context, knows: known) {
+                sent.append($0)
+                if refuses { throw TimelineLoadError.unreachable }
+            }
+        }
+        await tell("ja", "Asia/Tokyo", knows: known)
+        await tell("de", "Europe/Berlin", knows: DeviceSettings())
+        #expect(sent.isEmpty)
+
+        await tell("de", "Asia/Tokyo", knows: known)
+        refuses = false
+        // The server may write the language in another way: it is not told again for that.
+        for _ in 1...3 { await tell("de", "Asia/Tokyo", knows: known) }
+        #expect(sent == Array(repeating: .device(DeviceSettings(locale: "de")), count: 2))
+
+        await tell("ja", "Europe/Berlin", knows: known)
+        #expect(sent.last == .device(DeviceSettings(timeZone: "Europe/Berlin")))
+        await tell("de", "Europe/Berlin", knows: DeviceSettings(timeZone: "Asia/Tokyo"))
+        #expect(sent.count == 3)
+    }
+
     @Test func changesReachTheServerInOrder() async {
         let model = SettingsValue<Int>()
         await model.load { 0 }

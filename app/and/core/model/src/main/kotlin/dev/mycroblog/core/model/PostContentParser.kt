@@ -28,7 +28,16 @@ private data class Attributes(val styles: List<RunStyle>, val link: RunLink?)
 /** One character of a block, with its attributes; [isBreak] for the newline of a `br`. */
 private class Cell(val char: Char, val attributes: Attributes, val isBreak: Boolean = false)
 
-private class Element(val name: String, val classes: Set<String>, val href: String?)
+private class Element(val name: String, val classes: Set<String>, val href: String?) {
+    /** The number of the next item, in a numbered list. */
+    var nextOrdinal: Int? = null
+
+    /** The number of this item of a numbered list. */
+    var ordinal: Int? = null
+
+    /** Whether a block shows the mark of this item. */
+    var marked = false
+}
 
 private class HtmlWalker(private val emoji: Set<String>) {
     private val stack = mutableListOf<Element>()
@@ -86,6 +95,7 @@ private class HtmlWalker(private val emoji: Set<String>) {
                 val read = rows.orEmpty().filter { it.isNotEmpty() }
                 rows = null
                 if (read.any { row -> row.any { it.runs.isNotEmpty() } }) {
+                    markItem()
                     blocks += ContentBlock(BlockType.TABLE, rows = read)
                 }
             }
@@ -117,6 +127,7 @@ private class HtmlWalker(private val emoji: Set<String>) {
         val height = attributes["height"]?.toIntOrNull()?.takeIf { it > 0 }
         val sized = width != null && height != null
         val image = ContentImage(source, description, width.takeIf { sized }, height.takeIf { sized })
+        markItem()
         blocks += ContentBlock(BlockType.IMAGE, image = image)
     }
 
@@ -133,6 +144,7 @@ private class HtmlWalker(private val emoji: Set<String>) {
                 } else {
                     flush()
                     if (name == "table") rows = mutableListOf()
+                    if (name == "hr" && !invisible()) blocks += ContentBlock(BlockType.RULE)
                 }
                 if (name !in VOID_BLOCK_ELEMENTS && !token.selfClosing) stack += token.toElement()
             }
@@ -162,7 +174,14 @@ private class HtmlWalker(private val emoji: Set<String>) {
 
     private fun HtmlToken.Start.toElement(): Element {
         val classes = attributes["class"].orEmpty().split(' ', '\t', '\n').filter { it.isNotEmpty() }.toSet()
-        return Element(name, classes, attributes["href"])
+        val element = Element(name, classes, attributes["href"])
+        if (name == "ol") element.nextOrdinal = attributes["start"]?.toIntOrNull() ?: 1
+        if (name == "li") {
+            val list = stack.lastOrNull { it.name in LISTS }
+            element.ordinal = list?.nextOrdinal
+            list?.nextOrdinal = element.ordinal?.plus(1)
+        }
+        return element
     }
 
     private fun invisible(): Boolean = stack.any { it.name == "span" && "invisible" in it.classes }
@@ -208,7 +227,28 @@ private class HtmlWalker(private val emoji: Set<String>) {
         val text = if (type == BlockType.CODE) cells.toList() else collapse(cells)
         cells.clear()
         val runs = splitEmoji(merge(text), emoji)
-        if (runs.isNotEmpty()) blocks += ContentBlock(type, runs, headingLevel().takeIf { type == BlockType.HEADING })
+        if (runs.isEmpty()) return
+        val item = stack.lastOrNull { it.name == "li" }
+        if (type != BlockType.LIST_ITEM || item == null) {
+            markItem()
+            blocks += ContentBlock(type, runs, headingLevel().takeIf { type == BlockType.HEADING })
+        } else if (item.marked) {
+            blocks += ContentBlock(BlockType.PARAGRAPH, runs, listLevel())
+        } else {
+            blocks += ContentBlock(BlockType.LIST_ITEM, runs, listLevel(), ordinal = item.ordinal)
+            item.marked = true
+        }
+    }
+
+    /** How many lists are open, at least the one of the item being read. */
+    private fun listLevel(): Int = stack.count { it.name in LISTS }.coerceAtLeast(1)
+
+    /** Shows the number of the item being read before a block that has no place for it, when none showed it yet. */
+    private fun markItem() {
+        val item = stack.lastOrNull { it.name == "li" } ?: return
+        if (item.marked || item.ordinal == null) return
+        blocks += ContentBlock(BlockType.LIST_ITEM, level = listLevel(), ordinal = item.ordinal)
+        item.marked = true
     }
 
     /** Whitespace collapsed to one space and trimmed at both ends, and dropped around a line break. */
@@ -272,6 +312,8 @@ private class HtmlWalker(private val emoji: Set<String>) {
             "u" to RunStyle.UNDERLINE,
             "code" to RunStyle.CODE,
         )
+
+        val LISTS = setOf("ol", "ul")
 
         val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
 

@@ -39,7 +39,7 @@ extension APIClient {
                 options: $0.options, expiresIn: $0.expiresIn, multiple: $0.multiple, hideTotals: $0.hideTotals)
         }
         let request = Components.Schemas.CreateStatusRequest(
-            text: draft.text, spoilerText: draft.spoilerText, sensitive: draft.sensitive,
+            text: draft.text, spoilerText: draft.spoilerText, sensitive: draft.marksSensitive,
             language: draft.language.isEmpty ? nil : draft.language, visibility: visibility,
             inReplyToId: draft.replyTo, media: media.isEmpty ? nil : media, poll: poll,
             quotedStatusId: draft.quoteID.map { .init(value1: $0) },
@@ -53,9 +53,6 @@ extension APIClient {
             case .unprocessableContent(let response):
                 throw Self.rejection(try response.body.applicationProblemJson)
             case .default(let status, let response):
-                if status == 409, let delay = response.headers.retryAfter {
-                    throw TimelineLoadError.rateLimited(retryAfter: delay)
-                }
                 throw Self.timelineError(status: status, response)
             }
         } catch let error as TimelineLoadError {

@@ -21,6 +21,8 @@ struct TimelineComposerBar: ViewModifier {
 /// The trailing part of the system tab accessory starts a post without changing tabs.
 struct TimelineComposerEntry: View {
     let posting: Posting
+    /// The least of the address that still tells one account from another.
+    @ScaledMetric(relativeTo: .caption) private var addressWidth = 72
 
     var body: some View {
         HStack(spacing: 12) {
@@ -31,13 +33,10 @@ struct TimelineComposerEntry: View {
             Button {
                 posting.open(nil, false)
             } label: {
-                HStack {
-                    Text("New Post").font(.headline)
-                    Spacer(minLength: 4)
-                    HandleText(address: posting.account.address)
-                        .font(.caption).lineLimit(1).truncationMode(.middle)
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "square.and.pencil").font(.title3)
+                // The system chooses the width: beside a fold there is none for the address (#270).
+                ViewThatFits(in: .horizontal) {
+                    line { address }
+                    line { Spacer(minLength: 4) }
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -47,6 +46,21 @@ struct TimelineComposerEntry: View {
         }
         .padding(.horizontal)
         .buttonStyle(.borderless)
+    }
+
+    private var address: some View {
+        HandleText(address: posting.account.address)
+            .font(.caption).lineLimit(1).truncationMode(.middle)
+            .foregroundStyle(.secondary)
+            .frame(minWidth: addressWidth, idealWidth: addressWidth, maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private func line(@ViewBuilder middle: () -> some View) -> some View {
+        HStack {
+            Text("New Post").font(.headline).lineLimit(1)
+            middle()
+            Image(systemName: "square.and.pencil").font(.title3)
+        }
     }
 }
 

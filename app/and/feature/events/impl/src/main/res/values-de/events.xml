@@ -4,7 +4,6 @@
     <string name="event_add_host">In die Mitorganisation aufnehmen</string>
     <string name="event_add_reminder">Erinnerung hinzufügen</string>
     <string name="event_address">Adresse</string>
-    <string name="event_address_error">Gib die Adresse des Veranstaltungsorts ein</string>
     <string name="event_all">Alle</string>
     <string name="event_already_invited">Eingeladen</string>
     <string name="event_approval">Genehmigung der Teilnahme</string>

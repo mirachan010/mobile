@@ -47,15 +47,15 @@ struct SocialFeedsTests {
         }
         let list = SocialFeed.list("friends")
         try await store.writeSocial(
-            .init(entries: [.post(item("old"))], nextCursor: "more"), feed: list, cursor: nil, asked: 0, in: context)
-        let update = SocialPage(entries: [.post(item("new"))])
+            .init(entries: [.post(item("1"))], nextCursor: "more"), feed: list, cursor: nil, asked: 0, in: context)
+        let update = SocialPage(entries: [.post(item("2"))])
         for _ in 0..<2 { try await sync.apply(.social(list, update), to: .home, in: context) }
         let posts = try await read(list)
-        #expect(posts.entries.map(\.id) == ["new", "old"])
+        #expect(posts.entries.map(\.id) == ["2", "1"])
         #expect(posts.nextCursor == "more")
 
-        let latest = Conversation(id: "one", accounts: [actor], latest: item("new"), unread: true)
-        var previous = Conversation(id: "two", accounts: [actor], latest: item("old"), unread: true)
+        let latest = Conversation(id: "one", accounts: [actor], latest: item("2"), unread: true)
+        var previous = Conversation(id: "two", accounts: [actor], latest: item("1"), unread: true)
         let page = SocialPage(entries: [.conversation(latest), .conversation(previous)])
         try await store.writeSocial(page, feed: .conversations, cursor: nil, asked: 0, in: context)
         previous.unread = false
@@ -154,7 +154,7 @@ struct SocialFeedsTests {
         #expect(try await read(.bookmarks).nextCursor == nil)
         post.counts.favourites += 1
         let changed = PostPage(posts: [post], accounts: [actor], entryIDs: [post.id], nextCursor: nil)
-        try await store.receive(changed, addingTo: nil, in: context)
+        try await store.edit(changed, in: context)
         #expect(try await read(.bookmarks).entries == [.post(TimelineItem(id: post.id, post: post, author: actor))])
         try await store.deletePost(post.id, in: context)
         #expect(try await read(.conversations).entries.isEmpty)

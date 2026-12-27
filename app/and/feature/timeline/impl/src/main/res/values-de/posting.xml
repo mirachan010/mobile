@@ -13,7 +13,6 @@
     <string name="compose_appeal">Überprüfung anfordern</string>
     <string name="compose_appeal_confirm">Den Text des abgelehnten Beitrags und deine Erklärung an die Moderation senden?</string>
     <string name="compose_appealed">Überprüfung angefordert</string>
-    <string name="compose_pending">Wartet auf Genehmigung</string>
     <string name="compose_reason">Grund für die Überprüfung</string>
     <string name="compose_autosaved">Entwurf auf dem Server gespeichert</string>
     <string name="compose_autosave_failed">Speichern auf dem Server fehlgeschlagen. Dein Artikel bleibt auf diesem Gerät erhalten.</string>

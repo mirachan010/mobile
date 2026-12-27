@@ -27,6 +27,8 @@ import dev.mycroblog.core.model.VoiceRooms
 import dev.mycroblog.core.model.VoiceSettings
 import dev.mycroblog.core.model.VoiceSound
 import dev.mycroblog.core.social.Writes
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -562,7 +565,100 @@ class VoiceSessionTest {
         assertEquals(setOf("peer"), session.live)
     }
 
-    private class Host : VoiceForeground {
+    /** Hangs up in [room], as the notification does. */
+    private suspend fun TestScope.hangUpIn(room: Room) {
+        val session = active.start(user.context, "room", null)
+        runCurrent()
+        api.emit(RoomEvent.State(room))
+        session.hangUp()
+        assertTrue(session.closed)
+    }
+
+    @Test
+    fun aHostWhoHangsUpHandsTheRoomToTheFirstCohostWhoIsNotBlocked() = runTest {
+        hangUpIn(
+            api.hosted(
+                api.guest("listener"),
+                api.guest("blocked", cohost = true, blocked = true),
+                api.guest("first", cohost = true),
+                api.guest("second", cohost = true),
+            ),
+        )
+        assertEquals(Leave("room", nextHost = "first"), api.left())
+    }
+
+    @Test
+    fun aHostWhoHangsUpWithoutACohostEndsTheRoom() = runTest {
+        hangUpIn(api.hosted(api.guest("listener"), api.guest("blocked", cohost = true, blocked = true)))
+        assertEquals(Leave("room", end = true), api.left())
+    }
+
+    @Test
+    fun aRefusedCohostEndsTheRoom() = runTest {
+        for (status in listOf(409, 422)) {
+            api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, status)
+            hangUpIn(api.hosted(api.guest("cohost", cohost = true)))
+            assertEquals(Leave("room", nextHost = "cohost"), api.left())
+            assertEquals(Leave("room", end = true), api.left())
+        }
+    }
+
+    @Test
+    fun aPassingFailureAsksTheSameCohostAgain() = runTest {
+        api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, 503)
+        hangUpIn(api.hosted(api.guest("cohost", cohost = true)))
+        repeat(2) { assertEquals(Leave("room", nextHost = "cohost"), api.left()) }
+    }
+
+    @Test
+    fun whoeverDoesNotHostOrIsAloneLeavesWithoutDecidingAboutTheRoom() = runTest {
+        hangUpIn(api.hosted(api.guest("cohost", cohost = true), hosting = false))
+        assertEquals(Leave("room"), api.left())
+        hangUpIn(api.hosted())
+        assertEquals(Leave("room"), api.left())
+    }
+
+    @Test
+    fun someoneWhoBecameTheHostUnseenHandsTheRoomOverOrEndsIt() = runTest {
+        repeat(2) { api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, 409) }
+        hangUpIn(api.hosted(api.guest("cohost", cohost = true), hosting = false))
+        assertEquals(Leave("room"), api.left())
+        assertEquals(Leave("room", nextHost = "cohost"), api.left())
+        assertEquals(Leave("room", end = true), api.left())
+    }
+
+    @Test
+    fun aHostWhoseCallIsLostNeitherHandsTheRoomOverNorEndsIt() = runTest {
+        for (lose in listOf<(VoiceSession) -> Unit>({ media.failed() }, { it.lose() })) {
+            api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, 409)
+            val session = active.start(user.context, "room", null)
+            runCurrent()
+            api.emit(RoomEvent.State(api.hosted(api.guest("cohost", cohost = true))))
+            lose(session)
+            assertEquals(RoomExit.LOST, session.exit)
+            assertEquals(Leave("room"), api.left())
+            assertTrue(api.leftForGood())
+        }
+    }
+
+    @Test
+    fun aMoveThatFailsLeavesTheFormerRoomWithItsPeople() = runTest {
+        val session = active.start(user.context, "room", null)
+        runCurrent()
+        api.emit(RoomEvent.State(api.hosted(api.guest("cohost", cohost = true), hosting = false)))
+        api.refusedLeaves += VoiceFailure(TimelineFailure.Unexpected, 409)
+        api.refuseJoin = VoiceFailure(TimelineFailure.NoAnswer)
+        assertTrue(session.move("session", "other"))
+        runCurrent()
+        assertTrue(session.closed)
+        assertEquals(Leave("room"), api.left())
+        assertEquals(Leave("room", nextHost = "cohost"), api.left())
+    }
+
+    /** A request to leave the room [id]. */
+    internal data class Leave(val id: String, val nextHost: String? = null, val end: Boolean = false)
+
+    internal class Host : VoiceForeground {
         var active: String? = null
         var capturing = false
         var refuse = false
@@ -580,11 +676,12 @@ class VoiceSessionTest {
         }
     }
 
-    private class Audio : VoiceMedia {
+    internal class Audio : VoiceMedia {
         var mic = false
         var closed = false
         var resumed = 0
         lateinit var renew: () -> Unit
+        lateinit var failed: () -> Unit
         override val sound = MutableStateFlow(VoiceSound())
         lateinit var send: (String, String) -> Unit
         override fun start(
@@ -596,6 +693,7 @@ class VoiceSessionTest {
         ) {
             this.send = send
             this.renew = renew
+            this.failed = failed
         }
         override fun updateGrant(grant: String) = Unit
         override fun interrupted(action: () -> Unit) = Unit
@@ -630,7 +728,7 @@ class VoiceSessionTest {
         }
     }
 
-    private class Rooms : VoiceRooms {
+    internal class Rooms : VoiceRooms {
         val mic = mutableListOf<Boolean>()
         val ready = CompletableDeferred<Unit>()
         var sendState = true
@@ -639,11 +737,22 @@ class VoiceSessionTest {
 
         /** Without a new grant every call ends within the hour, and so does the virtual time of its test. */
         var renewable = false
-        var leaves = 0
+
+        /** How the person left, in order. It happens outside the virtual time of a test. */
+        private val leaves = LinkedBlockingQueue<Leave>()
+
+        /** What the next requests to leave are refused with. */
+        val refusedLeaves = ArrayDeque<VoiceFailure>()
+
+        fun left(): Leave? = leaves.poll(10, TimeUnit.SECONDS)
+
+        /** Whether no other request to leave follows soon. */
+        fun leftForGood() = leaves.poll(500, TimeUnit.MILLISECONDS) == null
 
         /** What every request about the call is answered with, when it is refused. */
         var refuse: VoiceFailure? = null
         var joins = 0
+        var refuseJoin: VoiceFailure? = null
         private val account = Account(
             id = "user",
             handle = "@user",
@@ -663,9 +772,17 @@ class VoiceSessionTest {
             }
             return room.copy(people = people)
         }
+
+        /** The room with this person as its host when [hosting], and with [others] in it. */
+        fun hosted(vararg others: RoomMember, hosting: Boolean = true) =
+            room.copy(count = others.size + 1, people = listOf(me.copy(hosting = hosting)) + others)
+
+        fun guest(id: String, cohost: Boolean = false, blocked: Boolean = false) =
+            RoomMember(account.copy(id = id), true, false, cohost, false, blocked, id)
         var answer: suspend () -> Room? = { error("act") }
         override suspend fun join(context: ReaderContext, id: String): RoomJoin {
             joins++
+            refuseJoin?.let { throw it }
             return RoomJoin(room.copy(id = id), "session", RoomGrant("grant", System.currentTimeMillis() + 3_600_000))
         }
         lateinit var emit: suspend (RoomEvent) -> Unit
@@ -687,9 +804,16 @@ class VoiceSessionTest {
             beats++
             refuse?.let { throw it }
         }
-        override suspend fun leave(context: ReaderContext, id: String, session: String, nextHost: String?) {
-            leaves++
-            refuse?.let { throw it }
+        override suspend fun leave(
+            context: ReaderContext,
+            id: String,
+            session: String,
+            nextHost: String?,
+            end: Boolean,
+        ) {
+            val failure = refuse ?: refusedLeaves.removeFirstOrNull()
+            leaves += Leave(id, nextHost, end)
+            failure?.let { throw it }
         }
         override fun room(context: ReaderContext, id: String) = flowOf(RoomView(room))
         override suspend fun loadRoom(context: ReaderContext, id: String) = Unit

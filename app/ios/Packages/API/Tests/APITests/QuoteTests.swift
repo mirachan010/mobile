@@ -72,6 +72,30 @@ struct QuoteTests {
         #expect(!blocked.canQuote(by: post.accountID))
     }
 
+    @Test func theAudienceIsKeptAndAnUnknownOneIsNotGuessed() throws {
+        for visibility in PostVisibility.allCases {
+            var json = try status()
+            json["visibility"] = visibility.rawValue
+            #expect(try decode(json).knownVisibility == visibility)
+        }
+        var json = try status()
+        json["visibility"] = "a newer one"
+        let post = try decode(json)
+        #expect(post.knownVisibility == nil)
+        #expect(post.visibility == .direct)
+        #expect(try JSONDecoder().decode(Post.self, from: JSONEncoder().encode(post)) == post)
+    }
+
+    @Test(arguments: ["pending", "rejected"])
+    func theAnswerToAReplyIsKept(state: String) throws {
+        var json = try status()
+        #expect(try decode(json).actions?.approval == nil)
+        json["approval"] = state
+        #expect(try decode(json).actions?.approval == state)
+        json["boost_approval"] = state
+        #expect(try decode(json).actions?.pendingBoost == (state == "pending"))
+    }
+
     @Test func remoteQuotesNeverWidenAPrivateDefault() throws {
         var draft = PostDraft()
         draft.quoteID = "remote"

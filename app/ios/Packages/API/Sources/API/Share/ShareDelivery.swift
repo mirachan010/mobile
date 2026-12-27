@@ -117,7 +117,7 @@ public final class ShareDelivery: Sendable {
                 inbox.remove(post, keepingMedia: true)
                 throw AuthenticationError.signedOut
             }
-            inbox.fail(post)
+            inbox.fail(post, SendProblem(error, sending: post.draft))
             await ShareNotice.show(post.draft.id)
             return .unsent
         }
@@ -138,10 +138,14 @@ public final class ShareDelivery: Sendable {
             while canFinish() {
                 var ready = true
                 for id in mediaIDs {
-                    if try await !client.mediaIsReady(id) {
-                        ready = false
-                        break
+                    do {
+                        ready = try await client.mediaIsReady(id)
+                    } catch TimelineLoadError.invalidAnswer {
+                        throw AttachmentProblem.failed
+                    } catch TimelineLoadError.notFound {
+                        throw AttachmentProblem.failed
                     }
+                    if !ready { break }
                 }
                 if ready {
                     guard canFinish() else { return }
@@ -153,7 +157,7 @@ public final class ShareDelivery: Sendable {
             }
         } catch {
             guard inbox.pending().contains(where: { $0.key == post.key }) else { return }
-            inbox.fail(post)
+            inbox.fail(post, SendProblem(error, sending: post.draft))
             await ShareNotice.show(post.draft.id)
         }
     }

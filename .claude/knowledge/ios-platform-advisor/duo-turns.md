@@ -1,0 +1,5 @@
+# What moves as a Duo turns and folds
+
+- Measured on 27.2 (Duo simulator, an app with only TabView and lists): turning open to landscape, `sidebarAdaptable` with `defaultTabBarPlacement(.sidebar)` draws the sidebar over the content for about 0.4 s; half open it widens to the fold and `tabViewBottomAccessory` gets about 200 pt, off centre -> the system's [#269, checked 2026-12-27]
+- `UITabBarController.Sidebar.preferredLayout` (18) picks overlap or tile; no SwiftUI equivalent found; accessory placement is `expanded` or `inline`, with no width API found [https://developer.apple.com/documentation/uikit/uitabbarcontroller/sidebar-swift.class/layout, https://developer.apple.com/documentation/swiftui/tabviewbottomaccessoryplacement/expanded, checked 2026-12-27]
+- Measured on 27.2 (hosted test): a ScrollView with `scrollPosition` and `scrollTargetLayout` brings the leading edge of its first target to its own when its width changes, sideways too; `anchor: .top` and `scrollTo(point:)` do not stop it -> targets as wide as the scroll view [app/ios/ReaderTests/ListLayoutTests.swift, checked 2026-12-27]

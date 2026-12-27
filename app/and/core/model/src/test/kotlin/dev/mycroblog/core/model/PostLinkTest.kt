@@ -21,6 +21,15 @@ class PostLinkTest {
     }
 
     @Test
+    fun aLinkTheServerNamesIsItsHashtagWhateverItsClass() {
+        val href = "https://misskey.example/search?tag=dogs"
+        val named = post.copy(hashtagLinks = mapOf(href to "Dogs"))
+        LinkType.entries.forEach { assertEquals(PostLink.Hashtag("Dogs"), named.inApp(RunLink(it, href))) }
+        assertEquals(null, named.inApp(RunLink(LinkType.URL, "https://misskey.example/")))
+        assertEquals(null, post.inApp(RunLink(LinkType.URL, href)))
+    }
+
+    @Test
     fun anAddressWithoutANameIsNoHashtag() {
         listOf(
             "https://my.example",

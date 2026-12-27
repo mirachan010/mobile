@@ -51,21 +51,11 @@ struct StoredPost: Sendable, Codable, Equatable {
         switch error {
         case TimelineLoadError.rateLimited(let retry), OAuthError.rateLimited(let retry):
             delay = retry
-        case TimelineLoadError.problem(let title, let status):
-            reason = title
-            if status < 500 && status != 408 { stop(.refused) }
-        case let rejection as PostRejection:
-            reason = rejection.text
-            decisionID = rejection.decisionID
-            stop(.refused)
-        case TimelineLoadError.notFound:
-            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editingArticleID
-            stop(belongs == nil ? .unconfirmed : .targetGone)
-        case let problem as AttachmentProblem:
-            stop(problem == .missing ? .missingFile : .media)
-        case TimelineLoadError.invalidAnswer, is DecodingError:
-            stop(.unconfirmed)
-        default: break
+        default:
+            let problem = SendProblem(error, sending: draft)
+            reason = problem.reason ?? reason
+            decisionID = problem.decisionID ?? decisionID
+            if let failure = problem.failure { stop(failure) }
         }
         failures += 1
         let seconds = max(1, delay ?? min(300, 1 << min(failures, 9)))
@@ -103,9 +93,6 @@ struct StoredPost: Sendable, Codable, Equatable {
         .map { try JSONDecoder().decode(Self.self, from: $0) }
     }
 }
-
-/// What is wrong with an attachment of a post that is being sent.
-enum AttachmentProblem: Error { case missing, failed }
 
 /// How much of each upload has left the device, by the key of the upload. It is worth nothing after a relaunch.
 final class UploadProgress: Sendable {

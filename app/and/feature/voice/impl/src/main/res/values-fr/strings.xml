@@ -41,6 +41,8 @@
     <string name="voice_who_can_join">Qui peut rejoindre</string>
     <string name="voice_who_can_speak">Qui peut parler</string>
     <string name="voice_opening_post">Publication d’ouverture</string>
+    <string name="voice_opening_text">J’ai ouvert un salon vocal : %1$s</string>
+    <string name="voice_opening_text_unnamed">J’ai ouvert un salon vocal.</string>
     <string name="voice_save">Enregistrer</string>
     <string name="voice_restricted">Ce salon est ouvert, mais pas accessible à ce compte.</string>
     <string name="voice_room_ended">Ce salon est terminé</string>

@@ -25,28 +25,38 @@ public enum LanguageNames {
 
     /// The language of a new post: the first one chosen among `choices`, or the first language of the device.
     public static func forNewPosts(_ choices: String?..., device: [String] = Locale.preferredLanguages) -> String {
-        choices.lazy.compactMap(chosen).first ?? device.lazy.compactMap(tag(for:)).first ?? undetermined
+        choices.lazy.compactMap(chosen).first.map { former[$0] ?? $0 } ?? device.lazy.compactMap(tag(for:)).first
+            ?? undetermined
     }
+
+    /// What defaults and drafts of earlier versions of the app name Chinese by.
+    private static let former = ["zh-Hans": "zh-CN", "zh-Hant": "zh-TW"]
 
     private static func code(of tag: String) -> String? {
         tag.trimmingCharacters(in: .whitespacesAndNewlines).split { $0 == "-" || $0 == "_" }.first?.lowercased()
     }
 
-    /// The tag of the language that posts and translations use for the locale `identifier`: without a region, and with
-    /// a script only for Chinese, whose readers tell the two apart.
+    /// The tag of the language that posts and translations use for the locale `identifier`. The server compares the tags
+    /// of posts and of the languages chosen for timelines as they are, so every client writes the same ones: without a
+    /// region, except for Chinese, whose readers tell the two scripts apart, and Brazilian Portuguese.
     public static func tag(for identifier: String) -> String? {
         let language = Locale.Language(identifier: identifier)
         guard let code = language.languageCode?.identifier, isKnown(code) else { return nil }
         switch code {
         case "zh":
             let traditional = ["TW", "HK", "MO"].contains(language.region?.identifier)
-            return "zh-" + (language.script?.identifier ?? (traditional ? "Hant" : "Hans"))
+            return language.script.map { $0 == .hanTraditional } ?? traditional ? "zh-TW" : "zh-CN"
+        case "pt": return language.region == .brazil ? "pt-BR" : "pt"
         // The codes that ISO 639 replaced.
         case "iw": return "he"
         case "in": return "id"
         default: return code
         }
     }
+
+    /// The language in which the app shows its texts, as the server names it. The system chooses it among those of the
+    /// app, by what the reader set for the app or for the device.
+    public static var app: String { Bundle.main.preferredLocalizations.first.flatMap(tag(for:)) ?? "en" }
 
     /// The languages of the device, the preferred one first.
     public static var preferred: [String] { unique(Locale.preferredLanguages.compactMap(tag(for:))) }

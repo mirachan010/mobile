@@ -14,7 +14,11 @@ private actor ExcludingServer: NotificationSource, ExclusionSource {
 
     init(_ entries: [TimelineItem]) { self.entries = entries }
 
+    var isReachable = true
+
     func omit(_ ids: Set<String>) { omitted = ids }
+
+    func disconnect() { isReachable = false }
 
     func answer(_ known: [String: Relationship], servers: [String]) {
         self.known = known
@@ -22,7 +26,8 @@ private actor ExcludingServer: NotificationSource, ExclusionSource {
     }
 
     func page(of timeline: PublicTimeline, in context: ReaderContext, cursor: String?) async throws -> PostPage {
-        ExclusionsTests.page(entries.filter { !omitted.contains($0.id) })
+        guard isReachable else { throw TimelineLoadError.unreachable }
+        return ExclusionsTests.page(entries.filter { !omitted.contains($0.id) })
     }
 
     func relationships(_ ids: [String], in context: ReaderContext) async throws -> [String: Relationship] {
@@ -310,10 +315,10 @@ struct ExclusionsTests {
         #expect(known.servers == ["remote.example"])
     }
 
-    @Test func aNewFilterStillTakesTheQuotesAway() async throws {
+    @Test func aNewFilterLeavesTheQuotesToTheAnswersThatFollow() async throws {
+        await server.disconnect()
+        await sync.apply(.filters, in: context)
         #expect(try await quote()?.postID == "quoted")
-        try await store.expireQuotes(in: context)
-        #expect(try await quote()?.postID == nil)
     }
 
     @Test func aQuoteTheServerHidForAMuteShowsAfterIt() async throws {
@@ -321,8 +326,7 @@ struct ExclusionsTests {
         quoting.quote = PostQuote(
             state: "muted_account",
             source: TimelineItem(id: "quoted", post: Self.post("quoted", by: Self.bob), author: Self.bob))
-        try await store.receive(
-            Self.page([TimelineItem(id: "quoting", post: quoting, author: Self.carol)]), addingTo: nil, in: context)
+        try await store.edit(Self.page([TimelineItem(id: "quoting", post: quoting, author: Self.carol)]), in: context)
         #expect(try await quote()?.state == "muted_account")
         try await save(Self.relationship())
         #expect(try await quote()?.state == "accepted")

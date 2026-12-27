@@ -19,6 +19,9 @@ extension Notification.Name {
     private var saved: [String: DisplayOptions]
     private static let key = "display.options"
 
+    /// What each account's server was last told of this device, by the key of its context.
+    @ObservationIgnored fileprivate var told: [String: DeviceSettings] = [:]
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         saved =
@@ -34,6 +37,19 @@ extension Notification.Name {
             saved[context.key] = newValue
             defaults.set(try? JSONEncoder().encode(saved), forKey: Self.key)
         }
+    }
+}
+
+extension DisplayPreferences {
+    /// Tells the server of `context` what `device` shows where it differs from what the server `knows`, once for each
+    /// change. One that it did not take is told again after the next read.
+    func tell(
+        _ device: DeviceSettings = .current, to context: ReaderContext, knows known: DeviceSettings,
+        send: (PreferenceChange) async throws -> Void
+    ) async {
+        guard let change = known.outdated(by: device), told[context.key] != change else { return }
+        told[context.key] = change
+        do { try await send(.device(change)) } catch { told[context.key] = nil }
     }
 }
 
@@ -168,6 +184,9 @@ struct ReaderDisplay: ViewModifier {
                 else { return }
                 if let preferences = try? await tools.preferences(), session.account(of: account.context) != nil {
                     session.displayPreferences[account.context] = preferences.display
+                    await session.displayPreferences.tell(to: account.context, knows: preferences.device) {
+                        _ = try await tools.update($0)
+                    }
                 }
             }
     }

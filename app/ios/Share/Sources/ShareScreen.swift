@@ -134,7 +134,10 @@ struct ShareScreen: View {
                                 TextField("Media description", text: description(of: media), axis: .vertical)
                             }
                         }
-                        Toggle("Sensitive media", isOn: $model.input.draft.sensitive)
+                        Toggle(
+                            "Sensitive media",
+                            isOn: model.input.draft.hasWarning ? .constant(true) : $model.input.draft.sensitive
+                        ).disabled(model.input.draft.hasWarning)
                     }
                 }
                 Section {

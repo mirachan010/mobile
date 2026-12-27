@@ -9,11 +9,7 @@ struct NotificationsScreen: View {
     @State private var updating = false
     @State private var mentions = false
     @State private var expanded: Set<String> = []
-    @State private var follows = Set<String>()
-    @State private var interactions = Set<String>()
-    @State private var moreFollows = false
-    @State private var moreInteractions = false
-    @State private var revision = 0
+    @State private var waiting = WaitingRequests()
     @State private var answers = NotificationAnswers()
     @State private var visit = NotificationVisit()
     @State private var hasAppeared = false
@@ -35,16 +31,33 @@ struct NotificationsScreen: View {
             .feedRowSeparator()
             .id(TabListAnchor.start)
             if !mentions, let requests {
-                if !follows.isEmpty {
-                    Button("Follow Requests (\(follows.count)\(moreFollows ? "+" : ""))") {
+                if !waiting.follows.isEmpty {
+                    Button("Follow Requests (\(waiting.follows.count)\(waiting.hasMoreFollows ? "+" : ""))") {
                         requests.open(.community(.follows))
                     }
                     .feedRowSeparator()
                 }
-                if !interactions.isEmpty {
-                    Button("Interaction Requests (\(interactions.count)\(moreInteractions ? "+" : ""))") {
+                if !waiting.interactions.isEmpty {
+                    Button(
+                        "Interaction Requests (\(waiting.interactions.count)\(waiting.hasMoreInteractions ? "+" : ""))"
+                    ) {
                         requests.open(.community(.interactions))
                     }.feedRowSeparator()
+                }
+                if waiting.held.notifications > 0 {
+                    Button {
+                        requests.open(.community(.notifications))
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Notification Requests")
+                            Text(
+                                "\(waiting.held.notifications) notifications from \(waiting.held.accounts) accounts"
+                            )
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("held-notifications")
+                    .feedRowSeparator()
                 }
             }
             if case .failed(let error, let retryAt) = model.status, !model.failedToLoadOlder {
@@ -129,11 +142,18 @@ struct NotificationsScreen: View {
             await loadRequests()
         }
         .task { await model.refresh() }
-        .task(id: socialModel?.answers) { await loadRequests() }
-        .onChange(of: model.snapshot.items.first?.id) {
-            if model.snapshot.items.first?.requestAction != nil { Task { await loadRequests() } }
+        .task(
+            id: WaitingRequests.Occasion(
+                isOnScreen: scenePhase.isOnScreen, answers: socialModel?.answers, items: model.snapshot.items)
+        ) {
+            if scenePhase.isOnScreen { await loadRequests() }
+        }
+        .task(id: social.map(ObjectIdentifier.init)) {
+            if let social { await waiting.follow(social) }
         }
     }
+
+    private var social: SocialModel? { socialModel?.account.context == model.context ? socialModel : nil }
 
     private var look: NotificationVisit.Look {
         NotificationVisit.Look(
@@ -159,22 +179,7 @@ struct NotificationsScreen: View {
     }
 
     private func loadRequests() async {
-        guard let socialModel, socialModel.account.context == model.context else { return }
-        revision += 1
-        let started = revision
-        if let page = try? await socialModel.client.page(.followRequests, cursor: nil), !Task.isCancelled,
-            started == revision
-        {
-            follows = Set(page.entries.map(\.id))
-            moreFollows = page.nextCursor != nil
-        }
-        guard !Task.isCancelled, started == revision else { return }
-        if let page = try? await socialModel.client.requests(.interaction(nil), cursor: nil), !Task.isCancelled,
-            started == revision
-        {
-            interactions = Set(page.items.map(\.id))
-            moreInteractions = page.cursor != nil
-        }
+        if let social { await waiting.load(from: social) }
     }
 
     private func entry(_ item: NotificationItem, members: [NotificationItem], group: NotificationGroup? = nil)
@@ -198,9 +203,7 @@ struct NotificationsScreen: View {
             if let socialModel, socialModel.account.context == model.context, item.status?.post.filterLabel == nil {
                 NotificationActions(
                     item: item, social: socialModel, answers: answers,
-                    pending: item.type == .followRequest
-                        ? follows.contains(item.account?.id ?? "")
-                        : interactions.contains(item.details.interactionID ?? ""))
+                    pending: waiting.isPending(item))
             }
         }
         .feedRowSeparator()

@@ -64,13 +64,22 @@ class MixedTimelineTest {
         suspend fun insert(timeline: dev.mycroblog.core.model.Timeline, number: Int, who: ReaderContext = reader) {
             launch.sync.applyEvent(who, timeline, StreamEvent("update", my.answered(number).toString()))
         }
-        insert(HomeTimeline, 3)
         insert(HomeTimeline, 1)
+        insert(HomeTimeline, 3)
         insert(local, 2)
         insert(local, 3)
         insert(local, 4, other)
         val mixed = dev.mycroblog.core.model.MixedTimeline
+        // A late older stream entry is stored but is not inserted ahead of newer entries.
+        insert(HomeTimeline, 0)
         val merged = launch.timelines.posts(reader, mixed).first()
+        val row = merged.first()
+        val folded = dev.mycroblog.core.model.mergeMixedPosts(
+            listOf(row.copy(post = row.post.copy(filterTitles = listOf("home filter")))),
+            listOf(row.copy(post = row.post.copy(filterTitles = listOf("local filter")))),
+        ).single()
+        assertTrue(folded.contentHidden)
+        assertEquals(listOf("home filter", "local filter"), folded.post.filterTitles)
         assertEquals(ids(listOf(3, 2, 1)), merged.map { it.id })
         assertEquals(listOf(
             dev.mycroblog.core.model.MixedSource.BOTH,
