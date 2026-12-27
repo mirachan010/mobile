@@ -15,6 +15,7 @@ import dev.mycroblog.core.data.keeping
 import dev.mycroblog.core.data.store.WriteJournal.Part
 import dev.mycroblog.core.data.storeJson
 import dev.mycroblog.core.data.stored
+import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.OpenLists
 import dev.mycroblog.core.model.PostMarks
 import dev.mycroblog.core.model.PostQuote
@@ -648,6 +649,7 @@ abstract class TimelineDao {
         if (journal.isRemoved(context, Part.Post(id), asked)) return
         upsertAccounts(accounts)
         upsertPosts(posts)
+        refreshQuotes(posts, accounts)
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -805,7 +807,8 @@ abstract class TimelineDao {
     }
 
     /**
-     * Replaces the records of the post of [page], which was edited or on which someone acted. A stream also says how the filters of the lists named in [judged] judge the post there now;
+     * Replaces the records of the post of [page], which was edited or on which someone acted, and what the posts that
+     * quote it show of it. A stream also says how the filters of the lists named in [judged] judge the post there now;
      * an action says nothing of it. A pattern there names feeds.
      */
     @Transaction
@@ -815,6 +818,7 @@ abstract class TimelineDao {
         judged: List<String> = emptyList(),
         reader: String? = null,
     ) {
+        refreshQuotes(page.posts, page.accounts)
         val id = page.ids.single()
         if (!hasPost(context, id)) return
         upsertAccounts(page.accounts)
@@ -912,6 +916,16 @@ abstract class TimelineDao {
 
     private suspend fun clearQuotes(context: String, source: String) =
         changeQuotes(context, source) { PostQuote("deleted") }
+
+    private suspend fun refreshQuotes(posts: List<PostEntity>, accounts: List<AccountEntity>) {
+        val json = storeJson()
+        for (row in posts.filter { it.boostId == null }) {
+            val author = accounts.find { it.id == row.accountId } ?: continue
+            val post = json.decodeFromString<PostRecord>(row.data)
+            val person = json.decodeFromString<Account>(author.data)
+            changeQuotes(row.context, row.id) { PostQuote.from(it.state, post, person) }
+        }
+    }
 
     /** A deletion (including a hidden edit) removes even the cached boosts and their disclosure choices. */
     @Transaction

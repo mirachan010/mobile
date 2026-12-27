@@ -79,6 +79,30 @@ struct LiveTimelineTests {
         #expect(quote?.postID == nil)
     }
 
+    /// Whether or not the store has the post by itself, and whoever told of the edit.
+    @Test(arguments: [true, false], [true, false])
+    func anEditReachesTheQuotesOfThePost(isStored: Bool, byStream: Bool) async throws {
+        var source = StubServer.post("source")
+        var post = StubServer.post("quote")
+        post.quote = PostQuote(
+            state: "accepted", source: TimelineItem(id: source.id, post: source, author: StubServer.author))
+        try await sync.apply(.update(page(post)), to: .home, in: context)
+        if isStored { try await sync.apply(.update(page(source)), to: .local, in: context) }
+        source.contentWarning = [ContentRun(content: .text("Careful"))]
+        source.content = [ContentBlock(kind: .paragraph, runs: [ContentRun(content: .text("Rewritten"))])]
+        if byStream {
+            try await sync.apply(.edit(page(source)), to: .home, in: context)
+        } else {
+            await sync.apply(.post(page(source)), in: context)
+        }
+        let quote = try await store.snapshot(of: .home, in: context).items.first?.post.quote
+        #expect(quote?.content.plainText == "Rewritten")
+        #expect(quote?.contentWarning?.plainText == "Careful")
+        #expect(quote?.state == "accepted")
+        #expect(quote?.requiresReveal == true)
+        #expect(try await store.entryIDs(of: .home, in: context) == ["quote"])
+    }
+
     @Test func unknownEditsAndDeletionsLeaveNoRecord() async throws {
         let post = StubServer.post("not-seen")
         try await sync.apply(.edit(page(post)), to: .home, in: context)

@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dev.mycroblog.core.api.ApiJson
+import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.data.auth.OAuthClient
 import dev.mycroblog.core.data.auth.OAuthConfig
 import dev.mycroblog.core.data.auth.Tokens
@@ -42,6 +44,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -407,6 +410,30 @@ class StoredListsTest {
         val filter = CommunityDetails.Filter("word", false, listOf("home"), listOf(FilterWord("word", false)), null)
         manage(SocialKind.FILTERS, CommunityAction.SaveFilter(null, filter))
         assertTrue(posts(HomeTimeline).all { it.post.quote?.id == FakeMy.id(1) })
+    }
+
+    private suspend fun quote() = posts(HomeTimeline).first().post.quote
+
+    /** The store has the quoted post only inside the posts that quote it. */
+    @Test
+    fun anEditReachesTheQuotesOfThePost() = test {
+        refresh(HomeTimeline)
+        fun edited(text: String) = JsonObject(
+            FakeMy.status(1) + mapOf(
+                "content" to JsonPrimitive("<p>$text</p>"),
+                "spoiler_text" to JsonPrimitive("Careful"),
+                "quote" to JsonNull,
+            ),
+        )
+        event("status_update", edited("By the stream"))
+        assertEquals("By the stream", quote()?.text)
+        assertEquals("Careful", quote()?.warning)
+        assertEquals("accepted", quote()?.state)
+        assertFalse(dao.hasPost(context.key, FakeMy.id(1)))
+
+        sync.edited(context, ApiJson.decodeFromString(Status.serializer(), edited("By the author").toString()))
+        assertEquals("By the author", quote()?.text)
+        assertEquals(PAGE, dao.quotingPosts(context.key, FakeMy.id(1)).size)
     }
 
     @Test

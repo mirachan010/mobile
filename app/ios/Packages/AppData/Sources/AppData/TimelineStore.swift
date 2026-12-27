@@ -473,12 +473,18 @@ public final class TimelineStore: ReaderStore {
         return page.entryIDs.filter { !removed.contains($0) }
     }
 
-    /// Replaces the records of a post that was edited, or on which someone acted. The stream of `timeline` also says how the filters judge the post there now; an action says nothing of it.
+    /// Replaces the records of a post that was edited, or on which someone acted, and what the posts that quote it show
+    /// of it. The stream of `timeline` also says how the filters judge the post there now; an action says nothing of it.
     func edit(
         _ page: PostPage, asTold timeline: PublicTimeline? = nil, in context: ReaderContext
     ) async throws {
         let (posts, accounts) = try Self.encoded([page])
+        let authors = Dictionary(page.accounts.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         try await transaction { [self] db in
+            for (post, _) in posts where post.boostOf == nil {
+                guard let author = authors[post.accountID] else { continue }
+                try refreshQuotes(db, of: TimelineItem(id: post.id, post: post, author: author), in: context)
+            }
             guard let id = page.entryIDs.first,
                 try String.fetchOne(
                     db, sql: "SELECT id FROM post WHERE context = ? AND id = ?",
@@ -545,6 +551,10 @@ public final class TimelineStore: ReaderStore {
 
     private func clearQuotes(_ db: Database, source: String, in context: ReaderContext) throws {
         try changeQuotes(db, of: source, in: context) { _ in PostQuote(state: "deleted") }
+    }
+
+    private func refreshQuotes(_ db: Database, of source: TimelineItem, in context: ReaderContext) throws {
+        try changeQuotes(db, of: source.id, in: context) { PostQuote(state: $0.state, source: source) }
     }
 
     /// Drop the post and all its boosts from every list in this account. A thread opened on the deleted
