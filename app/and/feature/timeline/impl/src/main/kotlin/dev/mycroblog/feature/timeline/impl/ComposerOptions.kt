@@ -178,7 +178,9 @@ internal fun ComposerOptions(view: ComposeViewModel, draft: PostDraft, close: ()
                 SwitchRow(
                     Icons.Outlined.Warning,
                     if (draft.article == null) R.string.compose_sensitive else R.string.compose_sensitive_article,
-                    draft.sensitive,
+                    // A content warning covers the media too.
+                    draft.sensitive || draft.hasWarning,
+                    enabled = !draft.hasWarning,
                 ) { view.edit(draft.copy(sensitive = it)) }
             }
             OptionRow(
@@ -220,13 +222,19 @@ private fun OptionRow(icon: ImageVector?, label: Int, value: String, onClick: ()
 }
 
 @Composable
-private fun SwitchRow(icon: ImageVector, label: Int, checked: Boolean, change: (Boolean) -> Unit) {
+private fun SwitchRow(
+    icon: ImageVector,
+    label: Int,
+    checked: Boolean,
+    enabled: Boolean = true,
+    change: (Boolean) -> Unit,
+) {
     ListItem(
-        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = change),
+        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change),
         colors = sheetRow(),
         leadingContent = { Icon(icon, null) },
         content = { Text(stringResource(label)) },
-        trailingContent = { Switch(checked, null) },
+        trailingContent = { Switch(checked, null, enabled = enabled) },
     )
 }
 

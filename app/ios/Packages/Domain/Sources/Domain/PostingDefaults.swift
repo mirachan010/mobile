@@ -46,6 +46,13 @@ extension PostDraft {
         set { policyJSON = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
     }
 
+    public var hasWarning: Bool { !spoilerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// What the server is told: a content warning covers the media too, and without media there is nothing to cover.
+    public var marksSensitive: Bool {
+        article != nil || editingArticleID != nil ? sensitive : attachmentCount > 0 && (sensitive || hasWarning)
+    }
+
     public var needsDescriptions: Bool {
         media.contains { $0.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             || savedMedia?.contains { $0.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } == true

@@ -152,6 +152,25 @@ class ComposeViewModelTest {
         }
     }
 
+    @Test
+    fun aReplyStartsWithTheDefaultAudienceNarrowedToThatOfThePost() {
+        val all = PostVisibility.entries
+        for (parent in all) {
+            for (default in all) {
+                answering(parent)
+                composer.answer = CompletableDeferred(PostingDefaults(visibility = default, audiences = all))
+                val expected = when {
+                    parent == PostVisibility.PUBLIC || parent == default -> default
+                    default == PostVisibility.PUBLIC -> parent
+                    else -> maxOf(parent, default, PostVisibility.PRIVATE)
+                }
+                editing(ComposeKey(origin, "me", replyId = "post")) { editor ->
+                    assertEquals("$default to $parent", expected, editor.draft?.visibility)
+                }
+            }
+        }
+    }
+
     /** Has the device hold the post "post" of Zoe, which mentions Zoe, the reader and Bob. */
     private fun answering(visibility: PostVisibility, event: String? = null) {
         val mentions = mapOf("zoe" to "@zoe", "me" to "@me", "bob" to "@bob@two.example")

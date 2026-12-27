@@ -283,7 +283,7 @@ class ComposeViewModel @AssistedInject constructor(
         }
         fun template() = PostDraft(
             visibility = firstAudience(
-                share?.visibility ?: if (replying) ceiling else defaults.visibility,
+                share?.visibility ?: defaults.visibility,
                 ceiling,
                 defaults.audiences,
             ),
@@ -449,6 +449,11 @@ class ComposeViewModel @AssistedInject constructor(
 
     /** Puts [text] in the place of the selection. */
     fun insert(text: String) = write { inserted(text) }
+
+    /** Puts a picked emoji in the place of the selection, apart from what would keep it from being read. */
+    fun insertEmoji(value: String) = write {
+        inserted(spacedEmoji(value, text.substring(0, selection.min), text.substring(selection.max)))
+    }
 
     /** Puts the selection between [before] and [after]. */
     fun wrap(before: String, after: String) = write { wrapped(before, after) }
@@ -768,6 +773,25 @@ internal fun TextFieldState.inserted(text: String) = edit {
     replace(start, selection.max, text)
     selection = TextRange(start + text.length)
 }
+
+/**
+ * [value] with the spaces it needs between [before] and [after]: the server reads a shortcode only where no letter,
+ * digit or colon touches it. Shortcodes may touch each other, and an emoji of Unicode needs no space.
+ */
+internal fun spacedEmoji(value: String, before: String, after: String): String {
+    if (!SHORTCODE.matches(value)) return value
+    val leading = before.isNotEmpty() && blocksShortcode(before.codePointBefore(before.length)) &&
+        !ENDS_WITH_SHORTCODES.containsMatchIn(before)
+    val trailing = after.isNotEmpty() && blocksShortcode(after.codePointAt(0)) &&
+        !STARTS_WITH_SHORTCODES.containsMatchIn(after)
+    return (if (leading) " " else "") + value + (if (trailing) " " else "")
+}
+
+private fun blocksShortcode(codePoint: Int) = codePoint == ':'.code || Character.isLetterOrDigit(codePoint)
+
+private val SHORTCODE = Regex(":[A-Za-z0-9_]{2,}:")
+private val ENDS_WITH_SHORTCODES = Regex("(?<![\\p{L}\\p{Nd}:])(?::[A-Za-z0-9_]{2,}:)+$")
+private val STARTS_WITH_SHORTCODES = Regex("^(?::[A-Za-z0-9_]{2,}:)+(?![\\p{L}\\p{Nd}:])")
 
 /** Puts the selection between [before] and [after], and keeps it selected. */
 internal fun TextFieldState.wrapped(before: String, after: String) = edit {
