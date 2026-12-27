@@ -53,9 +53,6 @@ extension APIClient {
             case .unprocessableContent(let response):
                 throw Self.rejection(try response.body.applicationProblemJson)
             case .default(let status, let response):
-                if status == 409, let delay = response.headers.retryAfter {
-                    throw TimelineLoadError.rateLimited(retryAfter: delay)
-                }
                 throw Self.timelineError(status: status, response)
             }
         } catch let error as TimelineLoadError {

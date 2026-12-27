@@ -291,6 +291,7 @@
 "Create a list in Lists to add this account." = "若要加入這個帳號，請先在「列表」中建立列表。";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "目前與搜尋索引的設定連動。變更此開關後，訂閱源將獨立設定。";
 "Currently scheduled for %@" = "目前排程於 %@";
+"Choose another time within the server scheduling window." = "請在伺服器允許的排程期間內選擇其他時間。";
 "The scheduled time has passed. Choose a new one." = "預定時間已過。請選擇新的時間。";
 "Custom Emoji" = "自訂表情符號";
 "Custom emoji requests" = "自訂表情符號申請";

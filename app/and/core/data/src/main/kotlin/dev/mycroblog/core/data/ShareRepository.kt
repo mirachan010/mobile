@@ -58,7 +58,8 @@ class ShareRepository @Inject constructor(private val storage: OutboxStorage, pr
             val media = input.files.map { uri ->
                 val (mime, source) = storage.openMedia(uri)
                 source.use {
-                    require(input.accepts(mime))
+                    // Of the files without a type only a HEIC picture is taken.
+                    require(input.accepts(mime ?: "image/heic"))
                     val item = storage.copy(key, mime, it, remaining)
                     remaining -= storage.file(key, item.id).length()
                     item

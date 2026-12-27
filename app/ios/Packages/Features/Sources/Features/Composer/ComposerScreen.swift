@@ -23,7 +23,7 @@ struct ComposerScreen: View {
     @State private var options = false
     @State private var showingWarning = false
     @State private var editingPoll = false
-    @State private var inAnHour = Date.now.addingTimeInterval(3600)
+    @State private var opened = Date.now
     @State private var scheduling = false
     @State private var pickingEmoji = false
     @State private var inlineImage: PhotosPickerItem?
@@ -217,9 +217,10 @@ struct ComposerScreen: View {
         Button("Keep Editing", role: .cancel) {}
     }
 
-    /// The time in the picker: the one chosen here, that of the schedule, or an hour from now.
+    /// The time in the picker: the one chosen here, that of the schedule, or the one that is proposed.
     private var publishAt: Date {
-        model.chosenTime ?? model.draft.scheduledAt.flatMap { $0 > .now ? $0 : nil } ?? inAnHour
+        model.chosenTime ?? model.draft.scheduledAt.flatMap { $0 > .now ? $0 : nil }
+            ?? model.scheduling.proposedSchedule(at: opened)
     }
 
     private func hideKeyboard() {
@@ -486,10 +487,15 @@ struct ComposerScreen: View {
                             DatePicker(
                                 "Publish At",
                                 selection: Binding(get: { publishAt }, set: { model.chosenTime = $0 }),
-                                in: Date.now...)
+                                in: model.scheduling.scheduleRange(at: .now))
+                            if !model.canSchedule(publishAt) {
+                                Text("Choose another time within the server scheduling window.")
+                                    .foregroundStyle(.orange)
+                            }
                             Button("Schedule Post") { model.schedule(at: publishAt) }
                                 .disabled(
-                                    !model.canSaveOnServer || uploadingImage || !model.canSend || publishAt <= .now)
+                                    !model.canSaveOnServer || uploadingImage || !model.canSend
+                                        || !model.canSchedule(publishAt))
                         }
                         if model.draft.scheduledAt != nil {
                             Button("Publish Now", systemImage: "paperplane", action: model.send)

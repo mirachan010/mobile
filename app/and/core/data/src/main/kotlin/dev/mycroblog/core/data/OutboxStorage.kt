@@ -29,7 +29,8 @@ class OutboxStorage(
     database: OutboxDatabase,
     private val root: File,
     internal val scheduler: PostScheduler,
-    internal val openMedia: (String) -> Pair<String, InputStream> = { error("No document provider") },
+    private val toJpeg: (File, File) -> Unit = { _, _ -> error("No image decoder") },
+    internal val openMedia: (String) -> Pair<String?, InputStream> = { error("No document provider") },
 ) {
     internal val dao = database.posts()
 
@@ -37,23 +38,27 @@ class OutboxStorage(
 
     internal fun file(context: String, id: String): File = directory(context).resolve(UUID.fromString(id).toString())
 
+    /** Keeps [input], of the type [mime] when it is known. A HEIC picture becomes a JPEG, which every server takes. */
     internal suspend fun copy(
         context: String,
-        mime: String,
+        mime: String?,
         input: InputStream,
         maxBytes: Long = Long.MAX_VALUE,
-    ): DraftMedia = input.use {
-        require(mime.matches(MEDIA_TYPE))
-        val media = DraftMedia(UUID.randomUUID().toString(), mime)
+    ): DraftMedia = input.buffered().use { source ->
+        val heic = source.isHeic(mime)
+        val type = if (heic) "image/jpeg" else requireNotNull(mime)
+        require(type.matches(MEDIA_TYPE))
+        val media = DraftMedia(UUID.randomUUID().toString(), type)
         val file = file(context, media.id)
+        val original = if (heic) file.resolveSibling("${file.name}.heic") else file
         file.parentFile?.mkdirs()
         try {
-            file.outputStream().use { output ->
+            original.outputStream().use { output ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var total = 0L
                 while (true) {
                     currentCoroutineContext().ensureActive()
-                    val count = input.read(buffer)
+                    val count = source.read(buffer)
                     if (count < 0) break
                     total += count
                     if (total > maxBytes) throw ShareTooLarge()
@@ -61,10 +66,13 @@ class OutboxStorage(
                 }
                 require(total > 0)
             }
+            if (heic) toJpeg(original, file)
             media
         } catch (e: Exception) {
             file.delete()
             throw e
+        } finally {
+            if (heic) original.delete()
         }
     }
 

@@ -46,6 +46,8 @@ extension APIClient {
         switch status {
         case 404: return .notFound
         case 429: return .rateLimited(retryAfter: answer.headers.retryAfter)
+        // The first request with the same key still runs. No other conflict says when to try again.
+        case 409 where answer.headers.retryAfter != nil: return .rateLimited(retryAfter: answer.headers.retryAfter)
         default:
             switch answer.body {
             case .applicationProblemJson(let problem): return .problem(title: problem.title, status: problem.status)

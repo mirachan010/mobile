@@ -25,6 +25,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.io.File
+import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -107,9 +109,13 @@ class PostRepositoryTest {
                 cancelled += context
             }
         }
-        storage = OutboxStorage(queue, folder.newFolder(), scheduler) { uri ->
-            val mime = if (uri.endsWith("unsupported")) "application/pdf" else "image/png"
-            mime to "copied on receipt".byteInputStream()
+        storage = OutboxStorage(queue, folder.newFolder(), scheduler, ::convert) { uri ->
+            when (uri.substringAfterLast('/')) {
+                "unsupported" -> "application/pdf" to "copied on receipt".byteInputStream()
+                "untyped" -> null to "copied on receipt".byteInputStream()
+                "heic" -> null to HEIC.byteInputStream(Charsets.ISO_8859_1)
+                else -> "image/png" to "copied on receipt".byteInputStream()
+            }
         }
         preferences = ReaderPreferences(folder.newFolder())
         preferences.store.edit {
@@ -269,6 +275,60 @@ class PostRepositoryTest {
         assertTrue(large.exceptionOrNull() is ShareTooLarge)
         assertTrue(parent.walk().none { it.isFile })
         assertTrue(scheduled.isEmpty())
+    }
+
+    private var decodes = true
+
+    private fun convert(source: File, target: File) {
+        target.writeText("jpeg of ${source.readText(Charsets.ISO_8859_1).length}")
+        if (!decodes) throw IOException()
+    }
+
+    @Test
+    fun aHeicPictureIsKeptAsAJpegWhateverItsTypeIsSaidToBe() = runBlocking<Unit> {
+        val attachments = checkNotNull(storage.directory(context.key).parentFile)
+        fun files() = attachments.walk().filter { it.isFile }.toList()
+        for (mime in listOf("image/heic", "image/HEIF", "image/jpeg", "application/octet-stream", null)) {
+            val media = storage.copy(context.key, mime, HEIC.byteInputStream(Charsets.ISO_8859_1))
+            assertEquals("image/jpeg", media.mimeType)
+            assertEquals("jpeg of ${HEIC.length}", storage.file(context.key, media.id).readText())
+            assertEquals(listOf(storage.file(context.key, media.id)), files())
+            files().forEach { it.delete() }
+        }
+        assertEquals("image/jpeg", storage.copy(context.key, "image/heif", "other".byteInputStream()).mimeType)
+        files().forEach { it.delete() }
+
+        val picked = posts.importMedia(context, "content://photos/heic")
+        assertEquals("image/jpeg", picked.mimeType)
+        val shares = ShareRepository(storage, accounts)
+        val key = shares.receive(SharedContent("image/*", "", listOf("content://photos/heic"), false))
+        shares.assign(key, context)
+        assertEquals("image/jpeg", posts.load(context, key)?.media?.single()?.mimeType)
+        files().forEach { it.delete() }
+
+        decodes = false
+        assertTrue(runCatching { posts.importMedia(context, "content://photos/heic") }.isFailure)
+        assertTrue(runCatching { posts.importMedia(context, "content://photos/untyped") }.isFailure)
+        assertTrue(files().isEmpty())
+    }
+
+    @Test
+    fun otherFilesOfTheSameContainerStayAsTheyAre() = runBlocking<Unit> {
+        for ((brands, mime) in listOf("avifmif1" to "image/avif", "isommp42" to "video/mp4")) {
+            val file = "\u0000\u0000\u0000\u0014ftyp${brands.take(4)}\u0000\u0000\u0000\u0000${brands.drop(4)}heic"
+            val media = storage.copy(context.key, mime, file.byteInputStream(Charsets.ISO_8859_1))
+            assertEquals(mime, media.mimeType)
+            assertEquals(file, storage.file(context.key, media.id).readText(Charsets.ISO_8859_1))
+        }
+    }
+
+    @Test
+    fun aPictureIsMadeSmallerOnlyWhereAServerWouldRefuseIt() {
+        assertEquals(1, sampleSize(4032, 3024))
+        assertEquals(1, sampleSize(7680, 4320))
+        assertEquals(2, sampleSize(8064, 6048))
+        assertEquals(2, sampleSize(16_384, 1000))
+        assertEquals(3, sampleSize(1000, 16_385))
     }
 
     @Test
@@ -438,3 +498,6 @@ class PostRepositoryTest {
         assertEquals("still here", posts.observe(other.context).first().single().draft.text)
     }
 }
+
+/** The start of a HEIC picture that names its format only among the compatible brands. */
+private const val HEIC = "\u0000\u0000\u0000\u0018ftypmif1\u0000\u0000\u0000\u0000mif1heic\u0000\u0000\u0000\u0001"

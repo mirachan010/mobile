@@ -64,7 +64,7 @@ private final class ShareUploads: NSObject, URLSessionDataDelegate {
         } catch TimelineLoadError.problem(_, 401) {
             // The app can refresh under the lease and retry this upload using its original key.
         } catch {
-            inbox.fail(post)
+            inbox.fail(post, SendProblem(error, sending: post.draft))
             if finished == nil { Task { await ShareNotice.show(post.draft.id) } }
         }
     }

@@ -74,6 +74,26 @@ import Testing
             #expect(!model.isFinished)
         }
 
+        @Test func aTimeThatTheServerDoesNotTakeAsksForAnotherOne() async throws {
+            var account = account
+            var defaults = PostingDefaults(visibility: .public)
+            defaults.minScheduleMinutes = 5
+            defaults.maxScheduleDays = 30
+            account.postingDefaults = defaults
+            let draft = read("Later", scheduled: .now.addingTimeInterval(240))
+            let model = PostComposer(account: account, outbox: outbox, draft: draft) {}
+            await model.confirm(using: server)
+            #expect(model.needsTime && !model.isFinished)
+            model.needsTime = false
+            model.chosenTime = .now.addingTimeInterval(31 * 86400)
+            await model.confirm(using: server)
+            #expect(model.needsTime && !model.isFinished)
+            #expect(outbox.sent.isEmpty)
+            let time = Date.now.addingTimeInterval(600)
+            model.schedule(at: time)
+            #expect(outbox.sent.map(\.delivery) == [.schedule(time)])
+        }
+
         @Test func aScheduledDraftIsPublishedNowOnlyWhenAsked() throws {
             let model = try open(read("Later", scheduled: .now.addingTimeInterval(7200)))
             model.send()

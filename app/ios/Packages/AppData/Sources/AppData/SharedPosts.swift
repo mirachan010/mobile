@@ -13,7 +13,12 @@ extension PostingStore {
         post.deadline = share.deadline
         post.uploaded = uploaded
         post.isUnsent = inbox.failed(share) || post.expired(at: .now) || account(share.context)?.needsSignIn == true
-        if account(share.context)?.needsSignIn == true { post.failure = .signIn }
+        if let problem = inbox.problem(of: share) {
+            post.failure = problem.failure
+            post.reason = problem.reason
+            post.decisionID = problem.decisionID
+        }
+        if post.failure == nil, account(share.context)?.needsSignIn == true { post.failure = .signIn }
         let manager = FileManager.default
         var copied: [URL] = []
         defer {

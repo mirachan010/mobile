@@ -3,6 +3,24 @@ import Foundation
 import Testing
 
 struct DraftContentTests {
+    @Test func aPostIsScheduledWithinWhatTheServerTakes() throws {
+        let now = Date(timeIntervalSince1970: 1_906_502_400)
+        var defaults = PostingDefaults(visibility: .public)
+        #expect(!defaults.canSchedule(now, at: now))
+        #expect(defaults.canSchedule(now.addingTimeInterval(1), at: now))
+        #expect(defaults.proposedSchedule(at: now) == now.addingTimeInterval(3600))
+        defaults.minScheduleMinutes = 90
+        defaults.maxScheduleDays = 1
+        #expect(!defaults.canSchedule(now.addingTimeInterval(5399), at: now))
+        #expect(defaults.canSchedule(now.addingTimeInterval(5400), at: now))
+        #expect(defaults.canSchedule(now.addingTimeInterval(86400), at: now))
+        #expect(!defaults.canSchedule(now.addingTimeInterval(86401), at: now))
+        #expect(defaults.canSchedule(defaults.proposedSchedule(at: now), at: now.addingTimeInterval(299)))
+        // What an earlier version stored has no limits.
+        let stored = try JSONEncoder().encode(PostingDefaults(visibility: .public))
+        #expect(try JSONDecoder().decode(PostingDefaults.self, from: stored).minScheduleMinutes == nil)
+    }
+
     /// What the version before this one stored for an article that was being edited.
     @Test func aStoredDraftWithoutAnOriginStillOpens() throws {
         let stored = """

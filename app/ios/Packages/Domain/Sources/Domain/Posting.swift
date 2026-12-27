@@ -88,6 +88,38 @@ public struct PostRejection: Error, Sendable, Hashable {
     }
 }
 
+/// What is wrong with an attachment of a post that is being sent.
+public enum AttachmentProblem: Error { case missing, failed }
+
+/// What an error says of a post that was being sent. The app and the share extension keep it with the post.
+public struct SendProblem: Sendable, Hashable, Codable {
+    /// Why the post cannot go on, or nil when sending it again may succeed.
+    public var failure: PostFailure?
+    /// What the server said.
+    public var reason: String?
+    public var decisionID: String?
+
+    public init(_ error: any Error, sending draft: PostDraft) {
+        switch error {
+        case TimelineLoadError.problem(let title, let status):
+            reason = title
+            if status < 500 && status != 408 { failure = .refused }
+        case let rejection as PostRejection:
+            reason = rejection.text
+            decisionID = rejection.decisionID
+            failure = .refused
+        case TimelineLoadError.notFound:
+            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editingArticleID
+            failure = belongs == nil ? .unconfirmed : .targetGone
+        case let problem as AttachmentProblem:
+            failure = problem == .missing ? .missingFile : .media
+        case TimelineLoadError.invalidAnswer, is DecodingError:
+            failure = .unconfirmed
+        default: break
+        }
+    }
+}
+
 public struct QueuedPost: Sendable, Hashable, Identifiable {
     public var id: String { draft.id }
     public let draft: PostDraft

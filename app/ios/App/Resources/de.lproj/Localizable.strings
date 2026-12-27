@@ -274,6 +274,7 @@
 "Create a list in Lists to add this account." = "Erstelle unter „Listen“ eine Liste, um dieses Konto hinzuzufügen.";
 "Currently follows search indexing. Changing this switch makes the feed independent." = "Folgt derzeit der Freigabe für Suchmaschinen. Wenn du diesen Schalter änderst, gilt der Feed unabhängig davon.";
 "Currently scheduled for %@" = "Derzeit geplant für %@";
+"Choose another time within the server scheduling window." = "Wähle eine andere Zeit innerhalb des Zeitraums, für den der Server Planungen zulässt.";
 "The scheduled time has passed. Choose a new one." = "Der geplante Zeitpunkt ist vorbei. Wähle einen neuen.";
 "Custom Emoji" = "Eigene Emojis";
 "Custom emoji requests" = "Anfragen für eigene Emojis";

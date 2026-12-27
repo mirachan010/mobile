@@ -24,7 +24,7 @@ final class PostComposer: Identifiable {
     private(set) var isFinishing = false
     /// The time chosen for a draft that is scheduled already.
     var chosenTime: Date?
-    /// Whether the time of a scheduled draft has passed, so that the person has to choose another one.
+    /// Whether the server does not take the time of the schedule, so that the person has to choose another one.
     var needsTime = false
     private(set) var autosaveFailed = false
     @ObservationIgnored private var attempt: (draft: PostDraft, key: String)?
@@ -425,7 +425,7 @@ final class PostComposer: Identifiable {
     func confirm(using client: (any DraftService)?) async {
         if let scheduled = draft.scheduledAt {
             let time = chosenTime ?? scheduled
-            if time > .now { schedule(at: time) } else { needsTime = true }
+            if canSchedule(time) { schedule(at: time) } else { needsTime = true }
             return
         }
         // The server takes the new text of an article whatever it replaces.
@@ -453,8 +453,17 @@ final class PostComposer: Identifiable {
         enqueue(.save)
     }
 
+    /// Where the limits of a schedule are, as far as they are known.
+    var scheduling: PostingDefaults { account.postingDefaults ?? PostingDefaults(visibility: .private) }
+
+    func canSchedule(_ date: Date) -> Bool { scheduling.canSchedule(date, at: .now) }
+
     func schedule(at date: Date) {
-        guard canSaveOnServer, canSend, date > .now else { return }
+        guard canSaveOnServer, canSend else { return }
+        guard canSchedule(date) else {
+            needsTime = true
+            return
+        }
         enqueue(.schedule(date))
     }
 
