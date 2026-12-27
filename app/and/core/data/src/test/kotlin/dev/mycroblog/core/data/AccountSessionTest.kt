@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -50,5 +51,26 @@ class AccountSessionTest {
         }
         assertNull(session.accessToken())
         assertTrue(needsSignIn)
+    }
+
+    @Test
+    fun theStreamWaitsOutARefreshThatFailsForNowAndEndsWithTheSignIn() = runBlocking<Unit> {
+        val context = ReaderContext("https://example.org", "reader")
+        val vault = MemoryVault()
+        vault.write(context.key, Tokens("old", "refresh", 1L))
+        val oauth = MockEngine { respond("<html></html>", HttpStatusCode.ServiceUnavailable) }
+        val ended = MockEngine { respond("""{"error":"invalid_grant"}""", HttpStatusCode.BadRequest) }
+        val api = MockEngine { respond("", HttpStatusCode.Unauthorized) }
+        suspend fun read(engine: MockEngine) {
+            val session = AccountSession(context, vault, OAuthClient(engine, OAuthConfig.Default), {}, now = { 2L })
+            readAccountStream({ authorizedClient(api, session) }, "streaming", onOpen = {}, onNotOffered = {}) {}
+        }
+        try {
+            assertNull(withTimeoutOrNull(500) { read(oauth) })
+            assertTrue(api.requestHistory.isEmpty())
+            withTimeout(5_000) { read(ended) }
+        } finally {
+            listOf(oauth, ended, api).forEach { it.close() }
+        }
     }
 }
