@@ -20,7 +20,7 @@ val Locale.postLanguage: String
         return when {
             code == "pt" && country == "BR" -> "pt-BR"
             code != "zh" -> code.chosenLanguage() ?: Locale.ENGLISH.language
-            script == "Hant" || script.isEmpty() && country in listOf("TW", "HK", "MO") -> "zh-TW"
+            script == "Hant" || (script.isEmpty() && country in listOf("TW", "HK", "MO")) -> "zh-TW"
             else -> "zh-CN"
         }
     }
