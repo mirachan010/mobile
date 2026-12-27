@@ -67,7 +67,7 @@ struct EventModelTests {
         #expect(draft.eventID == "event")
         #expect(draft.replyTo == post.id)
         #expect(!draft.isNewMessage)
-        #expect(draft.text.isEmpty)
+        #expect(draft.text == "@b ")
     }
 
     @Test func whatWasDeletedDuringARefreshStaysOut() async {

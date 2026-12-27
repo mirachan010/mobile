@@ -110,11 +110,7 @@ extension APIClient {
         draft.replyVisibility = item?.post.visibility
         draft.text = link.text
         draft.apply(defaults, requested: draft.missingTarget == true ? .private : link.visibility)
-        if let item, link.isReply, item.post.visibility == .direct, item.author.id != account.accountID,
-            let handle = item.author.handle
-        {
-            draft.text = handle + " " + draft.text
-        }
+        if let item, link.isReply { draft.text = item.replyMentions(for: account.accountID) + draft.text }
         return draft
     }
 }

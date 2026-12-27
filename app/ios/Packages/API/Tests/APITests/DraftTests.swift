@@ -39,6 +39,17 @@ struct DraftTests {
         #expect(SharedLink(url, for: URL(string: "https://other.org")!) == nil)
     }
 
+    @Test func aSharedReplyHasTheMentionsBeforeItsText() async throws {
+        let body = String(decoding: try SharedFixture.data("thread/status.json"), as: UTF8.self)
+        let client = APIClient(origin: origin, transport: ThreadRequestTests.answer(.ok, body: body))
+        let link = try #require(
+            SharedLink(URL(string: "https://example.org/share?text=Hello&replyId=r")!, for: origin))
+        let me = SignedInAccount(origin: origin, accountID: "me", username: "me", displayName: "Me")
+        let draft = try await client.sharedDraft(link, as: me, defaults: PostingDefaults(visibility: .public))
+        #expect(draft.replyTo != nil)
+        #expect(draft.text == "@carol Hello")
+    }
+
     @Test func customEmojiRetainAliasesCategoryAndStaticImage() async throws {
         let transport = ThreadRequestTests.answer(
             .ok,

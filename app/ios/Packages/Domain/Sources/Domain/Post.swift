@@ -311,6 +311,20 @@ public struct TimelineItem: Sendable, Hashable, Identifiable {
         self.boostedBy = boostedBy
     }
 
+    /// What a reply that `reader` writes starts with: the author and the accounts that the post mentions, but the reader.
+    /// The server notifies those whom the text of a reply mentions, and nobody else.
+    public func replyMentions(for reader: String) -> String {
+        var others = post.actions?.mentions ?? [:]
+        others.removeValue(forKey: author.id)
+        others.removeValue(forKey: reader)
+        var handles = Set(others.values).sorted()
+        if author.id != reader, let handle = author.handle {
+            handles.removeAll { $0 == handle }
+            handles.insert(handle, at: 0)
+        }
+        return handles.map { $0 + " " }.joined()
+    }
+
     /// The item of the entry `id`, from the records `posts` and `accounts`, or nil when one it needs is missing.
     public init?(id: String, posts: [String: Post], accounts: [String: Account]) {
         guard let entry = posts[id] else { return nil }

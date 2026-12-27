@@ -3,6 +3,7 @@ package dev.mycroblog.feature.timeline.impl
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.text.TextRange
+import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Accounts
 import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.ArticlePreview
@@ -17,8 +18,10 @@ import dev.mycroblog.core.model.EventPoll
 import dev.mycroblog.core.model.Notifications
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PickerEmoji
+import dev.mycroblog.core.model.PostCounts
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostOutbox
+import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PostVisibility
 import dev.mycroblog.core.model.PostingDefaults
 import dev.mycroblog.core.model.ReaderContext
@@ -59,6 +62,7 @@ class ComposeViewModelTest {
     private val outbox = FakeOutbox()
     private val server = FakeServer()
     private val composer = FakeComposer()
+    private var threads = unused<ThreadStore>()
 
     private fun editing(
         key: ComposeKey = ComposeKey(origin, "me"),
@@ -74,7 +78,7 @@ class ComposeViewModelTest {
                     key,
                     outbox,
                     accounts,
-                    unused<ThreadStore>(),
+                    threads,
                     unused<Notifications>(),
                     server,
                     composer,
@@ -113,6 +117,52 @@ class ComposeViewModelTest {
         editor.send()
         assertTrue(editor.closed)
         assertEquals("party", outbox.sent.last().eventId)
+    }
+
+    @Test
+    fun aReplyStartsWithTheAuthorAndThoseThePostMentionsWhateverItsAudience() {
+        for (visibility in PostVisibility.entries) {
+            answering(visibility)
+            editing(ComposeKey(origin, "me", replyId = "post")) { editor ->
+                assertEquals("@zoe @bob@two.example ", editor.body.text.toString())
+                assertEquals(TextRange(editor.body.text.length), editor.body.selection)
+                editor.close()
+                assertNull(editor.leaving)
+                assertTrue(editor.closed)
+            }
+        }
+        assertTrue(outbox.drafts.isEmpty())
+    }
+
+    @Test
+    fun aReplyOnABoardStartsWithTheMentionsToo() {
+        answering(PostVisibility.PUBLIC, event = "party")
+        editing(ComposeKey(origin, "me", replyId = "post", eventId = "party")) { editor ->
+            assertTrue(editor.board)
+            assertEquals("@zoe @bob@two.example ", editor.draft?.text)
+        }
+    }
+
+    @Test
+    fun aSharedReplyHasTheMentionsBeforeItsText() {
+        answering(PostVisibility.PUBLIC)
+        outbox.drafts["share:1"] = PostDraft("Look", incoming = true, sharedReply = "post")
+        editing(ComposeKey(origin, "me", shareId = "share:1")) { editor ->
+            assertEquals("@zoe @bob@two.example Look", editor.draft?.text)
+        }
+    }
+
+    /** Has the device hold the post "post" of Zoe, which mentions Zoe, the reader and Bob. */
+    private fun answering(visibility: PostVisibility, event: String? = null) {
+        val mentions = mapOf("zoe" to "@zoe", "me" to "@me", "bob" to "@bob@two.example")
+        val post = PostRecord(
+            "post", "zoe", null, 0, null, null, emptyList(), false, emptyList(), 0, false, PostCounts(0, 0, 0),
+            emptyList(), visibility = visibility, eventId = event, mentionedHandles = mentions,
+        )
+        val zoe = Account("zoe", emptyList(), "@zoe", null, emptyList(), null)
+        threads = object : ThreadStore by unused() {
+            override fun post(context: ReaderContext, postId: String) = flowOf(TimelinePost("post", null, zoe, post))
+        }
     }
 
     @Test

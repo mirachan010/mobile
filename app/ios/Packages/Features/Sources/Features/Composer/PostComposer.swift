@@ -157,6 +157,7 @@ final class PostComposer: Identifiable {
     static func newDraft(replyingTo item: TimelineItem?, as account: SignedInAccount) -> PostDraft {
         var draft = PostDraft(replyTo: item?.post.id)
         draft.language = LanguageNames.forNewPosts(account.postingDefaults?.language)
+        if let item { draft.text = item.replyMentions(for: account.accountID) }
         if let event = item?.post.eventID {
             draft.eventID = event
             return draft
@@ -165,12 +166,6 @@ final class PostComposer: Identifiable {
             draft.needsApproval = item.post.actions?.requiresReplyApproval
             draft.replyVisibility = item.post.visibility
             draft.visibility = item.post.visibility
-            if draft.visibility == .direct {
-                var recipients = item.post.actions?.mentions ?? [:]
-                if let handle = item.author.handle { recipients[item.author.id] = handle }
-                recipients.removeValue(forKey: account.accountID)
-                draft.text = Set(recipients.values).sorted().map { $0 + " " }.joined()
-            }
         }
         if let defaults = account.postingDefaults {
             draft.apply(defaults)

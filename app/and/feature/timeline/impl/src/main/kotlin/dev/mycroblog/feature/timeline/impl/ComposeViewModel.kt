@@ -294,9 +294,9 @@ class ComposeViewModel @AssistedInject constructor(
         val first = template()
         val recipients = buildList {
             key.directTo?.let { add(checkNotNull(people.account(context, it).first()?.handle)) }
-            if (first.visibility == PostVisibility.DIRECT && parent != null) {
+            if (replying && parent != null) {
                 addAll(
-                    directRecipients(accountId, parent.author.id, parent.author.handle, parent.post.mentionedHandles),
+                    replyRecipients(accountId, parent.author.id, parent.author.handle, parent.post.mentionedHandles),
                 )
             }
         }.distinct()
@@ -780,8 +780,11 @@ internal fun TextFieldState.wrapped(before: String, after: String) = edit {
 /** Local and unlisted have different audiences. A reply can narrow either one to followers or mentions. */
 internal fun replyAudiences(original: PostVisibility): List<PostVisibility> = original.audiences()
 
-/** Include other recipients even when replying to your own direct post. */
-internal fun directRecipients(
+/**
+ * Whom a reply that [self] writes mentions: the author and the accounts that the post mentions, also when the post is
+ * the reader's own. The server notifies those whom the text of a reply mentions, and nobody else.
+ */
+internal fun replyRecipients(
     self: String,
     author: String,
     handle: String?,
