@@ -180,14 +180,16 @@ class VoiceRepository @Inject constructor(
         joinVoiceRoom(UUID.fromString(id))
     }.model()
 
-    override suspend fun leave(context: ReaderContext, id: String, session: String, nextHost: String?) = call(context) {
-        leaveVoiceRoom(
-            UUID.fromString(id),
-            session = queryValue(session),
-            nextHostId = nextHost?.let(UUID::fromString),
-            idempotencyKey = key(),
-        )
-    }
+    override suspend fun leave(context: ReaderContext, id: String, session: String, nextHost: String?, end: Boolean) =
+        call(context) {
+            leaveVoiceRoom(
+                UUID.fromString(id),
+                end = true.takeIf { end },
+                session = queryValue(session),
+                nextHostId = nextHost?.let(UUID::fromString),
+                idempotencyKey = key(),
+            )
+        }
 
     override suspend fun heartbeat(context: ReaderContext, id: String, session: String) = call(context) {
         sendVoiceHeartbeat(VoiceSession(session), UUID.fromString(id), key())
