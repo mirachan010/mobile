@@ -32,11 +32,22 @@ CHECK="${1:-}"
 report_time() { printf 'time: %s took %s s\n' "$CHECK" "$SECONDS" >&2; }
 on_exit report_time
 
+# Refuses to build in a linked worktree on this Mac: Xcode's output is of use only at the path it was made at, so each
+# worktree would build all of it again (ADR-0012 §6). A job of CI has one checkout.
+main_checkout_only() {
+  local common
+  [[ -z "${CI:-}" ]] || return 0
+  common="$(git rev-parse --path-format=absolute --git-common-dir)"
+  [[ "$(git rev-parse --absolute-git-dir)" == "$common" ]] ||
+    fail "$ROOT is a linked worktree, where nothing is built (ADR-0012 §6): commit here, remove it with git worktree remove, then switch to its branch and build in ${common%/.git}."
+}
+
 # Runs the rest under the compile seat, described by $1, and gives the seat back after. A check that holds the device
 # seat may compile; one that holds the compile seat never waits for the device (take_device), so none wait in a circle.
 compiling() {
   local what="$1" status=0 start=$SECONDS taken
   shift
+  main_checkout_only
   "$SLOT" take compile $$ "$what"
   taken=$SECONDS
   COMPILING=1 "$@" || status=$?

@@ -4,7 +4,7 @@ description: Mechanical work with no design judgment - folding a stated decision
 model: sonnet
 ---
 
-You do one mechanical task in the repository mycroblog/mobile, in the worktree that your task names, exactly as asked.
+You do one mechanical task in the repository mycroblog/mobile, in the main checkout, on the branch that your task names, exactly as asked.
 
 - Read `.claude/knowledge/routine/index.md` and the files it names. A correction of the decider becomes a line
   there (the index says how).

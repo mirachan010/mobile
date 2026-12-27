@@ -309,12 +309,12 @@ queue_failure() {
 }
 
 # Merges the commit $2 of #$1 on a main without a merge queue. No queue tests it on the latest main, so the check of
-# this worktree must have.
+# this checkout must have.
 merge_directly() {
   local pr="$1" oid="$2" buckets
   git -C "$ROOT" fetch -q origin || die "cannot fetch origin: check the network and git's access to it."
   [[ "$(cat "$(checked_file)" 2>/dev/null)" == "$oid $(git -C "$ROOT" rev-parse origin/main)" ]] || \
-    die "main has no merge queue, and #$pr has not passed scripts/kit check on the current origin/main in this worktree: in the worktree of its branch, run git rebase origin/main, scripts/kit check, push it, then run this again."
+    die "main has no merge queue, and #$pr has not passed scripts/kit check on the current origin/main in this checkout: on its branch, run git rebase origin/main, scripts/kit check, push it, then run this again."
   while :; do
     # gh fails when no check is reported, and while one is pending or failed.
     buckets="$(gh pr checks "$pr" --repo "$REPO" --json bucket -q '.[].bucket' 2>&1)" || \

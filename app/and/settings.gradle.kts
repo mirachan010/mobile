@@ -9,6 +9,14 @@ pluginManagement {
     }
 }
 
+// In a linked worktree, `.git` is a file. Each one would build everything again, so only the main checkout builds on a
+// developer's machine (ADR-0012 §6).
+if (System.getenv("CI") == null && rootDir.resolve("../../.git").isFile) {
+    throw GradleException(
+        "This is a linked worktree, where nothing is built (ADR-0012 §6): switch to its branch in the main checkout.",
+    )
+}
+
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
