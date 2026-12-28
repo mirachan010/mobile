@@ -25,7 +25,8 @@ struct NavigationOrder: Equatable, Sendable {
     var divider: Int { rows.firstIndex(of: .divider) ?? rows.count }
 
     init(server: ServerNavigation?) {
-        if let server {
+        // A server before 0.2.0 has no order of its own.
+        if let server, !(server.bar.isEmpty && server.menu.isEmpty) {
             self.init(
                 rows: server.bar.compactMap(TopLevelDestination.init(place:)).map(Row.place)
                     + [.divider] + server.menu.compactMap(TopLevelDestination.init(place:)).map(Row.place))

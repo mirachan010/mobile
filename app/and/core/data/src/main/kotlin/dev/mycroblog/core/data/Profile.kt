@@ -21,7 +21,7 @@ import io.ktor.client.HttpClient
 internal fun CredentialAccount.profileDraft() = ProfileDraft(
     displayName, source.note, source.fields.map { ProfileFieldInput(it.name, it.value) }, locked,
     bot, discoverable, indexable, aiOptOut, feedEnabled.takeUnless { feedFollowsIndexable },
-    followsVisibility.value, attributionDomains.joinToString("\n"),
+    followsVisibility.value, attributionDomains.orEmpty().joinToString("\n"),
 )
 
 internal fun CredentialAccount.toRecord(): AccountRecord {

@@ -14,7 +14,6 @@
     <plurals name="voice_participants">
         <item quantity="other">%1$d 位參與者</item>
     </plurals>
-    <string name="voice_ended">這個語音聊天室已結束</string>
     <string name="voice_join">加入</string>
     <string name="poll_vote">投票</string>
     <plurals name="poll_votes">

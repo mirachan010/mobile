@@ -1,0 +1,11 @@
+<resources>
+    <string name="page_voice_room">语音房间</string>
+    <string name="page_event">活动</string>
+    <string name="page_post">帖子</string>
+    <string name="page_article">文章</string>
+    <string name="page_profile">个人资料</string>
+    <string name="page_ended">已结束</string>
+    <string name="page_canceled">已取消</string>
+    <string name="page_date_open">日期投票进行中</string>
+    <string name="page_sensitive">敏感媒体</string>
+</resources>

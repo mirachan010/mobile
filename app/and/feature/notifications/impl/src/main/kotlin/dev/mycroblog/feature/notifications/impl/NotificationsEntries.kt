@@ -88,7 +88,9 @@ internal fun NotificationItem.destination(context: ReaderContext): NavKey? {
 
         "account_moved", "admin_account_moved" -> (details.movedTo ?: account?.id)?.let(::AccountProfileKey)
 
-        "relationships_severed", "auto_delete_limit", "service_closure" -> NotificationNoticeKey(id)
+        // The reader no longer sees the event of an attendance that ended.
+        "relationships_severed", "auto_delete_limit", "service_closure", "event_attendance_ended",
+        -> NotificationNoticeKey(id)
 
         "event_board_posted" -> eventId?.let(::EventBoardKey)
 

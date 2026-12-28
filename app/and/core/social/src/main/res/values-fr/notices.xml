@@ -36,10 +36,11 @@
     <string name="notice_kind_event_started">Événement commencé</string>
     <string name="notice_kind_event_room_unavailable">Chat vocal de l’événement indisponible</string>
     <string name="notice_kind_event_board_posted">Nouvelle publication sur le tableau de l’événement</string>
+    <string name="notice_kind_event_attendance_ended">Vous ne pouvez plus participer à un événement</string>
+    <string name="notice_kind_event_blocked_attendee">Une personne que vous avez bloquée participera peut-être au même événement</string>
     <string name="notice_kind_reply_request">Réponse en attente d’approbation</string>
     <string name="notice_kind_boost_request">Boost en attente d’approbation</string>
     <string name="notice_kind_quote_request">Citation en attente d’approbation</string>
     <string name="notice_kind_interaction_accepted">Interaction approuvée</string>
     <string name="notice_kind_interaction_rejected">Interaction refusée</string>
-    <string name="notice_kind_unknown">Notification</string>
 </resources>

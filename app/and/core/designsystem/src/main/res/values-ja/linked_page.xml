@@ -1,0 +1,11 @@
+<resources>
+    <string name="page_voice_room">ボイスルーム</string>
+    <string name="page_event">イベント</string>
+    <string name="page_post">投稿</string>
+    <string name="page_article">記事</string>
+    <string name="page_profile">プロフィール</string>
+    <string name="page_ended">終了</string>
+    <string name="page_canceled">中止</string>
+    <string name="page_date_open">日程投票を受付中</string>
+    <string name="page_sensitive">センシティブなメディア</string>
+</resources>

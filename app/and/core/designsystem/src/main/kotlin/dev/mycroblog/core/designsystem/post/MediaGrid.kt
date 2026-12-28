@@ -208,9 +208,13 @@ private fun MediaPreview(
             }
             .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier),
     ) {
-        // Beneath everything, the BlurHash, or the placeholder of the kind: what shows while the preview loads, when
-        // it fails, and while the medium is covered.
-        if (blurhash != null) {
+        // The BlurHash, or the placeholder of the kind: what shows while the preview loads, when it fails, and while
+        // the medium is covered. Behind a preview that loaded there is a plain surface, which shows through its
+        // transparent parts.
+        var loaded by remember(media.preview, covered) { mutableStateOf(false) }
+        if (loaded) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+        } else if (blurhash != null) {
             Image(blurhash, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             MediaPlaceholder(media.type, kind.takeUnless { small }, description = null)
@@ -221,8 +225,14 @@ private fun MediaPreview(
                 AsyncImage(
                     model = dev.mycroblog.core.designsystem.imageModel(media.preview),
                     contentDescription = null,
-                    onError = { failed = true },
-                    onSuccess = { failed = false },
+                    onError = {
+                        failed = true
+                        loaded = false
+                    },
+                    onSuccess = {
+                        failed = false
+                        loaded = true
+                    },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )

@@ -1,7 +1,9 @@
 package dev.mycroblog.core.api.models
 
 import kotlin.Boolean
+import kotlin.Deprecated
 import kotlin.String
+import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -36,8 +38,17 @@ public data class VoiceRoomParticipant(
   @SerialName("hand_raised")
   public val handRaised: Boolean,
   /**
-   * Whether the user blocks the participant or the participant blocks the user.
+   * When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+   * answer the raised hands in this order.
    */
+  @SerialName("hand_raised_at")
+  public val handRaisedAt: Instant? = null,
+  /**
+   * Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
+   * user blocks the participant; it never tells that the participant blocks the user, and is
+   * false without `read:blocks` or `write:blocks`.
+   */
+  @Deprecated(message = "This API property is deprecated.")
   @SerialName("blocked")
   public val blocked: Boolean,
   /**

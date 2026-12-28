@@ -63,7 +63,6 @@ import dev.mycroblog.core.model.PostLinkCard
 import dev.mycroblog.core.model.PostPoll
 import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostRecord
-import dev.mycroblog.core.model.PostVoiceRoom
 import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.model.TimelinePost
 import java.util.TimeZone
@@ -122,7 +121,6 @@ class CompactPostRowTest {
             sensitive = false,
             media = if (rich) listOf(Media(MediaType.IMAGE, "A cat on a chair", null, null)) else emptyList(),
             omittedMediaCount = 0, edited = false, counts = PostCounts(5, 6, 7), emojis = emptyList(),
-            voiceRoom = PostVoiceRoom("room", "Tea room", 2, true).takeIf { rich },
             poll = poll.takeIf { rich },
             card = PostLinkCard("https://site.example/page", "A page", "What it is about", "site.example", null, null)
                 .takeIf { rich },
@@ -239,9 +237,8 @@ class CompactPostRowTest {
         // The counts, as they are said and as they are written.
         assertEquals(listOf("5 replies, 6 boosts, 7 favourites", "5", "6", "7"), present - inCompact.toSet())
         assertEquals(emptyList<String>(), inCompact - present.toSet())
-        // The content warning, the text, the media, the poll, the card, the quoted post and the voice room.
-        val kept = listOf("Spoilers", "post 1", "A cat on a chair", "Tea", "Coffee", "A page", "the quoted words") +
-            "Tea room"
+        // The content warning, the text, the media, the poll, the card and the quoted post.
+        val kept = listOf("Spoilers", "post 1", "A cat on a chair", "Tea", "Coffee", "A page", "the quoted words")
         assertEquals(emptyList<String>(), kept.filter { part -> inCompact.none { part in it } })
     }
 

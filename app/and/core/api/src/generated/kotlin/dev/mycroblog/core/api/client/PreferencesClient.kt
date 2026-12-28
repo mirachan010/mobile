@@ -1,7 +1,5 @@
 package dev.mycroblog.core.api.client
 
-import dev.mycroblog.core.api.models.AutoDeletePolicy
-import dev.mycroblog.core.api.models.AutoDeletePreview
 import dev.mycroblog.core.api.models.AutoDeleteSettings
 import dev.mycroblog.core.api.models.BadgeChoice
 import dev.mycroblog.core.api.models.BadgeChoiceList
@@ -23,7 +21,6 @@ import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.headers
 import io.ktor.client.request.patch
-import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -172,153 +169,6 @@ public class PreferencesClient(
     return try {
       val response = httpClient.`get`(url) {
         `header`("Accept", "application/json")
-        headers {
-          apiConfiguration.customHeaders.forEach { (name, value) ->
-            remove(name)
-            append(name, value)
-          }
-        }
-      }
-
-      if (response.status.isSuccess()) {
-        NetworkResult.Success(response.body())
-      } else {
-        val errorBody = response.bodyAsText().ifBlank { null }
-        NetworkResult.Failure(NetworkError.Http(statusCode = response.status.value, statusDescription = response.status.description, body = errorBody))
-      }
-    } catch (e: ResponseException) {
-      val status = e.response.status
-      val body = runCatching { e.response.bodyAsText() }.getOrNull()?.ifBlank { null }
-      NetworkResult.Failure(NetworkError.Http(status.value, status.description, body))
-    } catch (e: IOException) {
-      NetworkResult.Failure(NetworkError.Network(e))
-    } catch (e: ContentConvertException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: NoTransformationFoundException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      NetworkResult.Failure(NetworkError.Unknown(e))
-    }
-  }
-
-  /**
-   * Replace the authenticated user's automatic deletion of old posts
-   * Replaces the whole policy. Once it is enabled, an hourly job deletes the user's posts
-   * published more than `min_age_days` days ago, unless an exception keeps them, as the user
-   * would delete them: each deletion is sent to the servers the post went to. A run deletes
-   * at most 100 posts of a user, so a policy that finds more spreads their deletion over the
-   * following hours. Boosts are not deleted. While the server maximum applies to the user,
-   * a policy that is disabled, keeps posts longer than the maximum, or uses an exception that
-   * the maximum does not allow is refused. A 422 problem names the property that is invalid or
-   * over the maximum in `detail`.
-   *
-   *
-   * Parameters:
-   * 	 @param autoDeletePolicy 
-   * 	 @param idempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
-   * 24 hours, a request with a key that the same sign-in of the user in the same client (an
-   * anonymous client: the same address) already sent to the operation gets the first answer
-   * again instead of being carried out again. The same key with another request (another
-   * path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
-   * while the first request is still being carried out is a 409
-   * `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
-   * or 5xx the key is free, so a request sent again with it is carried out. A key longer than
-   * 256 characters, or one that is not UTF-8 without U+0000, is a 422.
-   *
-   * Returns:
-   * 	[NetworkResult.Success] with [dev.mycroblog.core.api.models.AutoDeleteSettings] if the request was successful.
-   * 	[NetworkResult.Failure] with a [NetworkError] if the request failed.
-   */
-  public suspend fun updateAutoDeletePolicy(
-    autoDeletePolicy: AutoDeletePolicy,
-    idempotencyKey: String? = null,
-    apiConfiguration: ApiConfiguration = ApiConfiguration(),
-  ): NetworkResult<AutoDeleteSettings> {
-    val basePath = apiConfiguration.basePath.trimEnd('/')
-    val url = basePath + """/preferences/auto_delete"""
-
-    return try {
-      val response = httpClient.put(url) {
-        `header`("Accept", "application/json")
-        `header`("Content-Type", "application/json")
-        setBody(autoDeletePolicy)
-        `header`("Idempotency-Key", idempotencyKey)
-        headers {
-          apiConfiguration.customHeaders.forEach { (name, value) ->
-            remove(name)
-            append(name, value)
-          }
-        }
-      }
-
-      if (response.status.isSuccess()) {
-        NetworkResult.Success(response.body())
-      } else {
-        val errorBody = response.bodyAsText().ifBlank { null }
-        NetworkResult.Failure(NetworkError.Http(statusCode = response.status.value, statusDescription = response.status.description, body = errorBody))
-      }
-    } catch (e: ResponseException) {
-      val status = e.response.status
-      val body = runCatching { e.response.bodyAsText() }.getOrNull()?.ifBlank { null }
-      NetworkResult.Failure(NetworkError.Http(status.value, status.description, body))
-    } catch (e: IOException) {
-      NetworkResult.Failure(NetworkError.Network(e))
-    } catch (e: ContentConvertException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: NoTransformationFoundException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      NetworkResult.Failure(NetworkError.Unknown(e))
-    }
-  }
-
-  /**
-   * Estimate what a draft automatic deletion of old posts would delete
-   * Counts the user's posts that the given policy, which is not saved, would delete now,
-   * as if it were enabled (`enabled` is ignored): posts published more than `min_age_days`
-   * days ago that none of the exceptions keeps. The count stops at 1000 (`more` is then
-   * true), so the call stays cheap enough to repeat as the user edits the policy. The
-   * response also shows the oldest of those posts. While the server maximum applies to the
-   * user, it counts what the policy deletes under the maximum (`server_limit.effective` of
-   * `getAutoDeletePolicy` for the saved policy), so the preview of the saved policy of a bound
-   * user shows what goes once the grace period ends. A 422 problem names the property that
-   * is invalid in `detail`.
-   *
-   *
-   * Parameters:
-   * 	 @param autoDeletePolicy 
-   * 	 @param idempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
-   * 24 hours, a request with a key that the same sign-in of the user in the same client (an
-   * anonymous client: the same address) already sent to the operation gets the first answer
-   * again instead of being carried out again. The same key with another request (another
-   * path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
-   * while the first request is still being carried out is a 409
-   * `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
-   * or 5xx the key is free, so a request sent again with it is carried out. A key longer than
-   * 256 characters, or one that is not UTF-8 without U+0000, is a 422.
-   *
-   * Returns:
-   * 	[NetworkResult.Success] with [dev.mycroblog.core.api.models.AutoDeletePreview] if the request was successful.
-   * 	[NetworkResult.Failure] with a [NetworkError] if the request failed.
-   */
-  public suspend fun previewAutoDeletePolicy(
-    autoDeletePolicy: AutoDeletePolicy,
-    idempotencyKey: String? = null,
-    apiConfiguration: ApiConfiguration = ApiConfiguration(),
-  ): NetworkResult<AutoDeletePreview> {
-    val basePath = apiConfiguration.basePath.trimEnd('/')
-    val url = basePath + """/preferences/auto_delete/preview"""
-
-    return try {
-      val response = httpClient.post(url) {
-        `header`("Accept", "application/json")
-        `header`("Content-Type", "application/json")
-        setBody(autoDeletePolicy)
-        `header`("Idempotency-Key", idempotencyKey)
         headers {
           apiConfiguration.customHeaders.forEach { (name, value) ->
             remove(name)

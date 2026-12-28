@@ -121,7 +121,13 @@ public data class Notification(
    * board of the event, once per post, but not when the post mentions the user, who gets the
    * `mention` instead. Their `account` is the organizer, except for `event_invited` and
    * `event_board_posted`. Each is sent only while the user sees the event, and an
-   * `event_board_posted` only while the user reads its board.
+   * `event_board_posted` only while the user reads its board. Two more come from the server and
+   * have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+   * that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+   * omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+   * they block did too, without saying who, once per person. A client whose token has neither
+   * `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+   * ID, in the unread count, on the streams, or by Web Push.
    */
   @SerialName("type")
   public val type: NotificationType,
@@ -272,6 +278,12 @@ public data class Notification(
    */
   @SerialName("event")
   public val event: Event? = null,
+  /**
+   * The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+   * omitted for the other types, once the event is deleted, and without `read:events`.
+   */
+  @SerialName("event_title")
+  public val eventTitle: String? = null,
   /**
    * What an `admin_error_group` tells of: a new error group (`created`, with `group_id`), a
    * resolved group that happened again on another version (`regressed`, with `group_id`), or the

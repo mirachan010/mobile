@@ -26,6 +26,8 @@ public enum class VoiceStreamEndReason(
   REMOVED("removed"),
   @SerialName("blocked")
   BLOCKED("blocked"),
+  @SerialName("unavailable")
+  UNAVAILABLE("unavailable"),
   @SerialName("suspended")
   SUSPENDED("suspended"),
   @SerialName("room_ended")

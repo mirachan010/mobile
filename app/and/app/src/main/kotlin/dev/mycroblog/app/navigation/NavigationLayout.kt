@@ -126,7 +126,7 @@ class NavigationLayout private constructor(
             override: NavigationOrder? = (shown as? ShownContext.SignedIn)?.account?.navigationOrder,
         ): NavigationLayout {
             val server = shown.navigation
-            val order = override ?: server?.order ?: fallback
+            val order = override ?: server?.order?.takeUnless { it.bar.isEmpty() && it.menu.isEmpty() } ?: fallback
             val hidden = buildSet {
                 if (shown !is ShownContext.SignedIn) add(TopLevelDestination.SETTINGS)
                 if (PublicTimeline.LOCAL !in shown.timelines) add(TopLevelDestination.LOCAL)

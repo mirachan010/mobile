@@ -10,7 +10,8 @@ import dev.mycroblog.core.model.NavigationOrder
 import dev.mycroblog.core.model.ServerNavigation
 
 internal fun Instance.serverNavigation(signedIn: Boolean) = ServerNavigation(
-    order = NavigationOrder(navigation.bar.names(), navigation.menu.names()),
+    // A server before 0.2.0 has no order of its own.
+    order = NavigationOrder(navigation?.bar.orEmpty().names(), navigation?.menu.orEmpty().names()),
     voice = voiceEnabled,
     plans = supportersEnabled,
     tips = tipsEnabled,

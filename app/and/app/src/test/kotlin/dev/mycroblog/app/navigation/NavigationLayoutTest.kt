@@ -487,6 +487,15 @@ class NavigationLayoutTest {
     }
 
     @Test
+    fun aServerWithoutAnOrderOfItsOwnLeavesTheTabs() {
+        val old = server.copy(order = NavigationOrder(emptyList(), emptyList()))
+        val shown = ShownContext.SignedIn(account.copy(navigation = old))
+        val bar = NavigationLayout.resolve(shown, inCall = false, override = null).bar
+        assertEquals(TopLevelDestination.HOME, bar.first())
+        assertTrue(TopLevelDestination.NOTIFICATIONS in bar)
+    }
+
+    @Test
     fun unknownAndRepeatedPlacesDoNotDisplaceKnownOnes() {
         val layout = resolve(NavigationOrder(listOf("unknown", "search", "search"), listOf("search")))
         assertEquals(listOf(TopLevelDestination.SEARCH), layout.bar)

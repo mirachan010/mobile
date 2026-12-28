@@ -154,7 +154,7 @@ extension Post {
         }
         if !status.filtered.isEmpty { filterTitles = status.filtered.map { $0.filter.title } }
         eventID = status.eventBoard?.value1.eventId
-        voiceRoomID = status.voiceRoom?.id
+        page = LinkedPage(status)
         let summary = status.reactions.map {
             PostReaction($0.value1, count: $0.value2.count, me: $0.value2.me == true)
         }
@@ -216,6 +216,40 @@ extension Post {
         }
     }
 
+}
+
+extension LinkedPage {
+    /// The page the server gives with `status`: one at most.
+    init?(_ status: Components.Schemas.Status) {
+        if let room = status.voiceRoom {
+            self = .room(
+                LinkedRoom(
+                    id: room.id, name: room.name, icon: room.icon?.runs ?? [], isOpen: room.state == .open,
+                    host: room.host.map { Account($0) }, speakers: (room.speakers ?? []).map { Account($0) },
+                    count: room.participantsCount))
+        } else if let event = status.event {
+            let organizer = event.organizer.value1
+            self = .event(
+                LinkedEvent(
+                    id: event.id, title: event.title, dates: EventTime(start: event.startsAt, end: event.endsAt),
+                    zone: event.timeZone, state: EventState(rawValue: event.state.rawValue) ?? .scheduled,
+                    organizer: organizer.unavailable == true ? nil : Account(organizer)))
+        } else if let post = status.linkedStatus {
+            let image = post.image?.value1
+            self = .post(
+                LinkedPost(
+                    id: post.id, author: Account(post.account), title: post.title,
+                    contentWarning: post.contentWarning, excerpt: post.excerpt, isSensitive: post.sensitive,
+                    image: image.flatMap { URL(string: $0.url) }, imageDescription: image?.description))
+        } else if let account = status.linkedAccount?.value1 {
+            self = .profile(
+                LinkedProfile(
+                    account: Account(account),
+                    note: PostContentParser.blocks(html: account.note, emojis: []).plainText))
+        } else {
+            return nil
+        }
+    }
 }
 
 extension Account {

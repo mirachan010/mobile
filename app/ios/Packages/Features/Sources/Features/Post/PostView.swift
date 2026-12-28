@@ -36,6 +36,7 @@ struct PostView: View {
     @Environment(\.socialModel) private var socialModel
     @Environment(\.postPresenter) private var postPresenter
     @Environment(\.openMedia) private var openMedia
+    @Environment(\.serverOrigin) private var serverOrigin
     @Environment(\.posting) private var posting
     @Environment(\.postRowHost) private var rowHost
     @Namespace private var previews
@@ -43,6 +44,13 @@ struct PostView: View {
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 44
 
     private var post: Post { item.post }
+
+    /// The text of the post, without the link that ends it where the card of its page stands for that link.
+    private var text: [ContentBlock] {
+        guard let page = post.page, post.article == nil, let serverOrigin else { return post.content }
+        return post.content.leavingOut(page, on: serverOrigin)
+    }
+
     // A stored CW choice must never unmask a keyword filter. Thread actions share the focus row's
     // local reveal state; all other rows own that choice for their lifetime on screen.
     @State private var revealedFilter: String?
@@ -164,8 +172,8 @@ struct PostView: View {
                 }
                 // The media of an article are its cover.
                 if post.article != nil { media }
-                if part == .whole, canReadBody, !post.content.isEmpty {
-                    PostContentView(blocks: post.content)
+                if part == .whole, canReadBody, !text.isEmpty {
+                    PostContentView(blocks: text)
                         .font(isFocused ? .title3 : .body)
                         // All of it, whatever height a list proposes for the row.
                         .fixedSize(horizontal: false, vertical: true)
@@ -267,11 +275,14 @@ struct PostView: View {
             if let poll = post.poll, !(socialModel.map { item.takesVote(of: $0.account.accountID) } ?? false) {
                 PollView(poll: poll)
             }
-            if let card = post.card {
-                PostLinkPreview(card: card, hidden: post.isSensitive && !isMediaShown)
-                if post.isSensitive && card.image != nil {
-                    Button(isMediaShown ? LocalizedStringKey("Hide Preview") : "Show Preview", action: toggleMedia)
-                }
+            let hidesImage = post.isSensitive && !isMediaShown
+            if let page = post.page {
+                LinkedPageCard(page: page, hidesImage: hidesImage) { open(page) }
+            } else if let card = post.card {
+                PostLinkPreview(card: card, hidden: hidesImage)
+            }
+            if post.isSensitive, (post.page == nil ? post.card?.image : post.page?.image) != nil {
+                Button(isMediaShown ? LocalizedStringKey("Hide Preview") : "Show Preview", action: toggleMedia)
             }
             if post.article == nil { media }
             if post.hasUnshownParts, let url = post.url {
@@ -374,6 +385,23 @@ struct PostView: View {
         }
     }
 
+    /// Opens a page of the server in the app, or on the web for a reader who cannot see it here without an account.
+    private func open(_ page: LinkedPage) {
+        let route: SocialRoute
+        switch page {
+        case .post(let post) where openRelated != nil || openSocial != nil: return related(post.id)
+        case .post(let post): route = .thread(post.id)
+        case .room(let room): route = .voice(room.id)
+        case .event(let event): route = .event(event.id)
+        case .profile(let profile): route = .profile(profile.account.id)
+        }
+        if socialModel != nil, let openSocial {
+            openSocial.open(route)
+        } else if let url = serverOrigin.flatMap(page.address(on:)) {
+            openURL(url)
+        }
+    }
+
     private func openLink(_ url: URL) {
         if !isContentHidden, !isMediaHidden, let openMedia,
             let index = post.media.firstIndex(where: { $0.url == url })
@@ -393,7 +421,7 @@ struct PostView: View {
     private var links: [(title: String, url: URL)] {
         guard part == .whole, !isContentHidden, canReadBody else { return [] }
         var links: [(title: String, url: URL)] = []
-        for block in post.content {
+        for block in text {
             var current: (title: String, link: ContentLink)?
             for run in block.allRuns {
                 if let link = run.link, link == current?.link {
@@ -555,43 +583,19 @@ private struct PostLinkPreview: View {
     let card: PostLinkCard
     let hidden: Bool
     @Environment(\.displayOptions) private var options
-    @ScaledMetric private var thumbnailSize: CGFloat = 72
 
     var body: some View {
         let preview = card.preview(small: options.smallCards, hideImage: hidden)
         Link(destination: card.url) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let image = preview.banner {
-                    MotionImage(url: image, pixels: 800, mode: .fit) { Color.clear.frame(height: 1) }
-                        .frame(maxWidth: .infinity, maxHeight: 260)
-                        .accessibilityLabel(Text(verbatim: card.alt ?? ""))
+            PostCardFrame(banner: preview.banner, thumbnail: preview.thumbnail, alt: card.alt) {
+                EmojiText(preview.title).font(.headline).lineLimit(2)
+                if let summary = preview.summary {
+                    EmojiText(summary).font(.subheadline).lineLimit(4)
                 }
-                HStack(alignment: .top, spacing: 10) {
-                    if let image = preview.thumbnail {
-                        MotionImage(url: image, pixels: 216) { Color.clear }
-                            .frame(width: thumbnailSize, height: thumbnailSize)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .accessibilityLabel(Text(verbatim: card.alt ?? ""))
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        EmojiText(preview.title).font(.headline).lineLimit(2)
-                        if let summary = preview.summary {
-                            EmojiText(summary).font(.subheadline).lineLimit(4)
-                        }
-                        if let site = preview.site {
-                            EmojiText(site).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let site = preview.site {
+                    EmojiText(site).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

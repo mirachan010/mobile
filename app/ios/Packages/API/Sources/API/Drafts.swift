@@ -32,7 +32,17 @@ extension SavedDraft {
         draft.visibility = PostVisibility(rawValue: value.visibility.rawValue) ?? .direct
         if draft.replyTo != nil || draft.visibility == .direct { draft.replyVisibility = draft.visibility }
         draft.quoteID = value.quotedStatusId
-        draft.policyJSON = try value.interactionPolicy.map { try JSONEncoder().encode($0.value1) }
+        // A rule with an audience that this app does not know is left out, so that the server's own holds.
+        draft.policyJSON = try value.interactionPolicy.map { policy in
+            func known(_ rule: Components.Schemas.InteractionRule?) -> Components.Schemas.InteractionRule? {
+                rule?.automatic == .unrecognized || rule?.manual?.value1 == .unrecognized ? nil : rule
+            }
+            var policy = policy.value1
+            policy.reply = known(policy.reply)
+            policy.announce = known(policy.announce?.value1).map { .init(value1: $0) }
+            policy.quote = known(policy.quote)
+            return try JSONEncoder().encode(policy)
+        }
         draft.savedMedia = value.media.map(SavedMedia.init)
         if let article = value.article?.value1 {
             draft.article = ArticleDraft(

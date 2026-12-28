@@ -32,6 +32,7 @@ class SwitchAccountTest {
         profile = {},
         hashtag = {},
         voice = {},
+        event = {},
         reselected = emptyFlow(),
         unreadElsewhere = { elsewhere },
     )

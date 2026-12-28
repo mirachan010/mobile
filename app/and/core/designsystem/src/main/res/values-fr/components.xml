@@ -16,7 +16,6 @@
         <item quantity="many">%1$d de participants</item>
         <item quantity="other">%1$d participants</item>
     </plurals>
-    <string name="voice_ended">Ce salon vocal est terminé</string>
     <string name="voice_join">Rejoindre</string>
     <string name="poll_vote">Voter</string>
     <plurals name="poll_votes">

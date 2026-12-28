@@ -170,12 +170,24 @@ extension APIClient: VoiceService {
     }
 
     public func signal(_ id: String, json: String, key: String) async throws {
-        let value = try JSONDecoder().decode(Components.Schemas.VoiceSignal.self, from: Data(json.utf8))
+        try await signal(
+            id, JSONDecoder().decode(Components.Schemas.VoiceSignal.self, from: Data(json.utf8)), key: key)
+    }
+
+    /// A server of 0.1.0 takes one candidate at a time, and is sent those it refused together one by one.
+    private func signal(_ id: String, _ value: Components.Schemas.VoiceSignal, key: String) async throws {
         try await answering {
             switch try await generated.sendVoiceSignal(
                 path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(value))
             {
             case .noContent: return
+            case .default(422, _) where value.candidates != nil:
+                for (index, candidate) in (value.candidates ?? []).enumerated() {
+                    var one = value
+                    one.candidates = nil
+                    one.candidate = candidate
+                    try await signal(id, one, key: "\(key)-\(index)")
+                }
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         }
@@ -296,7 +308,7 @@ extension RoomOptions {
 }
 
 extension Components.Schemas.VoiceRoomIcon {
-    fileprivate var runs: [ContentRun] {
+    var runs: [ContentRun] {
         [ContentRun(content: emoji.flatMap { CustomEmoji($0) }.map { .emoji($0) } ?? .text(name))]
     }
 }

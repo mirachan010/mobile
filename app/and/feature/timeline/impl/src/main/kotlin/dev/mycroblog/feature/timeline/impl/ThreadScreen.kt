@@ -81,6 +81,7 @@ internal fun ThreadRoute(
     onOpenProfile: (String) -> Unit,
     onOpenHashtag: (String) -> Unit,
     onOpenVoice: (String) -> Unit,
+    onOpenEvent: (String) -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenMedia: (postId: String, index: Int) -> Unit,
     onBack: () -> Unit,
@@ -127,6 +128,8 @@ internal fun ThreadRoute(
                 when (link) {
                     is PostLink.Profile -> onOpenProfile(link.accountId)
                     is PostLink.Hashtag -> onOpenHashtag(link.name)
+                    is PostLink.Room -> onOpenVoice(link.id)
+                    is PostLink.Event -> onOpenEvent(link.id)
                 }
             }
         },
@@ -170,7 +173,7 @@ internal fun ThreadRoute(
             { item, choices -> social.vote(context, item.post.post, choices) }
         },
         ownId = context.accountId,
-        onOpenVoice = onOpenVoice.takeIf { context.accountId != null },
+        origin = context.origin,
         pending = { id ->
             unsent.posts.filter { it.replyId == id }.forEach { post ->
                 OutgoingRow(
@@ -217,7 +220,7 @@ fun ThreadScreen(
     pending: @Composable (postId: String) -> Unit = {},
     onVote: ((ThreadPost, List<Int>) -> Unit)? = null,
     ownId: String? = null,
-    onOpenVoice: ((String) -> Unit)? = null,
+    origin: String? = null,
     inlineActions: (@Composable (ThreadPost, contentOpen: Boolean) -> Unit)? = null,
     onProfile: ((String) -> Unit)? = null,
     onOpenLink: ((PostLink) -> Unit)? = null,
@@ -268,7 +271,7 @@ fun ThreadScreen(
                         pending,
                         onVote,
                         ownId,
-                        onOpenVoice,
+                        origin,
                         inlineActions,
                         onProfile,
                         onOpenLink,
@@ -292,7 +295,7 @@ private fun ThreadPosts(
     pending: @Composable (String) -> Unit,
     onVote: ((ThreadPost, List<Int>) -> Unit)?,
     ownId: String?,
-    onOpenVoice: ((String) -> Unit)?,
+    origin: String?,
     inlineActions: (@Composable (ThreadPost, Boolean) -> Unit)?,
     onProfile: ((String) -> Unit)?,
     onOpenLink: ((PostLink) -> Unit)?,
@@ -342,7 +345,7 @@ private fun ThreadPosts(
                         onOpenPost = onOpenPost,
                         onOpenMedia = onOpenMedia,
                         onVote = onVote.takeIf { ownId != item.post.post.accountId },
-                        onOpenVoice = onOpenVoice,
+                        origin = origin,
                         compact = compact,
                         swipe = swipe,
                     )
@@ -368,7 +371,7 @@ private fun ThreadItem(
     onOpenPost: (String) -> Unit,
     onOpenMedia: (String, Int) -> Unit,
     onVote: ((ThreadPost, List<Int>) -> Unit)?,
-    onOpenVoice: ((String) -> Unit)?,
+    origin: String?,
     compact: Boolean,
     swipe: (@Composable (ThreadPost, Boolean) -> PostSwipe)?,
 ) {
@@ -403,7 +406,7 @@ private fun ThreadItem(
             onProfile = onProfile?.let { profile -> { profile(item.post.post.accountId) } },
             inlineActions = if (inlineActions == null) null else ({ inlineActions(item, contentOpen) }),
             onVote = onVote?.let { vote -> { choices -> vote(item, choices) } },
-            onOpenVoice = onOpenVoice,
+            origin = origin,
             onOpenLink = onOpenLink,
             article = item.post.post.article?.takeIf { focused }?.let {
                 { ArticleBody(item.post.post) { index -> onOpenMedia(id, index) } }

@@ -369,6 +369,10 @@ abstract class TimelineDao {
     @Query("SELECT * FROM notification_states WHERE context = :context")
     abstract fun observeNotifications(context: String): Flow<NotificationStateEntity?>
 
+    /** How many stored notifications of other types than [types] are unread. */
+    @Query("SELECT COUNT(*) FROM notifications WHERE context = :context AND NOT seen AND type NOT IN (:types)")
+    abstract fun unreadNotificationsBeside(context: String, types: Set<String>): Flow<Int>
+
     @Query("SELECT context, unread FROM notification_states")
     abstract fun unreadNotifications(): Flow<List<UnreadRow>>
 

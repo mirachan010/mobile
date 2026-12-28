@@ -14,8 +14,7 @@ import kotlinx.serialization.json.JsonDecoder
 
 /**
  * The state of a quote as the viewer sees it, with the values of Mastodon's
- * `Quote.state` and `legacy`. The quoted status is shown for `accepted` and `legacy`, and
- * behind the reason for `muted_account` and `blocked_domain`:
+ * `Quote.state` and `legacy`. The quoted status is there for `accepted` and `legacy` alone:
  *
  * - `pending`: the quoted author has not approved the quote yet, or the quoted status is not
  *   fetched yet.

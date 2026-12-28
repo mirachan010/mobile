@@ -50,7 +50,7 @@ public data class SupporterSubscription(
    */
   @Contextual
   @SerialName("role_id")
-  public val roleId: UUID,
+  public val roleId: UUID? = null,
   /**
    * How often a subscription renews.
    */

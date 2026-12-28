@@ -36,10 +36,11 @@
     <string name="notice_kind_event_started">活動已開始</string>
     <string name="notice_kind_event_room_unavailable">活動的語音聊天無法使用</string>
     <string name="notice_kind_event_board_posted">活動留言板有新貼文</string>
+    <string name="notice_kind_event_attendance_ended">你已無法參加某個活動</string>
+    <string name="notice_kind_event_blocked_attendee">你封鎖的人可能會參加同一個活動</string>
     <string name="notice_kind_reply_request">有回覆等待核准</string>
     <string name="notice_kind_boost_request">有轉發等待核准</string>
     <string name="notice_kind_quote_request">有引用等待核准</string>
     <string name="notice_kind_interaction_accepted">互動已獲核准</string>
     <string name="notice_kind_interaction_rejected">互動遭到拒絕</string>
-    <string name="notice_kind_unknown">通知</string>
 </resources>

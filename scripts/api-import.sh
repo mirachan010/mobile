@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Imports my's bundled client API document (api/openapi.yaml, MIT) into shared/api/openapi.yaml and records the my
 # commit it came from in shared/api/my-commit (ADR-0003 §1): `scripts/api-import.sh [<my checkout>] [<commit or tag>]`.
+# It also works out what servers of the earlier releases do differently, into shared/api/servers.json (§4).
 # The checkout defaults to ../my and the commit to its HEAD. Run `task api:generate` after it.
 set -euo pipefail
 
@@ -16,4 +17,5 @@ commit="$(git -C "$MY" rev-parse --verify --quiet "$REF^{commit}")" ||
 git -C "$MY" show "$commit:api/openapi.yaml" >"$ROOT/shared/api/openapi.yaml" ||
   fail "$commit of $MY has no api/openapi.yaml."
 printf '%s\n' "$commit" >"$ROOT/shared/api/my-commit"
+bun "$ROOT/scripts/check/api-servers.mjs" "$MY" || fail "the document is imported, but the apps do not yet go on with every earlier release: see above."
 printf 'api-import: shared/api/openapi.yaml is api/openapi.yaml of mycroblog/my@%s; now run task api:generate.\n' "$commit"

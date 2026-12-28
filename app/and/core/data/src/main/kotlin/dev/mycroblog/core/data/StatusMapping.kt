@@ -9,6 +9,8 @@ import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Article
 import dev.mycroblog.core.model.CustomEmoji
+import dev.mycroblog.core.model.EventDate
+import dev.mycroblog.core.model.LinkedPage
 import dev.mycroblog.core.model.Media
 import dev.mycroblog.core.model.MediaType
 import dev.mycroblog.core.model.PollChoice
@@ -20,7 +22,7 @@ import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostReaction
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PostVisibility
-import dev.mycroblog.core.model.PostVoiceRoom
+import dev.mycroblog.core.model.RoomIcon
 import dev.mycroblog.core.model.TimelinePost
 
 /** The records the store keeps of a status: its own and, for a boost, the boosted one's, with their accounts. */
@@ -171,12 +173,53 @@ private fun Status.toPostRecord(includeQuote: Boolean = true): PostRecord {
             )
         },
         eventId = eventBoard?.eventId?.toString(),
-        voiceRoom = voiceRoom?.let {
-            PostVoiceRoom(it.id.toString(), it.name, it.participantsCount, it.state.value == "open")
-        },
+        page = linkedPage(),
         visibility = PostVisibility.entries.firstOrNull { it.name == visibility.name },
     )
 }
+
+/** The page the server gives with the status: one at most. */
+private fun Status.linkedPage(): LinkedPage? {
+    voiceRoom?.let { room ->
+        return LinkedPage.Room(
+            room.id.toString(),
+            room.name,
+            open = room.state.value == "open",
+            icon = room.icon?.let { RoomIcon(it.name, it.emoji?.toModel()) },
+            host = room.host?.toAccount(),
+            speakers = room.speakers.orEmpty().map { it.toAccount() },
+            count = room.participantsCount,
+        )
+    }
+    event?.let { event ->
+        return LinkedPage.Event(
+            event.id.toString(),
+            event.title,
+            EventDate(event.startsAt.toEpochMilliseconds(), event.endsAt.toEpochMilliseconds()),
+            event.timeZone,
+            event.state.value,
+            event.organizer.takeIf { it.unavailable != true }?.toAccount(),
+        )
+    }
+    linkedStatus?.let { post ->
+        return LinkedPage.Post(
+            post.id.toString(),
+            post.account.toAccount(),
+            title = post.title,
+            warning = post.contentWarning,
+            excerpt = post.excerpt,
+            sensitive = post.sensitive,
+            image = post.image?.url?.toString(),
+            imageDescription = post.image?.description,
+        )
+    }
+    return linkedAccount?.let { account ->
+        val note = PostContentParser.parseHtml(account.note, emptyList()).joinToString("\n") { it.plainText }
+        LinkedPage.Profile(account.toAccount(), note.take(NOTE_LENGTH))
+    }
+}
+
+private const val NOTE_LENGTH = 200
 
 private fun MediaAttachment.toModel(): Media {
     val width = meta.width

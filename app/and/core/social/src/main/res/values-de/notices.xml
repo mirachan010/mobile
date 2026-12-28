@@ -36,10 +36,11 @@
     <string name="notice_kind_event_started">Event hat begonnen</string>
     <string name="notice_kind_event_room_unavailable">Sprachchat zum Event nicht verfügbar</string>
     <string name="notice_kind_event_board_posted">Neuer Beitrag auf der Event-Pinnwand</string>
+    <string name="notice_kind_event_attendance_ended">Du kannst an einem Event nicht mehr teilnehmen</string>
+    <string name="notice_kind_event_blocked_attendee">Eine von dir blockierte Person nimmt vielleicht am selben Event teil</string>
     <string name="notice_kind_reply_request">Antwort wartet auf Genehmigung</string>
     <string name="notice_kind_boost_request">Boost wartet auf Genehmigung</string>
     <string name="notice_kind_quote_request">Zitat wartet auf Genehmigung</string>
     <string name="notice_kind_interaction_accepted">Interaktion genehmigt</string>
     <string name="notice_kind_interaction_rejected">Interaktion abgelehnt</string>
-    <string name="notice_kind_unknown">Benachrichtigung</string>
 </resources>

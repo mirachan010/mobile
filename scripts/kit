@@ -132,7 +132,7 @@ cmd_ctx() {
 reached_areas() {
   awk '
     function reach(area, file) { if (!(area in seen)) { seen[area] = file; order[++n] = area } }
-    /^(scripts\/check\/(run\.sh|api-scope\.mjs)$|shared\/api\/openapi\.yaml$|\.tool-versions$|Taskfile\.yml$|tasks\/api\.yml$)/ {
+    /^(scripts\/check\/(run\.sh|api-(scope|servers|answers)\.mjs)$|shared\/(api|fixtures\/server-versions)\/|\.tool-versions$|Taskfile\.yml$|tasks\/api\.yml$)/ {
       reach("swift-client", $0); reach("kotlin-client", $0)
     }
     /^(app\/ios\/(Tools\/APIGenerator\/|Packages\/API\/(Sources\/GeneratedAPI\/|openapi-generator-config\.yaml$))|\.xcode-version$|tasks\/ios\.yml$)/ {

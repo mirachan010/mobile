@@ -269,7 +269,8 @@ public data class Status(
   /**
    * The voice chat room of the first link in a status's text to a room of this server
    * (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-   * that a start post announces, or one whose link a status shares. Present only for a signed-in
+   * that a start post announces, or one whose link a status shares. An earlier link to an event, a
+   * post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
    * user of this server who sees the room; for anyone else it is omitted and the link stays a
    * plain link. It does not change while the status is shown: the streams send no update of it.
    *
@@ -279,6 +280,39 @@ public data class Status(
    */
   @SerialName("voice_room")
   public val voiceRoom: StatusVoiceRoom? = null,
+  /**
+   * The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+   * as the user sees it when the status is read. Present only for a signed-in user who sees the
+   * event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+   * never tells where the event is. It does not change while the status is shown.
+   *
+   * A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
+   * first link of its text to a room, an event, a post, or a profile on this server decides, whether
+   * or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+   * quote has none of the last three. Clients show it in place of `card`, and may then leave the
+   * trailing link to it out of the text, as for `card`.
+   */
+  @SerialName("event")
+  public val event: StatusEvent? = null,
+  /**
+   * A preview of the post or the article that a status's text links to by its page on this server,
+   * as the user sees it when the status is read. It is omitted when the user may not see the post,
+   * blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+   * card has no fold. A post on the board of an event and a link of a status to itself have none
+   * either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+   * nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+   * decides and how clients show it.
+   */
+  @SerialName("linked_status")
+  public val linkedStatus: StatusLinkedStatus? = null,
+  /**
+   * The account whose profile on this server the text links to, by a link that is not a mention,
+   * as the user sees it when the status is read. Omitted when the user may not see the profile
+   * or blocks or mutes the account. See `StatusEvent` for which link
+   * decides and how clients show it.
+   */
+  @SerialName("linked_account")
+  public val linkedAccount: Account? = null,
   /**
    * The status that this status quotes; omitted when it quotes none, and in a
    * `quoted_status`.

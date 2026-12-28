@@ -22,6 +22,7 @@ struct PushTests {
         let subscription = try await client.subscribe(
             endpoint: endpoint, keys: WebPushKeys(), alerts: ["mention", "event_reminder"])
         #expect(subscription.endpoint == endpoint)
+        #expect(subscription.alerts == ["mention", "favourite", "boost", "follow"])
         #expect(try await client.pushSubscription()?.serverKey == "vapid")
         #expect(success.sent.map(\.operationID) == ["putPushSubscription", "getPushSubscription"])
         #expect(success.sent.map(\.request.method) == [.put, .get])
@@ -55,10 +56,30 @@ struct PushTests {
         #expect(sent?["notifications_read"] as? Bool == true)
     }
 
-    @Test func aServerThatTakesFewerTypesIsAskedForThoseItTakes() async throws {
+    /// A server that leaves out what it does not know is not taken for one that pushes it.
+    @Test func whatTheServerLeftOutIsMissedUntilItIsPushed() async throws {
+        func subscription(_ types: String) async throws -> PushSubscription {
+            let json = #"{"id":"server-id","endpoint":"\#(endpoint)","alerts":[\#(types)],"server_key":"vapid"}"#
+            let transport = StubTransport(status: .ok, contentType: "application/json", body: Data(json.utf8))
+            return try await APIClient(origin: origin, transport: transport)
+                .subscribe(endpoint: endpoint, keys: WebPushKeys(), alerts: ["mention", "event_blocked_attendee"])
+        }
+        let wanted = ["event_blocked_attendee", "mention"]
+        #expect(try await !subscription(#""mention""#).pushes(wanted))
+        #expect(try await subscription(#""mention","event_blocked_attendee""#).pushes(wanted))
+        let newer = try await subscription(#""mention","made_up_type""#)
+        #expect(newer.alerts == ["mention"])
+    }
+
+    /// A server until 0.5.0 refuses the types it does not know, and one before 0.4.1 more than 32.
+    @Test(arguments: [(1, 39), (2, 32)])
+    func aServerThatTakesFewerTypesIsAskedForThoseItTakes(refused: Int, taken: Int) async throws {
         let types = PushTopic.allCases.flatMap(\.kinds).map(\.rawValue)
-        let answer = #"{"id":"server-id","endpoint":"\#(endpoint)","alerts":[],"server_key":"vapid"}"#
-        let refusals = Mutex(1)
+        let left = (PushTopic.newest + (refused > 1 ? PushTopic.later : [])).map(\.rawValue)
+        let takes = types.filter { !left.contains($0) }
+        let pushed = String(decoding: try JSONEncoder().encode(takes), as: UTF8.self)
+        let answer = #"{"id":"server-id","endpoint":"\#(endpoint)","alerts":\#(pushed),"server_key":"vapid"}"#
+        let refusals = Mutex(refused)
         let transport = StubTransport {
             let refuses = refusals.withLock { left in
                 defer { left -= 1 }
@@ -73,9 +94,21 @@ struct PushTests {
         }
         let subscription = try await APIClient(origin: origin, transport: transport)
             .subscribe(endpoint: endpoint, keys: WebPushKeys(), alerts: types)
-        #expect(types.count > 32 && subscription.alerts.count == 32)
-        #expect(subscription.alerts == types.filter { !PushTopic.later.map(\.rawValue).contains($0) })
-        #expect(transport.sent.count == 2)
+        #expect(subscription.pushes(takes) && takes.count == taken)
+        #expect(transport.sent.count == refused + 1)
+    }
+
+    @Test func theEndOfAnAttendanceNamesTheEventThatTheReaderNoLongerSees() throws {
+        let json = #"""
+            {"id":"1","type":"event_attendance_ended","created_at":"2026-12-28T00:00:00Z","read":false,
+            "event_id":"2","event_title":"Meetup"}
+            """#
+        let item = try ServerNotification(decodingJSON: Data(json.utf8))
+        #expect(item.details.subject == "Meetup" && item.account == nil)
+        #expect(PushMessage.alert(for: item)?.excerpt == "Meetup")
+        let blocked = try ServerNotification(
+            decodingJSON: Data(json.replacingOccurrences(of: "attendance_ended", with: "blocked_attendee").utf8))
+        #expect(PushMessage.alert(for: blocked) != nil)
     }
 
     @Test func tokenChangeUsesOnlyTheRelayCredentialAndTheSameRegistration() throws {

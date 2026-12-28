@@ -43,6 +43,7 @@ import dev.mycroblog.core.designsystem.Avatar
 import dev.mycroblog.core.designsystem.LocalReaderActions
 import dev.mycroblog.core.designsystem.LocalTimeZone
 import dev.mycroblog.core.designsystem.besideReading
+import dev.mycroblog.core.designsystem.label
 import dev.mycroblog.core.designsystem.post.RunsText
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.Account

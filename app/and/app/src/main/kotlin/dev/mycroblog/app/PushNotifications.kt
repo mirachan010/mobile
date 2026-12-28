@@ -36,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.mycroblog.core.data.PushScheduler
 import dev.mycroblog.core.data.ReceivedPush
+import dev.mycroblog.core.data.notificationTypes
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.SignedInAccount
 import dev.mycroblog.core.social.noticeText
@@ -98,8 +99,12 @@ class PushNotifications @Inject constructor(@param:ApplicationContext private va
 
     private fun summary(registrationId: String) = "$registrationId/summary"
 
-    /** Display first, even for an empty or undecipherable payload. WorkManager may defer the fetch. */
+    /**
+     * Display first, even for an empty or undecipherable payload. WorkManager may defer the fetch. A message of a type
+     * that this app does not know shows nothing.
+     */
     suspend fun post(registrationId: String, received: ReceivedPush) {
+        if (received.type?.let { it in notificationTypes } == false) return
         val tag = "$registrationId/${received.notificationId ?: UUID.randomUUID()}"
         if (!show(registrationId, tag, received, null)) return
         val request = OneTimeWorkRequestBuilder<PushDetailWorker>()

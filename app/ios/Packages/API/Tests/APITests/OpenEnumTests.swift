@@ -26,6 +26,13 @@ struct OpenEnumTests {
         #expect(page.nextCursor == "next")
     }
 
+    /// A type that is not known is shown nowhere, so an import of the API must not bring one unnoticed.
+    @Test func everyNotificationTypeOfTheAPIIsKnown() {
+        for type in Components.Schemas.NotificationType.allCases where type != .unrecognized {
+            #expect(NotificationKind(name: type.rawValue) != .unknown, "\(type.rawValue)")
+        }
+    }
+
     @Test func aPostWithUnknownValuesIsShownToAsFewAsPossible() throws {
         let known = String(decoding: try SharedFixture.data("thread/status.json"), as: UTF8.self)
         let json = known.replacing(#/"visibility"\s*:\s*"\w+"/#, with: #""visibility":"from_the_future""#)

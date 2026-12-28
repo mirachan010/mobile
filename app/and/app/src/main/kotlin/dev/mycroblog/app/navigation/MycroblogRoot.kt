@@ -113,6 +113,7 @@ import dev.mycroblog.core.social.SocialDialogs
 import dev.mycroblog.core.social.SocialViewModel
 import dev.mycroblog.core.social.WriteFailures
 import dev.mycroblog.feature.bookmarks.impl.bookmarksEntries
+import dev.mycroblog.feature.events.api.EventKey
 import dev.mycroblog.feature.events.impl.eventsEntries
 import dev.mycroblog.feature.messages.impl.MessagesViewModel
 import dev.mycroblog.feature.messages.impl.messagesEntries
@@ -572,6 +573,7 @@ private fun ContextRoot(
                 profile = { state.navigate(AccountProfileKey(it)) },
                 hashtag = { state.navigate(HashtagKey(it)) },
                 voice = { state.navigate(VoiceRoomKey(it)) },
+                event = { state.navigate(EventKey(it)) },
                 reselected = state.reselections,
                 unreadElsewhere = { unreadElsewhere.value },
             )
