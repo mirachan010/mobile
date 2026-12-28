@@ -140,8 +140,9 @@ public actor PushSubscriptions {
                 guard checkServer else { return }
                 let subscription = try await client.pushSubscription()
                 guard isCurrent(account, token: token) else { return }
+                // A server that left out a type takes it once it was updated, so it is asked again until then.
                 if subscription?.endpoint == entry.relay.endpoint, subscription?.serverKey == entry.vapidKey,
-                    entry.alerts == topics.alerts, subscription?.tellsReads != false
+                    entry.alerts != nil, subscription?.pushes(topics.alerts) == true, subscription?.tellsReads != false
                 {
                     return
                 }
