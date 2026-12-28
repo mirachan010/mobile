@@ -10,9 +10,10 @@ tasks:
       - scripts/api-import.sh "{{.MY | default "../my"}}" "{{.REF | default "HEAD"}}"
 
   generate:
-    desc: Regenerate both clients for the mobile operations of shared/api/openapi.yaml listed in scripts/check/api-scope.mjs
+    desc: Regenerate both clients, and the answers of servers of other versions, for the mobile operations of shared/api/openapi.yaml listed in scripts/check/api-scope.mjs
     dir: "{{.ROOT_DIR}}"
     cmds:
+      - bun scripts/check/api-answers.mjs
       - task: :ios:api-generate
       - task: :android:api-generate
 

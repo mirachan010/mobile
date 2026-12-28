@@ -11,8 +11,11 @@ extension APIClient {
         switch try await generated.getPreferences() {
         case .ok(let response):
             let value = try response.body.json
-            let rules = try JSONDecoder().decode(
-                [String: PostRule].self, from: JSONEncoder().encode(value.defaultInteractionPolicy.value1))
+            let policy = value.defaultInteractionPolicy.value1
+            let rules = [
+                "reply": PostRule(policy.reply), "announce": PostRule(policy.announce.value1),
+                "quote": PostRule(policy.quote),
+            ]
             var settings = PostingDefaults(
                 visibility: PostVisibility(rawValue: value.defaultVisibility.rawValue) ?? .private,
                 language: value.defaultPostLanguage == "und" ? "" : value.defaultPostLanguage,

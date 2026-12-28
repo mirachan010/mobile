@@ -111,20 +111,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /instance/overview`.
     /// - Remark: Generated from `#/paths//instance/overview/get(getInstanceOverview)`.
     func getInstanceOverview(_ input: Operations.GetInstanceOverview.Input) async throws -> Operations.GetInstanceOverview.Output
-    /// Get a document of the instance
-    ///
-    /// The body of the terms of service (`terms`), the privacy policy (`privacy_policy`) or the
-    /// commerce disclosures of the supporter plans (`commerce_disclosure`) that the instance
-    /// has published, as sanitized HTML with the time of its last revision. A 404 when the
-    /// instance has not published the document (`Instance.terms_url`,
-    /// `Instance.privacy_policy_url` and `Instance.commerce_disclosure_url` are omitted then),
-    /// and for an unknown kind. The web client shows it at `/about/terms`, `/about/privacy`
-    /// and `/about/commerce`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/documents/{kind}`.
-    /// - Remark: Generated from `#/paths//instance/documents/{kind}/get(getInstanceDocument)`.
-    func getInstanceDocument(_ input: Operations.GetInstanceDocument.Input) async throws -> Operations.GetInstanceDocument.Output
     /// List the domains that the instance moderates
     ///
     /// The moderation actions in effect on remote domains that the instance lists publicly: `limit` and `suspend`, one item per action, newest first. The instance
@@ -138,59 +124,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /instance/domain_actions`.
     /// - Remark: Generated from `#/paths//instance/domain_actions/get(listInstanceDomainActions)`.
     func listInstanceDomainActions(_ input: Operations.ListInstanceDomainActions.Input) async throws -> Operations.ListInstanceDomainActions.Output
-    /// Total the instance's public costs by period
-    ///
-    /// The totals of the instance's costs that the instance setting `finance_visibility`
-    /// publishes. It takes the query of `GET /admin/cost_totals` and
-    /// answers the same shape: `private` makes it a 404; `totals` leaves every `breakdown` empty
-    /// and the `rules` without `sources`, which would name the providers; `breakdown` gives the
-    /// breakdown by provider, category, and currency, and the providers' rules. No level returns
-    /// the names, memos, or individual payments of the cost items. The periods stop at the one
-    /// that holds today (UTC): a `to` after today reads as today, and a `from` after today gives
-    /// no period. More than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422
-    /// naming `to`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/cost_totals`.
-    /// - Remark: Generated from `#/paths//instance/cost_totals/get(getInstanceCostTotals)`.
-    func getInstanceCostTotals(_ input: Operations.GetInstanceCostTotals.Input) async throws -> Operations.GetInstanceCostTotals.Output
-    /// Total the instance's public income by period
-    ///
-    /// The net income that the instance setting `income_visibility` publishes. It takes the query of `GET /admin/cost_totals`: `private` makes it a
-    /// 404; `totals` gives the net of each currency by period; `plans` adds `plans`, the number
-    /// of members of each supporter plan now. Each period carries `balance`, the net less the
-    /// costs, only while `finance_visibility` is not `private` either, since the balance would
-    /// otherwise tell the hidden side. No level returns individual payments, the subscribers,
-    /// the amounts of each plan, or the gross and the fees. The periods stop at the one that
-    /// holds today (UTC): a `to` after today reads as today, and a `from` after today gives no
-    /// period. More than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422
-    /// naming `to`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/income_totals`.
-    /// - Remark: Generated from `#/paths//instance/income_totals/get(getInstanceIncomeTotals)`.
-    func getInstanceIncomeTotals(_ input: Operations.GetInstanceIncomeTotals.Input) async throws -> Operations.GetInstanceIncomeTotals.Output
-    /// List the exchange rates the public totals use
-    ///
-    /// The exchange rates that convert the public totals to the base currency today (UTC), with
-    /// their effective dates and where they came from. It answers while the instance setting
-    /// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
-    /// `private`; otherwise it is a 404.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/exchange_rates`.
-    /// - Remark: Generated from `#/paths//instance/exchange_rates/get(getInstanceExchangeRates)`.
-    func getInstanceExchangeRates(_ input: Operations.GetInstanceExchangeRates.Input) async throws -> Operations.GetInstanceExchangeRates.Output
-    /// List the supporter plans
-    ///
-    /// The supporter plans that take subscriptions, by rank, with their monthly and yearly
-    /// prices. A 404 while the supporter program is disabled
-    /// (`Instance.supporters_enabled`).
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/supporter_plans`.
-    /// - Remark: Generated from `#/paths//instance/supporter_plans/get(listSupporterPlans)`.
-    func listSupporterPlans(_ input: Operations.ListSupporterPlans.Input) async throws -> Operations.ListSupporterPlans.Output
     /// List the supporters who chose to be listed
     ///
     /// The members of the supporter plans who chose to be listed (`PUT
@@ -207,20 +140,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /instance/supporters`.
     /// - Remark: Generated from `#/paths//instance/supporters/get(listInstanceSupporters)`.
     func listInstanceSupporters(_ input: Operations.ListInstanceSupporters.Input) async throws -> Operations.ListInstanceSupporters.Output
-    /// Get the amounts of the tips
-    ///
-    /// The amounts that a tip, a one-time payment to the server's operation with nothing in
-    /// return, may be: the operator's choices, smallest first, in one currency. A 404 while the
-    /// server takes no tips (`Instance.tips_enabled`). To a request whose access token grants
-    /// `read:supporters`, it also says why the user may not tip when they may not
-    /// (`ineligible_reason`, the check that `POST /supporter/tips` makes), and that answer is
-    /// `no-store`; a request without a token, or with one that does not grant the scope, gets the
-    /// amounts alone.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/tip_amounts`.
-    /// - Remark: Generated from `#/paths//instance/tip_amounts/get(getInstanceTipAmounts)`.
-    func getInstanceTipAmounts(_ input: Operations.GetInstanceTipAmounts.Input) async throws -> Operations.GetInstanceTipAmounts.Output
     /// Get the authenticated user's own account
     ///
     /// - Remark: HTTP `GET /accounts/verify_credentials`.
@@ -248,35 +167,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /accounts/aliases`.
     /// - Remark: Generated from `#/paths//accounts/aliases/get(listAccountAliases)`.
     func listAccountAliases(_ input: Operations.ListAccountAliases.Input) async throws -> Operations.ListAccountAliases.Output
-    /// Add an alias to the authenticated user
-    ///
-    /// Adds the account that the user moves from as an alias: the user's actor
-    /// names it in `alsoKnownAs`, which lets that account move its followers to the user, and the
-    /// actor's `Update` goes to the user's followers as a profile change does. An alias alone
-    /// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
-    /// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-    /// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
-    ///
-    /// A handle or URL that leads to no account, the URL of something that is not an actor, the
-    /// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
-    /// account that the instance does not know while it takes nothing in from other servers
-    /// (`Instance.federation.mode` `off` or `outbound`). A user has at most 5 aliases; one more
-    /// is a 422 `/api/v1/problems/too-many-aliases`. Adding an alias that the user has already
-    /// changes nothing.
-    ///
-    ///
-    /// - Remark: HTTP `POST /accounts/aliases`.
-    /// - Remark: Generated from `#/paths//accounts/aliases/post(addAccountAlias)`.
-    func addAccountAlias(_ input: Operations.AddAccountAlias.Input) async throws -> Operations.AddAccountAlias.Output
-    /// Remove an alias of the authenticated user
-    ///
-    /// Removes an alias; the actor's `Update` goes to the user's followers as a
-    /// profile change does. Removing an alias that the user does not have changes nothing.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /accounts/aliases`.
-    /// - Remark: Generated from `#/paths//accounts/aliases/delete(removeAccountAlias)`.
-    func removeAccountAlias(_ input: Operations.RemoveAccountAlias.Input) async throws -> Operations.RemoveAccountAlias.Output
     /// Get the authenticated user's preferences
     ///
     /// - Remark: HTTP `GET /preferences`.
@@ -304,37 +194,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /preferences/auto_delete`.
     /// - Remark: Generated from `#/paths//preferences/auto_delete/get(getAutoDeletePolicy)`.
     func getAutoDeletePolicy(_ input: Operations.GetAutoDeletePolicy.Input) async throws -> Operations.GetAutoDeletePolicy.Output
-    /// Replace the authenticated user's automatic deletion of old posts
-    ///
-    /// Replaces the whole policy. Once it is enabled, an hourly job deletes the user's posts
-    /// published more than `min_age_days` days ago, unless an exception keeps them, as the user
-    /// would delete them: each deletion is sent to the servers the post went to. A run deletes
-    /// at most 100 posts of a user, so a policy that finds more spreads their deletion over the
-    /// following hours. Boosts are not deleted. While the server maximum applies to the user,
-    /// a policy that is disabled, keeps posts longer than the maximum, or uses an exception that
-    /// the maximum does not allow is refused. A 422 problem names the property that is invalid or
-    /// over the maximum in `detail`.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /preferences/auto_delete`.
-    /// - Remark: Generated from `#/paths//preferences/auto_delete/put(updateAutoDeletePolicy)`.
-    func updateAutoDeletePolicy(_ input: Operations.UpdateAutoDeletePolicy.Input) async throws -> Operations.UpdateAutoDeletePolicy.Output
-    /// Estimate what a draft automatic deletion of old posts would delete
-    ///
-    /// Counts the user's posts that the given policy, which is not saved, would delete now,
-    /// as if it were enabled (`enabled` is ignored): posts published more than `min_age_days`
-    /// days ago that none of the exceptions keeps. The count stops at 1000 (`more` is then
-    /// true), so the call stays cheap enough to repeat as the user edits the policy. The
-    /// response also shows the oldest of those posts. While the server maximum applies to the
-    /// user, it counts what the policy deletes under the maximum (`server_limit.effective` of
-    /// `getAutoDeletePolicy` for the saved policy), so the preview of the saved policy of a bound
-    /// user shows what goes once the grace period ends. A 422 problem names the property that
-    /// is invalid in `detail`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /preferences/auto_delete/preview`.
-    /// - Remark: Generated from `#/paths//preferences/auto_delete/preview/post(previewAutoDeletePolicy)`.
-    func previewAutoDeletePolicy(_ input: Operations.PreviewAutoDeletePolicy.Input) async throws -> Operations.PreviewAutoDeletePolicy.Output
     /// List the badges that the authenticated user may show
     ///
     /// The roles that the user holds and that have a badge, highest position first, with whether
@@ -435,61 +294,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /preferences/supporter_listing`.
     /// - Remark: Generated from `#/paths//preferences/supporter_listing/put(updateSupporterListing)`.
     func updateSupporterListing(_ input: Operations.UpdateSupporterListing.Input) async throws -> Operations.UpdateSupporterListing.Output
-    /// List the browsers signed in to the authenticated user's account
-    ///
-    /// One entry per browser session that still works or from which a grant of the server's own web
-    /// client still works, the browser that asks first, then the most recently used first. The apps
-    /// the user authorized are not listed here (`/authorized_apps`). Only the server's own clients
-    /// may call it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /sessions`.
-    /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
-    func listSessions(_ input: Operations.ListSessions.Input) async throws -> Operations.ListSessions.Output
-    /// Sign out every browser but the one that asks
-    ///
-    /// Does for every other browser of the list what `DELETE /sessions/{id}` does for one, and
-    /// succeeds when there is no other browser. Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `POST /sessions/revoke_others`.
-    /// - Remark: Generated from `#/paths//sessions/revoke_others/post(revokeOtherSessions)`.
-    func revokeOtherSessions(_ input: Operations.RevokeOtherSessions.Input) async throws -> Operations.RevokeOtherSessions.Output
-    /// Sign out one of the browsers signed in to the account
-    ///
-    /// Ends the browser session and the web client's grants that started from it, so that their
-    /// access and refresh tokens stop working at once (the next request with one is a 401). The
-    /// password, two-factor authentication, and the apps the user authorized stay. An ID that is not
-    /// in the user's list is a 404, and the browser that asks is a 409 with the type
-    /// `/api/v1/problems/current-session`: signing out ends it. Only the server's own clients may
-    /// call it.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /sessions/{id}`.
-    /// - Remark: Generated from `#/paths//sessions/{id}/delete(revokeSession)`.
-    func revokeSession(_ input: Operations.RevokeSession.Input) async throws -> Operations.RevokeSession.Output
-    /// List the apps the authenticated user authorized
-    ///
-    /// One entry per client for which the user holds a grant that still works, most recently used
-    /// first (an app without a recorded use after those with one, newest authorization first). A
-    /// revoked or expired grant is not listed. The server's own web client is listed too
-    /// (`first_party`). Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /authorized_apps`.
-    /// - Remark: Generated from `#/paths//authorized_apps/get(listAuthorizedApps)`.
-    func listAuthorizedApps(_ input: Operations.ListAuthorizedApps.Input) async throws -> Operations.ListAuthorizedApps.Output
-    /// Revoke an authorized app
-    ///
-    /// Revokes every grant of the app that the user holds, so that its access and refresh tokens
-    /// stop working at once (the next request with one is a 401). Revoking the server's own web
-    /// client signs the user out of every browser, this one included. An app the user holds no
-    /// working grant of is a 404. Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /authorized_apps/{id}`.
-    /// - Remark: Generated from `#/paths//authorized_apps/{id}/delete(revokeAuthorizedApp)`.
-    func revokeAuthorizedApp(_ input: Operations.RevokeAuthorizedApp.Input) async throws -> Operations.RevokeAuthorizedApp.Output
     /// Look up or resolve an account by its handle or URL
     ///
     /// Finds `username` (a local account), `username@domain`, or the `https` or `http` URL of an actor
@@ -1761,13 +1565,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /filters`.
     /// - Remark: Generated from `#/paths//filters/post(createKeywordFilter)`.
     func createKeywordFilter(_ input: Operations.CreateKeywordFilter.Input) async throws -> Operations.CreateKeywordFilter.Output
-    /// Get a keyword filter
-    ///
-    /// A keyword filter of the user. Another user's filter is a 404, as if it did not exist.
-    ///
-    /// - Remark: HTTP `GET /filters/{id}`.
-    /// - Remark: Generated from `#/paths//filters/{id}/get(getKeywordFilter)`.
-    func getKeywordFilter(_ input: Operations.GetKeywordFilter.Input) async throws -> Operations.GetKeywordFilter.Output
     /// Change a keyword filter
     ///
     /// Replaces the title, action, contexts, words, and expiry of the filter, checked as in
@@ -1984,53 +1781,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /announcements/history`.
     /// - Remark: Generated from `#/paths//announcements/history/get(listAnnouncementHistory)`.
     func listAnnouncementHistory(_ input: Operations.ListAnnouncementHistory.Input) async throws -> Operations.ListAnnouncementHistory.Output
-    /// Total the costs by period for the finance viewers
-    ///
-    /// The totals of the instance's costs for the holders of `view_finance`. It
-    /// takes the query of `GET /admin/cost_totals` and always answers its totals, their breakdown
-    /// by provider, category, and currency, and the rules that cut the periods. Each period adds
-    /// `items`, the amount of each cost item and each service of the imported costs, only while
-    /// the instance setting `finance_viewer_item_names` or `finance_viewer_item_memos` is on: an
-    /// item line carries `name` while names are shown and `memo` while memos are shown, so with
-    /// memos only it has a memo and no name. A holder of `manage_finance` reads every item line
-    /// with its name and memo whatever the settings. `viewer` reports the three settings. No
-    /// answer carries who paid what, the revisions of the prices, or who recorded the items. More
-    /// than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422 naming `to`.
-    /// Needs the `view_finance` or the `manage_finance` permission (a 403
-    /// `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/cost_totals`.
-    /// - Remark: Generated from `#/paths//finance/cost_totals/get(getFinanceCostTotals)`.
-    func getFinanceCostTotals(_ input: Operations.GetFinanceCostTotals.Input) async throws -> Operations.GetFinanceCostTotals.Output
-    /// Total the income by period for the finance viewers
-    ///
-    /// The income totals for the holders of `view_finance`. It takes
-    /// the query of `GET /admin/cost_totals` and always answers the net of each currency by
-    /// period with its `balance` against the costs, whatever `income_visibility` and
-    /// `finance_visibility` publish. `plans`, the number of members of each supporter plan now,
-    /// is present while the instance setting `finance_viewer_income` is `plans` or
-    /// `income_visibility` publishes the plans; a holder of `manage_finance` always reads it. No
-    /// answer carries individual payments, the subscribers, the amounts of each plan, or the
-    /// gross and the fees. More than 104 weeks, 60 months, or 20 years, and `to` before `from`,
-    /// are a 422 naming `to`. Needs the `view_finance` or the `manage_finance` permission (a 403
-    /// `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/income_totals`.
-    /// - Remark: Generated from `#/paths//finance/income_totals/get(getFinanceIncomeTotals)`.
-    func getFinanceIncomeTotals(_ input: Operations.GetFinanceIncomeTotals.Input) async throws -> Operations.GetFinanceIncomeTotals.Output
-    /// List the exchange rates the totals use for the finance viewers
-    ///
-    /// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
-    /// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
-    /// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
-    /// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/exchange_rates`.
-    /// - Remark: Generated from `#/paths//finance/exchange_rates/get(getFinanceExchangeRates)`.
-    func getFinanceExchangeRates(_ input: Operations.GetFinanceExchangeRates.Input) async throws -> Operations.GetFinanceExchangeRates.Output
     /// Get the authenticated user's supporter subscription
     ///
     /// The user's subscription that goes on (any state but `expired`, `revoked`, and
@@ -2684,62 +2434,6 @@ package protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /events/{id}/candidates/{candidate_id}/confirm`.
     /// - Remark: Generated from `#/paths//events/{id}/candidates/{candidate_id}/confirm/post(confirmEventCandidate)`.
     func confirmEventCandidate(_ input: Operations.ConfirmEventCandidate.Input) async throws -> Operations.ConfirmEventCandidate.Output
-    /// List the user's own invites
-    ///
-    /// The invites that the user created as a member, newest first, with how they
-    /// have been used, and what the user may do: whether they may create an invite now
-    /// (`can_create`) and why not (`cannot_create_reason`), the caps of the instance settings,
-    /// and how many usable invites they hold.
-    /// A user who may no longer create invites still lists and revokes the ones they made; an
-    /// otherwise usable one is then `creator_ineligible`. Invites of the staff
-    /// (`/admin/invites`) are not listed.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /invites`.
-    /// - Remark: Generated from `#/paths//invites/get(listOwnInvites)`.
-    func listOwnInvites(_ input: Operations.ListOwnInvites.Input) async throws -> Operations.ListOwnInvites.Output
-    /// Create an invite of the user's own
-    ///
-    /// Creates an invite with a new random code that people use to sign up while the
-    /// registration mode is `open`, `approval`, or `invite`. In `approval` mode a
-    /// person who signs up with it is approved at once. The user may create one when the
-    /// instance setting `invite_creators` is `everyone` or their roles have `create_invites`,
-    /// their account is neither suspended nor limited, their registration is approved, and the
-    /// registration mode is not `closed`; otherwise a 403 `/api/v1/problems/invites-not-allowed`
-    /// whose `reason` says which.
-    /// `max_uses` defaults to 1 and `expires_in` to 7 days (or the caps when they are lower); a
-    /// value over the cap of the instance settings (`member_invite_max_uses`,
-    /// `member_invite_max_lifetime_seconds`) is a 422 naming it. A user who already holds
-    /// `member_invite_max_active` usable invites gets a 409
-    /// `/api/v1/problems/too-many-invites`. The creation is recorded in the audit log with the
-    /// user as the actor. Every sign-up with the invite checks again that the user may create
-    /// invites; while they may not, the invite does not work.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /invites`.
-    /// - Remark: Generated from `#/paths//invites/post(createOwnInvite)`.
-    func createOwnInvite(_ input: Operations.CreateOwnInvite.Input) async throws -> Operations.CreateOwnInvite.Output
-    /// Revoke an invite of the user's own
-    ///
-    /// The invite stops working at once; the people who signed up with it keep their accounts.
-    /// Revoking a revoked invite changes nothing. The revocation is recorded in the audit log
-    /// with the user as the actor. A user revokes their own invites even when they may no longer
-    /// create invites. An unknown ID, or an invite that the user did not create as a member, is
-    /// a 404.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /invites/{id}/revoke`.
-    /// - Remark: Generated from `#/paths//invites/{id}/revoke/post(revokeOwnInvite)`.
-    func revokeOwnInvite(_ input: Operations.RevokeOwnInvite.Input) async throws -> Operations.RevokeOwnInvite.Output
 }
 
 /// Convenience overloads for operation inputs.
@@ -2902,28 +2596,6 @@ extension APIProtocol {
     package func getInstanceOverview(headers: Operations.GetInstanceOverview.Input.Headers = .init()) async throws -> Operations.GetInstanceOverview.Output {
         try await getInstanceOverview(Operations.GetInstanceOverview.Input(headers: headers))
     }
-    /// Get a document of the instance
-    ///
-    /// The body of the terms of service (`terms`), the privacy policy (`privacy_policy`) or the
-    /// commerce disclosures of the supporter plans (`commerce_disclosure`) that the instance
-    /// has published, as sanitized HTML with the time of its last revision. A 404 when the
-    /// instance has not published the document (`Instance.terms_url`,
-    /// `Instance.privacy_policy_url` and `Instance.commerce_disclosure_url` are omitted then),
-    /// and for an unknown kind. The web client shows it at `/about/terms`, `/about/privacy`
-    /// and `/about/commerce`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/documents/{kind}`.
-    /// - Remark: Generated from `#/paths//instance/documents/{kind}/get(getInstanceDocument)`.
-    package func getInstanceDocument(
-        path: Operations.GetInstanceDocument.Input.Path,
-        headers: Operations.GetInstanceDocument.Input.Headers = .init()
-    ) async throws -> Operations.GetInstanceDocument.Output {
-        try await getInstanceDocument(Operations.GetInstanceDocument.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// List the domains that the instance moderates
     ///
     /// The moderation actions in effect on remote domains that the instance lists publicly: `limit` and `suspend`, one item per action, newest first. The instance
@@ -2944,79 +2616,6 @@ extension APIProtocol {
             query: query,
             headers: headers
         ))
-    }
-    /// Total the instance's public costs by period
-    ///
-    /// The totals of the instance's costs that the instance setting `finance_visibility`
-    /// publishes. It takes the query of `GET /admin/cost_totals` and
-    /// answers the same shape: `private` makes it a 404; `totals` leaves every `breakdown` empty
-    /// and the `rules` without `sources`, which would name the providers; `breakdown` gives the
-    /// breakdown by provider, category, and currency, and the providers' rules. No level returns
-    /// the names, memos, or individual payments of the cost items. The periods stop at the one
-    /// that holds today (UTC): a `to` after today reads as today, and a `from` after today gives
-    /// no period. More than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422
-    /// naming `to`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/cost_totals`.
-    /// - Remark: Generated from `#/paths//instance/cost_totals/get(getInstanceCostTotals)`.
-    package func getInstanceCostTotals(
-        query: Operations.GetInstanceCostTotals.Input.Query,
-        headers: Operations.GetInstanceCostTotals.Input.Headers = .init()
-    ) async throws -> Operations.GetInstanceCostTotals.Output {
-        try await getInstanceCostTotals(Operations.GetInstanceCostTotals.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Total the instance's public income by period
-    ///
-    /// The net income that the instance setting `income_visibility` publishes. It takes the query of `GET /admin/cost_totals`: `private` makes it a
-    /// 404; `totals` gives the net of each currency by period; `plans` adds `plans`, the number
-    /// of members of each supporter plan now. Each period carries `balance`, the net less the
-    /// costs, only while `finance_visibility` is not `private` either, since the balance would
-    /// otherwise tell the hidden side. No level returns individual payments, the subscribers,
-    /// the amounts of each plan, or the gross and the fees. The periods stop at the one that
-    /// holds today (UTC): a `to` after today reads as today, and a `from` after today gives no
-    /// period. More than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422
-    /// naming `to`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/income_totals`.
-    /// - Remark: Generated from `#/paths//instance/income_totals/get(getInstanceIncomeTotals)`.
-    package func getInstanceIncomeTotals(
-        query: Operations.GetInstanceIncomeTotals.Input.Query,
-        headers: Operations.GetInstanceIncomeTotals.Input.Headers = .init()
-    ) async throws -> Operations.GetInstanceIncomeTotals.Output {
-        try await getInstanceIncomeTotals(Operations.GetInstanceIncomeTotals.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// List the exchange rates the public totals use
-    ///
-    /// The exchange rates that convert the public totals to the base currency today (UTC), with
-    /// their effective dates and where they came from. It answers while the instance setting
-    /// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
-    /// `private`; otherwise it is a 404.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/exchange_rates`.
-    /// - Remark: Generated from `#/paths//instance/exchange_rates/get(getInstanceExchangeRates)`.
-    package func getInstanceExchangeRates(headers: Operations.GetInstanceExchangeRates.Input.Headers = .init()) async throws -> Operations.GetInstanceExchangeRates.Output {
-        try await getInstanceExchangeRates(Operations.GetInstanceExchangeRates.Input(headers: headers))
-    }
-    /// List the supporter plans
-    ///
-    /// The supporter plans that take subscriptions, by rank, with their monthly and yearly
-    /// prices. A 404 while the supporter program is disabled
-    /// (`Instance.supporters_enabled`).
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/supporter_plans`.
-    /// - Remark: Generated from `#/paths//instance/supporter_plans/get(listSupporterPlans)`.
-    package func listSupporterPlans(headers: Operations.ListSupporterPlans.Input.Headers = .init()) async throws -> Operations.ListSupporterPlans.Output {
-        try await listSupporterPlans(Operations.ListSupporterPlans.Input(headers: headers))
     }
     /// List the supporters who chose to be listed
     ///
@@ -3041,22 +2640,6 @@ extension APIProtocol {
             query: query,
             headers: headers
         ))
-    }
-    /// Get the amounts of the tips
-    ///
-    /// The amounts that a tip, a one-time payment to the server's operation with nothing in
-    /// return, may be: the operator's choices, smallest first, in one currency. A 404 while the
-    /// server takes no tips (`Instance.tips_enabled`). To a request whose access token grants
-    /// `read:supporters`, it also says why the user may not tip when they may not
-    /// (`ineligible_reason`, the check that `POST /supporter/tips` makes), and that answer is
-    /// `no-store`; a request without a token, or with one that does not grant the scope, gets the
-    /// amounts alone.
-    ///
-    ///
-    /// - Remark: HTTP `GET /instance/tip_amounts`.
-    /// - Remark: Generated from `#/paths//instance/tip_amounts/get(getInstanceTipAmounts)`.
-    package func getInstanceTipAmounts(headers: Operations.GetInstanceTipAmounts.Input.Headers = .init()) async throws -> Operations.GetInstanceTipAmounts.Output {
-        try await getInstanceTipAmounts(Operations.GetInstanceTipAmounts.Input(headers: headers))
     }
     /// Get the authenticated user's own account
     ///
@@ -3097,51 +2680,6 @@ extension APIProtocol {
     package func listAccountAliases(headers: Operations.ListAccountAliases.Input.Headers = .init()) async throws -> Operations.ListAccountAliases.Output {
         try await listAccountAliases(Operations.ListAccountAliases.Input(headers: headers))
     }
-    /// Add an alias to the authenticated user
-    ///
-    /// Adds the account that the user moves from as an alias: the user's actor
-    /// names it in `alsoKnownAs`, which lets that account move its followers to the user, and the
-    /// actor's `Update` goes to the user's followers as a profile change does. An alias alone
-    /// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
-    /// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-    /// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
-    ///
-    /// A handle or URL that leads to no account, the URL of something that is not an actor, the
-    /// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
-    /// account that the instance does not know while it takes nothing in from other servers
-    /// (`Instance.federation.mode` `off` or `outbound`). A user has at most 5 aliases; one more
-    /// is a 422 `/api/v1/problems/too-many-aliases`. Adding an alias that the user has already
-    /// changes nothing.
-    ///
-    ///
-    /// - Remark: HTTP `POST /accounts/aliases`.
-    /// - Remark: Generated from `#/paths//accounts/aliases/post(addAccountAlias)`.
-    package func addAccountAlias(
-        headers: Operations.AddAccountAlias.Input.Headers = .init(),
-        body: Operations.AddAccountAlias.Input.Body
-    ) async throws -> Operations.AddAccountAlias.Output {
-        try await addAccountAlias(Operations.AddAccountAlias.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Remove an alias of the authenticated user
-    ///
-    /// Removes an alias; the actor's `Update` goes to the user's followers as a
-    /// profile change does. Removing an alias that the user does not have changes nothing.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /accounts/aliases`.
-    /// - Remark: Generated from `#/paths//accounts/aliases/delete(removeAccountAlias)`.
-    package func removeAccountAlias(
-        query: Operations.RemoveAccountAlias.Input.Query,
-        headers: Operations.RemoveAccountAlias.Input.Headers = .init()
-    ) async throws -> Operations.RemoveAccountAlias.Output {
-        try await removeAccountAlias(Operations.RemoveAccountAlias.Input(
-            query: query,
-            headers: headers
-        ))
-    }
     /// Get the authenticated user's preferences
     ///
     /// - Remark: HTTP `GET /preferences`.
@@ -3180,53 +2718,6 @@ extension APIProtocol {
     /// - Remark: Generated from `#/paths//preferences/auto_delete/get(getAutoDeletePolicy)`.
     package func getAutoDeletePolicy(headers: Operations.GetAutoDeletePolicy.Input.Headers = .init()) async throws -> Operations.GetAutoDeletePolicy.Output {
         try await getAutoDeletePolicy(Operations.GetAutoDeletePolicy.Input(headers: headers))
-    }
-    /// Replace the authenticated user's automatic deletion of old posts
-    ///
-    /// Replaces the whole policy. Once it is enabled, an hourly job deletes the user's posts
-    /// published more than `min_age_days` days ago, unless an exception keeps them, as the user
-    /// would delete them: each deletion is sent to the servers the post went to. A run deletes
-    /// at most 100 posts of a user, so a policy that finds more spreads their deletion over the
-    /// following hours. Boosts are not deleted. While the server maximum applies to the user,
-    /// a policy that is disabled, keeps posts longer than the maximum, or uses an exception that
-    /// the maximum does not allow is refused. A 422 problem names the property that is invalid or
-    /// over the maximum in `detail`.
-    ///
-    ///
-    /// - Remark: HTTP `PUT /preferences/auto_delete`.
-    /// - Remark: Generated from `#/paths//preferences/auto_delete/put(updateAutoDeletePolicy)`.
-    package func updateAutoDeletePolicy(
-        headers: Operations.UpdateAutoDeletePolicy.Input.Headers = .init(),
-        body: Operations.UpdateAutoDeletePolicy.Input.Body
-    ) async throws -> Operations.UpdateAutoDeletePolicy.Output {
-        try await updateAutoDeletePolicy(Operations.UpdateAutoDeletePolicy.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Estimate what a draft automatic deletion of old posts would delete
-    ///
-    /// Counts the user's posts that the given policy, which is not saved, would delete now,
-    /// as if it were enabled (`enabled` is ignored): posts published more than `min_age_days`
-    /// days ago that none of the exceptions keeps. The count stops at 1000 (`more` is then
-    /// true), so the call stays cheap enough to repeat as the user edits the policy. The
-    /// response also shows the oldest of those posts. While the server maximum applies to the
-    /// user, it counts what the policy deletes under the maximum (`server_limit.effective` of
-    /// `getAutoDeletePolicy` for the saved policy), so the preview of the saved policy of a bound
-    /// user shows what goes once the grace period ends. A 422 problem names the property that
-    /// is invalid in `detail`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /preferences/auto_delete/preview`.
-    /// - Remark: Generated from `#/paths//preferences/auto_delete/preview/post(previewAutoDeletePolicy)`.
-    package func previewAutoDeletePolicy(
-        headers: Operations.PreviewAutoDeletePolicy.Input.Headers = .init(),
-        body: Operations.PreviewAutoDeletePolicy.Input.Body
-    ) async throws -> Operations.PreviewAutoDeletePolicy.Output {
-        try await previewAutoDeletePolicy(Operations.PreviewAutoDeletePolicy.Input(
-            headers: headers,
-            body: body
-        ))
     }
     /// List the badges that the authenticated user may show
     ///
@@ -3378,83 +2869,6 @@ extension APIProtocol {
         try await updateSupporterListing(Operations.UpdateSupporterListing.Input(
             headers: headers,
             body: body
-        ))
-    }
-    /// List the browsers signed in to the authenticated user's account
-    ///
-    /// One entry per browser session that still works or from which a grant of the server's own web
-    /// client still works, the browser that asks first, then the most recently used first. The apps
-    /// the user authorized are not listed here (`/authorized_apps`). Only the server's own clients
-    /// may call it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /sessions`.
-    /// - Remark: Generated from `#/paths//sessions/get(listSessions)`.
-    package func listSessions(headers: Operations.ListSessions.Input.Headers = .init()) async throws -> Operations.ListSessions.Output {
-        try await listSessions(Operations.ListSessions.Input(headers: headers))
-    }
-    /// Sign out every browser but the one that asks
-    ///
-    /// Does for every other browser of the list what `DELETE /sessions/{id}` does for one, and
-    /// succeeds when there is no other browser. Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `POST /sessions/revoke_others`.
-    /// - Remark: Generated from `#/paths//sessions/revoke_others/post(revokeOtherSessions)`.
-    package func revokeOtherSessions(headers: Operations.RevokeOtherSessions.Input.Headers = .init()) async throws -> Operations.RevokeOtherSessions.Output {
-        try await revokeOtherSessions(Operations.RevokeOtherSessions.Input(headers: headers))
-    }
-    /// Sign out one of the browsers signed in to the account
-    ///
-    /// Ends the browser session and the web client's grants that started from it, so that their
-    /// access and refresh tokens stop working at once (the next request with one is a 401). The
-    /// password, two-factor authentication, and the apps the user authorized stay. An ID that is not
-    /// in the user's list is a 404, and the browser that asks is a 409 with the type
-    /// `/api/v1/problems/current-session`: signing out ends it. Only the server's own clients may
-    /// call it.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /sessions/{id}`.
-    /// - Remark: Generated from `#/paths//sessions/{id}/delete(revokeSession)`.
-    package func revokeSession(
-        path: Operations.RevokeSession.Input.Path,
-        headers: Operations.RevokeSession.Input.Headers = .init()
-    ) async throws -> Operations.RevokeSession.Output {
-        try await revokeSession(Operations.RevokeSession.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// List the apps the authenticated user authorized
-    ///
-    /// One entry per client for which the user holds a grant that still works, most recently used
-    /// first (an app without a recorded use after those with one, newest authorization first). A
-    /// revoked or expired grant is not listed. The server's own web client is listed too
-    /// (`first_party`). Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `GET /authorized_apps`.
-    /// - Remark: Generated from `#/paths//authorized_apps/get(listAuthorizedApps)`.
-    package func listAuthorizedApps(headers: Operations.ListAuthorizedApps.Input.Headers = .init()) async throws -> Operations.ListAuthorizedApps.Output {
-        try await listAuthorizedApps(Operations.ListAuthorizedApps.Input(headers: headers))
-    }
-    /// Revoke an authorized app
-    ///
-    /// Revokes every grant of the app that the user holds, so that its access and refresh tokens
-    /// stop working at once (the next request with one is a 401). Revoking the server's own web
-    /// client signs the user out of every browser, this one included. An app the user holds no
-    /// working grant of is a 404. Only the server's own clients may call it.
-    ///
-    ///
-    /// - Remark: HTTP `DELETE /authorized_apps/{id}`.
-    /// - Remark: Generated from `#/paths//authorized_apps/{id}/delete(revokeAuthorizedApp)`.
-    package func revokeAuthorizedApp(
-        path: Operations.RevokeAuthorizedApp.Input.Path,
-        headers: Operations.RevokeAuthorizedApp.Input.Headers = .init()
-    ) async throws -> Operations.RevokeAuthorizedApp.Output {
-        try await revokeAuthorizedApp(Operations.RevokeAuthorizedApp.Input(
-            path: path,
-            headers: headers
         ))
     }
     /// Look up or resolve an account by its handle or URL
@@ -5618,21 +5032,6 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Get a keyword filter
-    ///
-    /// A keyword filter of the user. Another user's filter is a 404, as if it did not exist.
-    ///
-    /// - Remark: HTTP `GET /filters/{id}`.
-    /// - Remark: Generated from `#/paths//filters/{id}/get(getKeywordFilter)`.
-    package func getKeywordFilter(
-        path: Operations.GetKeywordFilter.Input.Path,
-        headers: Operations.GetKeywordFilter.Input.Headers = .init()
-    ) async throws -> Operations.GetKeywordFilter.Output {
-        try await getKeywordFilter(Operations.GetKeywordFilter.Input(
-            path: path,
-            headers: headers
-        ))
-    }
     /// Change a keyword filter
     ///
     /// Replaces the title, action, contexts, words, and expiry of the filter, checked as in
@@ -5994,71 +5393,6 @@ extension APIProtocol {
             query: query,
             headers: headers
         ))
-    }
-    /// Total the costs by period for the finance viewers
-    ///
-    /// The totals of the instance's costs for the holders of `view_finance`. It
-    /// takes the query of `GET /admin/cost_totals` and always answers its totals, their breakdown
-    /// by provider, category, and currency, and the rules that cut the periods. Each period adds
-    /// `items`, the amount of each cost item and each service of the imported costs, only while
-    /// the instance setting `finance_viewer_item_names` or `finance_viewer_item_memos` is on: an
-    /// item line carries `name` while names are shown and `memo` while memos are shown, so with
-    /// memos only it has a memo and no name. A holder of `manage_finance` reads every item line
-    /// with its name and memo whatever the settings. `viewer` reports the three settings. No
-    /// answer carries who paid what, the revisions of the prices, or who recorded the items. More
-    /// than 104 weeks, 60 months, or 20 years, and `to` before `from`, are a 422 naming `to`.
-    /// Needs the `view_finance` or the `manage_finance` permission (a 403
-    /// `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/cost_totals`.
-    /// - Remark: Generated from `#/paths//finance/cost_totals/get(getFinanceCostTotals)`.
-    package func getFinanceCostTotals(
-        query: Operations.GetFinanceCostTotals.Input.Query,
-        headers: Operations.GetFinanceCostTotals.Input.Headers = .init()
-    ) async throws -> Operations.GetFinanceCostTotals.Output {
-        try await getFinanceCostTotals(Operations.GetFinanceCostTotals.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Total the income by period for the finance viewers
-    ///
-    /// The income totals for the holders of `view_finance`. It takes
-    /// the query of `GET /admin/cost_totals` and always answers the net of each currency by
-    /// period with its `balance` against the costs, whatever `income_visibility` and
-    /// `finance_visibility` publish. `plans`, the number of members of each supporter plan now,
-    /// is present while the instance setting `finance_viewer_income` is `plans` or
-    /// `income_visibility` publishes the plans; a holder of `manage_finance` always reads it. No
-    /// answer carries individual payments, the subscribers, the amounts of each plan, or the
-    /// gross and the fees. More than 104 weeks, 60 months, or 20 years, and `to` before `from`,
-    /// are a 422 naming `to`. Needs the `view_finance` or the `manage_finance` permission (a 403
-    /// `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/income_totals`.
-    /// - Remark: Generated from `#/paths//finance/income_totals/get(getFinanceIncomeTotals)`.
-    package func getFinanceIncomeTotals(
-        query: Operations.GetFinanceIncomeTotals.Input.Query,
-        headers: Operations.GetFinanceIncomeTotals.Input.Headers = .init()
-    ) async throws -> Operations.GetFinanceIncomeTotals.Output {
-        try await getFinanceIncomeTotals(Operations.GetFinanceIncomeTotals.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// List the exchange rates the totals use for the finance viewers
-    ///
-    /// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
-    /// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
-    /// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
-    /// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
-    ///
-    ///
-    /// - Remark: HTTP `GET /finance/exchange_rates`.
-    /// - Remark: Generated from `#/paths//finance/exchange_rates/get(getFinanceExchangeRates)`.
-    package func getFinanceExchangeRates(headers: Operations.GetFinanceExchangeRates.Input.Headers = .init()) async throws -> Operations.GetFinanceExchangeRates.Output {
-        try await getFinanceExchangeRates(Operations.GetFinanceExchangeRates.Input(headers: headers))
     }
     /// Get the authenticated user's supporter subscription
     ///
@@ -7179,86 +6513,6 @@ extension APIProtocol {
         headers: Operations.ConfirmEventCandidate.Input.Headers = .init()
     ) async throws -> Operations.ConfirmEventCandidate.Output {
         try await confirmEventCandidate(Operations.ConfirmEventCandidate.Input(
-            path: path,
-            headers: headers
-        ))
-    }
-    /// List the user's own invites
-    ///
-    /// The invites that the user created as a member, newest first, with how they
-    /// have been used, and what the user may do: whether they may create an invite now
-    /// (`can_create`) and why not (`cannot_create_reason`), the caps of the instance settings,
-    /// and how many usable invites they hold.
-    /// A user who may no longer create invites still lists and revokes the ones they made; an
-    /// otherwise usable one is then `creator_ineligible`. Invites of the staff
-    /// (`/admin/invites`) are not listed.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `GET /invites`.
-    /// - Remark: Generated from `#/paths//invites/get(listOwnInvites)`.
-    package func listOwnInvites(
-        query: Operations.ListOwnInvites.Input.Query = .init(),
-        headers: Operations.ListOwnInvites.Input.Headers = .init()
-    ) async throws -> Operations.ListOwnInvites.Output {
-        try await listOwnInvites(Operations.ListOwnInvites.Input(
-            query: query,
-            headers: headers
-        ))
-    }
-    /// Create an invite of the user's own
-    ///
-    /// Creates an invite with a new random code that people use to sign up while the
-    /// registration mode is `open`, `approval`, or `invite`. In `approval` mode a
-    /// person who signs up with it is approved at once. The user may create one when the
-    /// instance setting `invite_creators` is `everyone` or their roles have `create_invites`,
-    /// their account is neither suspended nor limited, their registration is approved, and the
-    /// registration mode is not `closed`; otherwise a 403 `/api/v1/problems/invites-not-allowed`
-    /// whose `reason` says which.
-    /// `max_uses` defaults to 1 and `expires_in` to 7 days (or the caps when they are lower); a
-    /// value over the cap of the instance settings (`member_invite_max_uses`,
-    /// `member_invite_max_lifetime_seconds`) is a 422 naming it. A user who already holds
-    /// `member_invite_max_active` usable invites gets a 409
-    /// `/api/v1/problems/too-many-invites`. The creation is recorded in the audit log with the
-    /// user as the actor. Every sign-up with the invite checks again that the user may create
-    /// invites; while they may not, the invite does not work.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /invites`.
-    /// - Remark: Generated from `#/paths//invites/post(createOwnInvite)`.
-    package func createOwnInvite(
-        headers: Operations.CreateOwnInvite.Input.Headers = .init(),
-        body: Operations.CreateOwnInvite.Input.Body? = nil
-    ) async throws -> Operations.CreateOwnInvite.Output {
-        try await createOwnInvite(Operations.CreateOwnInvite.Input(
-            headers: headers,
-            body: body
-        ))
-    }
-    /// Revoke an invite of the user's own
-    ///
-    /// The invite stops working at once; the people who signed up with it keep their accounts.
-    /// Revoking a revoked invite changes nothing. The revocation is recorded in the audit log
-    /// with the user as the actor. A user revokes their own invites even when they may no longer
-    /// create invites. An unknown ID, or an invite that the user did not create as a member, is
-    /// a 404.
-    ///
-    /// On a one-person server (`Instance.single_user`) it is a 404 of the type
-    /// `/api/v1/problems/single-user-mode`.
-    ///
-    ///
-    /// - Remark: HTTP `POST /invites/{id}/revoke`.
-    /// - Remark: Generated from `#/paths//invites/{id}/revoke/post(revokeOwnInvite)`.
-    package func revokeOwnInvite(
-        path: Operations.RevokeOwnInvite.Input.Path,
-        headers: Operations.RevokeOwnInvite.Input.Headers = .init()
-    ) async throws -> Operations.RevokeOwnInvite.Output {
-        try await revokeOwnInvite(Operations.RevokeOwnInvite.Input(
             path: path,
             headers: headers
         ))

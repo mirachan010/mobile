@@ -21,7 +21,7 @@ const KEEP_DAYS = 30;
 const TOOLS = ['.tool-versions', '.xcode-version'];
 // What a check that talks to the local my reads besides its own files: the commit of my is under shared/.
 const SERVER = ['scripts/my.sh', 'shared'];
-const API_DOCUMENT = ['shared/api/openapi.yaml', 'scripts/check/api-scope.mjs'];
+const API_DOCUMENT = ['shared/api', 'shared/fixtures/server-versions', 'scripts/check/api-scope.mjs', 'scripts/check/api-servers.mjs', 'scripts/check/api-answers.mjs'];
 
 function git(cwd, args, env) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();

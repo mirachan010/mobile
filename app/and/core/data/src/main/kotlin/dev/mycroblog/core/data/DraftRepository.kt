@@ -69,7 +69,13 @@ abstract class DraftModule {
     @Binds abstract fun drafts(repository: DraftRepository): ServerDrafts
 }
 
-internal fun InteractionRule.model() = DraftRule(automatic.value, manual?.value)
+/** A rule with an audience that this app does not know is left out, so that the server's own holds. */
+internal fun InteractionRule.model(): DraftRule? = automatic.takeUnless { it == InteractionAudience.UNRECOGNIZED }
+    ?.let { DraftRule(it.value, manual?.takeUnless { it == InteractionAudience.UNRECOGNIZED }?.value) }
+
+/** The visibility, or for one that this app does not know the one that the fewest see. */
+private fun Visibility.model() = PostVisibility.entries.find { it.name == name } ?: PostVisibility.DIRECT
+
 private fun DraftRule.request() =
     InteractionRule(InteractionAudience.fromValue(automatic), manual?.let(InteractionAudience::fromValue))
 internal fun DraftPolicy.request() = InteractionPolicyChange(reply?.request(), boost?.request(), quote?.request())
@@ -83,9 +89,7 @@ internal fun ArticleSource.cover(status: Status): List<DraftMedia> =
 internal fun Draft.model(etag: String? = null): ServerDraft {
     val data = PostDraft(
         text = text, spoilerText = spoilerText, language = language.orEmpty(),
-        visibility = PostVisibility.valueOf(
-            visibility.name,
-        ),
+        visibility = visibility.model(),
         sensitive = sensitive, media = (article?.cover?.let(::listOf) ?: media).map { it.model() },
         poll = poll?.let { EventPoll(it.options, it.expiresIn, it.multiple == true, it.hideTotals == true) },
         quotedStatusId = quotedStatusId?.toString(),
@@ -379,7 +383,7 @@ class DraftRepository @Inject constructor(
             spoilerText = source.spoilerText,
             language = source.language.chosenLanguage().orEmpty(),
             sensitive = current.sensitive,
-            visibility = PostVisibility.valueOf(current.visibility.name),
+            visibility = current.visibility.model(),
             article = article?.let { ArticleDraft(it.title, it.summary, it.tags.joinToString(" ")) },
             media = if (article == null) {
                 current.mediaAttachments.map { it.draft() }

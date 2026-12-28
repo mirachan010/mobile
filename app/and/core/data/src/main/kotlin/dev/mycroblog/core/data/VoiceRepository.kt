@@ -203,8 +203,19 @@ class VoiceRepository @Inject constructor(
         setVoiceMic(VoiceMic(session, on), UUID.fromString(id), key())
     }
 
-    override suspend fun signal(context: ReaderContext, id: String, json: String, key: String) = call(context) {
-        sendVoiceSignal(ApiJson.decodeFromString<VoiceSignal>(json), UUID.fromString(id), key)
+    /** A server of 0.1.0 takes one candidate at a time, and is sent those it refused together one by one. */
+    override suspend fun signal(context: ReaderContext, id: String, json: String, key: String) {
+        val signal = ApiJson.decodeFromString<VoiceSignal>(json)
+        suspend fun send(signal: VoiceSignal, key: String) =
+            call(context) { sendVoiceSignal(signal, UUID.fromString(id), key) }
+        try {
+            send(signal, key)
+        } catch (failure: VoiceFailure) {
+            val candidates = signal.candidates?.takeIf { failure.status == 422 } ?: throw failure
+            candidates.forEachIndexed { index, one ->
+                send(signal.copy(candidate = one, candidates = null), "$key-$index")
+            }
+        }
     }
 
     override suspend fun stream(

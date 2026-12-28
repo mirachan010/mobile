@@ -1,0 +1,38 @@
+{
+  "commit": "00533376548cf4dc394922ab16284f45d7cf9c19",
+  "oldest": "0.1.0",
+  "newest": "0.5.0",
+  "absent": {
+    "CredentialAccount": [
+      "attribution_domains"
+    ],
+    "Event": [
+      "attendee_approval"
+    ],
+    "Instance": [
+      "navigation"
+    ],
+    "PushSubscription": [
+      "notifications_read"
+    ],
+    "SupporterSubscription": [
+      "role_id"
+    ]
+  },
+  "since": {
+    "EventCreate.attendee_approval": "0.1.1",
+    "EventUpdate.attendee_approval": "0.1.1",
+    "NotificationType event_attendance_ended": "0.5.0",
+    "NotificationType event_blocked_attendee": "0.5.0",
+    "PushSubscriptionRequest.alerts maxItems 32": "0.4.1",
+    "PushSubscriptionRequest.notifications_read": "0.4.2",
+    "UpdateCredentialsRequest.attribution_domains": "0.4.0",
+    "VoiceSignal.candidates": "0.1.1",
+    "dismissNotifications": "0.4.1",
+    "listAccountStatuses only_links": "0.3.1",
+    "listAccountStatuses only_media": "0.3.1",
+    "listEvents ended": "0.4.1",
+    "readNotifications": "0.4.1",
+    "searchAccounts following": "0.4.1"
+  }
+}

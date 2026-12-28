@@ -157,6 +157,11 @@ struct RootNavigationTests {
         #expect(layout().contains(.supporters))
     }
 
+    @Test func aServerWithoutAnOrderOfItsOwnLeavesTheTabs() {
+        let old = ServerNavigation(bar: [], menu: [], voiceEnabled: true, supporters: .off)
+        #expect(NavigationOrder(server: old).rows == NavigationOrder(server: nil).rows)
+    }
+
     @Test func theMenuCanHoldEveryDestinationAndMissingPlacesFollowTheServerOrder() {
         let server = ServerNavigation(
             bar: [], menu: ["events", "future", "events", "home", "local"], voiceEnabled: false, supporters: .off)
