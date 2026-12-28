@@ -114,7 +114,13 @@ import kotlinx.serialization.json.JsonDecoder
  * board of the event, once per post, but not when the post mentions the user, who gets the
  * `mention` instead. Their `account` is the organizer, except for `event_invited` and
  * `event_board_posted`. Each is sent only while the user sees the event, and an
- * `event_board_posted` only while the user reads its board.
+ * `event_board_posted` only while the user reads its board. Two more come from the server and
+ * have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+ * that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+ * omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+ * they block did too, without saying who, once per person. A client whose token has neither
+ * `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+ * ID, in the unread count, on the streams, or by Web Push.
  */
 @Serializable(with = NotificationType.Serializer::class)
 public enum class NotificationType(
@@ -212,6 +218,10 @@ public enum class NotificationType(
   EVENT_ROOM_UNAVAILABLE("event_room_unavailable"),
   @SerialName("event_board_posted")
   EVENT_BOARD_POSTED("event_board_posted"),
+  @SerialName("event_attendance_ended")
+  EVENT_ATTENDANCE_ENDED("event_attendance_ended"),
+  @SerialName("event_blocked_attendee")
+  EVENT_BLOCKED_ATTENDEE("event_blocked_attendee"),
   @SerialName("reply_request")
   REPLY_REQUEST("reply_request"),
   @SerialName("boost_request")

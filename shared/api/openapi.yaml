@@ -2659,6 +2659,102 @@ paths:
                 $ref: '#/components/schemas/OAuthAppToken'
         default:
           $ref: '#/components/responses/Problem'
+  /oauth_apps/{id}/trusts:
+    parameters:
+      - $ref: '#/components/parameters/OAuthAppId'
+    get:
+      operationId: listOAuthAppTrusts
+      x-first-party-only: true
+      summary: List the trusts of an OAuth app
+      description: |
+        The external issuers whose JWTs get an access token of the app for the authenticated
+        user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+        attempts. An unknown or deleted app, or one that another user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - read:accounts
+      responses:
+        '200':
+          description: The trusts.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthAppTrustList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createOAuthAppTrust
+      x-first-party-only: true
+      summary: Trust the JWTs of an external issuer
+      description: |
+        Lets a workload whose JWT meets every condition of the trust get an access token of the
+        app that acts as the authenticated user. A trust does not expire and cannot be changed:
+        delete it and create another. The server reads the issuer's OpenID Connect Discovery
+        document first; one that it cannot reach or use is a 422 naming `issuer`.
+
+        The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+        `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+        passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+        422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+        external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+        wrong ones per user are accepted every hour.
+
+        A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+        `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+        409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+        user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - write:accounts
+      x-no-idempotency-key: The request carries a confirmation that works once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOAuthAppTrustRequest'
+      responses:
+        '201':
+          description: The new trust.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthAppTrust'
+        default:
+          $ref: '#/components/responses/Problem'
+  /oauth_apps/{id}/trusts/{trust_id}:
+    parameters:
+      - $ref: '#/components/parameters/OAuthAppId'
+      - $ref: '#/components/parameters/OAuthAppTrustId'
+    delete:
+      operationId: deleteOAuthAppTrust
+      x-first-party-only: true
+      summary: Delete a trust of an OAuth app
+      description: |
+        Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+        trust or app, or an app that another user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - write:accounts
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: The trust is deleted.
+        default:
+          $ref: '#/components/responses/Problem'
   /accounts/lookup:
     get:
       operationId: lookupAccount
@@ -6986,7 +7082,8 @@ paths:
       description: |
         The open voice chat rooms that the user sees: the rooms where the user follows the host or
         a speaker first, then by the most participants. With `tag`, only the rooms with that
-        hashtag.
+        hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+        those the user is invited to.
       tags:
         - voice
       security:
@@ -7678,8 +7775,8 @@ paths:
         alive: keep sending its heartbeats. Events:
 
         - `state`: the room and its participants changed. `data` is a `VoiceRoom`; each
-          participant has its `session` while it is alive, `blocked` marks the participants in a
-          block relation with the user, and `can_speak` is the user's. At most one `state` arrives
+          participant has its `session` while it is alive, and `blocks_participant`,
+          `mutes_participant` and `can_speak` are the user's. At most one `state` arrives
           each second, with the newest room.
         - `mic`: a participant turned the microphone on or off. `data` is a `VoiceStreamMic`.
         - `reaction`: a participant reacted. `data` is a `VoiceStreamReaction`. The reactions of the
@@ -7918,7 +8015,9 @@ paths:
       description: |
         The events that the user sees and that have not ended, the nearest start first; with
         `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-        the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+        the user sees and that have ended, the latest start first. Neither lists a canceled event.
+        Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+        that the user answered, co-organizes, or is invited to. A
         page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
         list that it came from, so send it with the same `ended`.
       tags:
@@ -8207,7 +8306,8 @@ paths:
         search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
         vote in it by its ID with the operations of statuses, and its author edits and deletes it
         there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-        not see). A post whose author and the user block each other is left out.
+        not see). A post is left out when its author or the user blocks the
+        other, or the user mutes its author.
       tags:
         - events
       security:
@@ -15637,6 +15737,13 @@ components:
       description: The ID of the OAuth app (not its `client_id`).
       schema:
         $ref: '#/components/schemas/Id'
+    OAuthAppTrustId:
+      name: trust_id
+      in: path
+      required: true
+      description: The ID of the trust.
+      schema:
+        $ref: '#/components/schemas/Id'
     RegistrationId:
       name: id
       in: path
@@ -22934,8 +23041,8 @@ components:
       description: |
         An operation that the user confirms: registering a passkey (`passkey_registration`),
         changing or setting the password (`password_change`), removing it (`password_removal`),
-        deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-        account at a login provider (`link`).
+        deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+        account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
       type: string
       enum:
         - passkey_registration
@@ -22945,6 +23052,7 @@ components:
         - account_deactivation
         - account_move
         - link
+        - oauth_app_trust
     CopyCustomEmojiRequest:
       description: The local custom emoji that a copy of a remote one becomes.
       type: object
@@ -23514,6 +23622,51 @@ components:
           type: string
         client_type:
           $ref: '#/components/schemas/OAuthAppClientType'
+    CreateOAuthAppTrustRequest:
+      description: |
+        The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+        the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+      type: object
+      required:
+        - issuer
+        - subjects
+      properties:
+        issuer:
+          description: |
+            The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+            fragment, whose `/.well-known/openid-configuration` the server can read.
+          type: string
+          minLength: 1
+          maxLength: 2048
+        subjects:
+          description: The accepted values of `sub`; the JWT has one of them exactly.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1024
+        claims:
+          description: Conditions on other claims; the JWT meets all of them. Each names another claim.
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustClaim'
+        scope:
+          description: |
+            Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+            app's whole scope. A permission scope needs the permission on the user's roles.
+          type: string
+        password:
+          description: The user's current password.
+          type: string
+          minLength: 1
+          maxLength: 1024
+        passkey:
+          $ref: '#/components/schemas/PasskeyAssertion'
+        external_confirmation:
+          $ref: '#/components/schemas/ExternalConfirmationToken'
     CreatePasskeyRequest:
       description: The browser's answer to a passkey registration.
       type: object
@@ -25408,6 +25561,23 @@ components:
           type: boolean
         board:
           $ref: '#/components/schemas/EventBoardAccess'
+        blocks_attendee:
+          description: |
+            Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+            poll of an `unscheduled` event; never who, nor how many. Someone who blocks the user does not
+            count, also when both block each other. Needs `read:blocks` or `write:blocks`, and is
+            omitted without them and in lists of events.
+          type: boolean
+        mutes_attendee:
+          description: |
+            As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+            and is omitted without them and in lists of events.
+          type: boolean
+        unlisted_attendees:
+          description: |
+            Whether the attendees, or the answers to the date poll, include someone who is not listed to
+            the user, whatever the reason. Omitted in lists of events.
+          type: boolean
     EventVisibility:
       description: |
         Who sees an event: `public` every local user, `followers` the users who follow the organizer,
@@ -28033,6 +28203,11 @@ components:
             The event that an `event_*` notification is about, as the user sees it now; omitted when
             the user no longer sees it, for the other types, and without `read:events`.
           $ref: '#/components/schemas/Event'
+        event_title:
+          description: |
+            The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+            omitted for the other types, once the event is deleted, and without `read:events`.
+          type: string
         error_group:
           description: What an `admin_error_group` tells of; omitted for the other types.
           $ref: '#/components/schemas/NotificationErrorGroup'
@@ -28494,7 +28669,13 @@ components:
         board of the event, once per post, but not when the post mentions the user, who gets the
         `mention` instead. Their `account` is the organizer, except for `event_invited` and
         `event_board_posted`. Each is sent only while the user sees the event, and an
-        `event_board_posted` only while the user reads its board.
+        `event_board_posted` only while the user reads its board. Two more come from the server and
+        have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+        that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+        omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+        they block did too, without saying who, once per person. A client whose token has neither
+        `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+        ID, in the unread count, on the streams, or by Web Push.
       type: string
       enum:
         - follow
@@ -28543,6 +28724,8 @@ components:
         - event_started
         - event_room_unavailable
         - event_board_posted
+        - event_attendance_ended
+        - event_blocked_attendee
         - reply_request
         - boost_request
         - quote_request
@@ -28673,6 +28856,123 @@ components:
         scope:
           description: The granted scopes, space-separated.
           type: string
+    OAuthAppTrust:
+      description: An external issuer whose JWTs get an access token of the app, and the conditions on them.
+      type: object
+      required:
+        - id
+        - issuer
+        - subjects
+        - claims
+        - scope
+        - attempts
+        - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        issuer:
+          description: The `iss` of the JWTs.
+          type: string
+        subjects:
+          description: The accepted values of `sub`.
+          type: array
+          items:
+            type: string
+        claims:
+          description: The conditions on other claims; empty when there are none.
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustClaim'
+        scope:
+          description: The most an access token gets, space-separated scopes.
+          type: string
+        attempts:
+          description: |
+            The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+            attempt with a JWT whose signature does not verify is not recorded.
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustAttempt'
+        last_issued_at:
+          description: When the trust last gave an access token; absent when it never did.
+          type: string
+          format: date-time
+        created_at:
+          description: When the trust was created.
+          type: string
+          format: date-time
+    OAuthAppTrustAttempt:
+      description: A JWT of the issuer that asked for an access token of the app.
+      type: object
+      required:
+        - outcome
+        - subject
+        - attempted_at
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OAuthAppTrustOutcome'
+        claim:
+          description: The claim that did not meet its condition; only with the outcome `claim`.
+          type: string
+        subject:
+          description: The `sub` of the JWT, cut to 1024 characters; empty when it has none.
+          type: string
+        jwt_id:
+          description: The `jti` of the JWT, cut to 256 characters; absent when it has none.
+          type: string
+        attempted_at:
+          description: When the server received it.
+          type: string
+          format: date-time
+    OAuthAppTrustClaim:
+      description: |
+        A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+        as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+      type: object
+      required:
+        - name
+        - values
+      properties:
+        name:
+          description: The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`.
+          type: string
+          minLength: 1
+          maxLength: 128
+        values:
+          description: The accepted values; the claim has one of them exactly.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1024
+    OAuthAppTrustList:
+      description: The trusts of an OAuth app, oldest first; there are at most 10.
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrust'
+    OAuthAppTrustOutcome:
+      description: |
+        What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+        `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+        `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+        hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+        for more than the trust gives.
+      type: string
+      enum:
+        - issued
+        - type
+        - audience
+        - lifetime
+        - subject
+        - claim
+        - scope
     OwnCustomEmoji:
       description: A local custom emoji that the user made.
       type: object
@@ -29396,7 +29696,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/LinkCardSize'
         timeline_languages:
-          description: The languages that timelines show, sorted; empty shows every language.
+          description: |
+            The languages that timelines show, sorted; empty shows every language.
+
+            Languages compare by language and script, in every timeline and in the events of its stream. A tag
+            without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+            choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+            language always show.
           type: array
           items:
             type: string
@@ -29502,6 +29808,8 @@ components:
           provider already.
         - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
           allowed (25). Delete one first.
+        - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+          trusts allowed (10). Delete one first.
         - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
           register OAuth apps.
         - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.
@@ -30036,8 +30344,7 @@ components:
     QuoteState:
       description: |
         The state of a quote as the viewer sees it, with the values of Mastodon's
-        `Quote.state` and `legacy`. The quoted status is shown for `accepted` and `legacy`, and
-        behind the reason for `muted_account` and `blocked_domain`:
+        `Quote.state` and `legacy`. The quoted status is there for `accepted` and `legacy` alone:
 
         - `pending`: the quoted author has not approved the quote yet, or the quoted status is not
           fetched yet.
@@ -30833,6 +31140,49 @@ components:
         summary:
           description: The summary of the revision.
           type: string
+    StatusEvent:
+      description: |
+        The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+        as the user sees it when the status is read. Present only for a signed-in user who sees the
+        event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+        never tells where the event is. It does not change while the status is shown.
+
+        A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
+        first link of its text to a room, an event, a post, or a profile on this server decides, whether
+        or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+        quote has none of the last three. Clients show it in place of `card`, and may then leave the
+        trailing link to it out of the text, as for `card`.
+      type: object
+      required:
+        - id
+        - title
+        - starts_at
+        - ends_at
+        - time_zone
+        - state
+        - organizer
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        starts_at:
+          description: As `starts_at` of `Event`.
+          type: string
+          format: date-time
+        ends_at:
+          description: As `ends_at` of `Event`; the event is over once it is past.
+          type: string
+          format: date-time
+        time_zone:
+          description: The IANA name of the event's time zone.
+          type: string
+        state:
+          $ref: '#/components/schemas/EventState'
+        organizer:
+          description: As `organizer` of `Event`.
+          allOf:
+            - $ref: '#/components/schemas/Account'
     StatusEventBoard:
       description: |
         The board of an event that a status is posted on (`listEventBoard`). A board post is seen only
@@ -31036,6 +31386,18 @@ components:
           $ref: '#/components/schemas/LinkCard'
         voice_room:
           $ref: '#/components/schemas/StatusVoiceRoom'
+        event:
+          $ref: '#/components/schemas/StatusEvent'
+        linked_status:
+          $ref: '#/components/schemas/StatusLinkedStatus'
+        linked_account:
+          description: |
+            The account whose profile on this server the text links to, by a link that is not a mention,
+            as the user sees it when the status is read. Omitted when the user may not see the profile
+            or blocks or mutes the account. See `StatusEvent` for which link
+            decides and how clients show it.
+          allOf:
+            - $ref: '#/components/schemas/Account'
         quote:
           description: |
             The status that this status quotes; omitted when it quotes none, and in a
@@ -31128,6 +31490,51 @@ components:
       type: string
       minLength: 1
       maxLength: 35
+    StatusLinkedStatus:
+      description: |
+        A preview of the post or the article that a status's text links to by its page on this server,
+        as the user sees it when the status is read. It is omitted when the user may not see the post,
+        blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+        card has no fold. A post on the board of an event and a link of a status to itself have none
+        either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+        nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+        decides and how clients show it.
+      type: object
+      required:
+        - id
+        - account
+        - created_at
+        - excerpt
+        - sensitive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        account:
+          $ref: '#/components/schemas/Account'
+        created_at:
+          type: string
+          format: date-time
+        title:
+          description: The title of an article; omitted for any other post.
+          type: string
+        content_warning:
+          description: The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+          type: string
+        excerpt:
+          description: |
+            The start of the text, or the summary of an article, as plain text of up to 200 characters;
+            empty for none.
+          type: string
+        language:
+          description: The language of the texts, BCP 47; omitted when unknown.
+          type: string
+        sensitive:
+          description: Whether the post has media that are marked sensitive; `image` is then omitted.
+          type: boolean
+        image:
+          description: The cover of an article, or the first image of the post; omitted for none.
+          allOf:
+            - $ref: '#/components/schemas/LinkCardImage'
     StatusMediaInput:
       description: The media to attach, in order.
       type: array
@@ -31185,7 +31592,8 @@ components:
                 $ref: '#/components/schemas/Status'
     StatusQuote:
       description: |
-        The status that a status quotes. Quotes are shown one level deep:
+        The status that a status quotes, in `quoted_status` when `state` is `accepted` or `legacy` and
+        left out otherwise. Quotes are shown one level deep:
         `quoted_status` has no `quote` of its own, and clients link to it instead.
       type: object
       required:
@@ -31355,7 +31763,8 @@ components:
       description: |
         The voice chat room of the first link in a status's text to a room of this server
         (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-        that a start post announces, or one whose link a status shares. Present only for a signed-in
+        that a start post announces, or one whose link a status shares. An earlier link to an event, a
+        post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
         user of this server who sees the room; for anyone else it is omitted and the link stays a
         plain link. It does not change while the status is shown: the streams send no update of it.
 
@@ -32255,7 +32664,9 @@ components:
         link_card_size:
           $ref: '#/components/schemas/LinkCardSize'
         timeline_languages:
-          description: The languages that timelines show, at most 64; empty shows every language.
+          description: |
+            The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+            they compare.
           type: array
           maxItems: 64
           items:
@@ -32571,6 +32982,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VoiceRoomParticipant'
+        blocks_participant:
+          description: |
+            Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+            `write:blocks`, and is omitted without them.
+          type: boolean
+        mutes_participant:
+          description: |
+            Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+            `write:mutes`, and is omitted without them.
+          type: boolean
         can_speak:
           description: |
             Whether the user may become a speaker in the room now without raising a hand
@@ -32762,8 +33183,18 @@ components:
         hand_raised:
           description: Whether the participant raised a hand to speak.
           type: boolean
+        hand_raised_at:
+          description: |
+            When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+            answer the raised hands in this order.
+          type: string
+          format: date-time
         blocked:
-          description: Whether the user blocks the participant or the participant blocks the user.
+          description: |
+            Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
+            user blocks the participant; it never tells that the participant blocks the user, and is
+            false without `read:blocks` or `write:blocks`.
+          deprecated: true
           type: boolean
         microphone_on:
           description: |
@@ -33186,10 +33617,11 @@ components:
       description: |
         The data of the `removed`, `replaced`, and `ended` events of a voice chat room stream, after
         which the stream ends. The `reason` of `removed` is why the session left the room (`left`,
-        `moved`, `disconnected`, `removed`, `blocked`, `suspended`, `room_ended`), the one of `replaced` is
+        `moved`, `disconnected`, `removed`, `unavailable`, `suspended`, `room_ended`), the one of `replaced` is
         `replaced`, and the one of `ended` is why the room ended (`host`, `empty`,
         `host_disconnected`, `host_ineligible`, `moderator`, `time_limit`, `disabled`, `host_absent`,
-        `unattended`).
+        `unattended`). `unavailable` is that the user can no longer be in the room, for a reason the
+        server does not tell. `blocked` is no longer sent.
       type: object
       required:
         - reason
@@ -33202,6 +33634,7 @@ components:
             - disconnected
             - removed
             - blocked
+            - unavailable
             - suspended
             - room_ended
             - replaced

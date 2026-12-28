@@ -85,6 +85,11 @@ public data class Preferences(
   public val linkCardSize: LinkCardSize,
   /**
    * The languages that timelines show, sorted; empty shows every language.
+   *
+   * Languages compare by language and script, in every timeline and in the events of its stream. A tag
+   * without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+   * choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+   * language always show.
    */
   @SerialName("timeline_languages")
   public val timelineLanguages: List<String>,

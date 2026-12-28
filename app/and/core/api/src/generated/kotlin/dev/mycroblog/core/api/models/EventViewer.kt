@@ -40,4 +40,24 @@ public data class EventViewer(
    */
   @SerialName("board")
   public val board: EventBoardAccess,
+  /**
+   * Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+   * poll of an `unscheduled` event; never who, nor how many. Someone who blocks the user does not
+   * count, also when both block each other. Needs `read:blocks` or `write:blocks`, and is
+   * omitted without them and in lists of events.
+   */
+  @SerialName("blocks_attendee")
+  public val blocksAttendee: Boolean? = null,
+  /**
+   * As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+   * and is omitted without them and in lists of events.
+   */
+  @SerialName("mutes_attendee")
+  public val mutesAttendee: Boolean? = null,
+  /**
+   * Whether the attendees, or the answers to the date poll, include someone who is not listed to
+   * the user, whatever the reason. Omitted in lists of events.
+   */
+  @SerialName("unlisted_attendees")
+  public val unlistedAttendees: Boolean? = null,
 )

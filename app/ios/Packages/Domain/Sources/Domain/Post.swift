@@ -213,6 +213,8 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
     }
     public var language: String?
     public var card: PostLinkCard?
+    /// The page of the reader's own server that the post links to, whose card takes the place of `card`.
+    public var page: LinkedPage?
     /// What the list that shows the post says of it (``marks``).
     public var followedTags: [String]?
     public var filterTitles: [String]?
@@ -241,7 +243,6 @@ public struct Post: Sendable, Hashable, Codable, Identifiable {
 
     public var article: PostArticle?
     public var eventID: String?
-    public var voiceRoomID: String?
     public var actions: PostActions?
     public var poll: PostPoll?
     /// The hashtags the server names in the post, by the addresses of their links on another server.

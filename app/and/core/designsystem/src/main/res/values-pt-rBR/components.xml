@@ -16,7 +16,6 @@
         <item quantity="many">%1$d de participantes</item>
         <item quantity="other">%1$d participantes</item>
     </plurals>
-    <string name="voice_ended">Esta sala de voz foi encerrada</string>
     <string name="voice_join">Participar</string>
     <string name="poll_vote">Votar</string>
     <plurals name="poll_votes">

@@ -3,7 +3,6 @@ package dev.mycroblog.core.designsystem.post
 import android.icu.text.CompactDecimalFormat
 import android.icu.text.RelativeDateTimeFormatter
 import android.text.format.DateUtils
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -49,7 +47,6 @@ import dev.mycroblog.core.designsystem.rememberMinute
 import dev.mycroblog.core.model.Article
 import dev.mycroblog.core.model.PollChoice
 import dev.mycroblog.core.model.PostPoll
-import dev.mycroblog.core.model.PostVoiceRoom
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -81,41 +78,6 @@ internal fun ArticleHeading(article: Article, open: OpenAction?) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-        }
-    }
-}
-
-/** A voice room that the post announces. */
-@Composable
-internal fun VoiceRoomRow(room: PostVoiceRoom, open: ((String) -> Unit)?) {
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(
-            Modifier.fillMaxWidth()
-                .then(if (open == null) Modifier else Modifier.clickable { open(room.id) })
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.Mic, null)
-            Column(Modifier.weight(1f)) {
-                Text(room.name, style = MaterialTheme.typography.titleSmall.merge(Sentence))
-                val count = room.count ?: 0
-                Text(
-                    if (room.open) {
-                        pluralStringResource(R.plurals.voice_participants, count, count)
-                    } else {
-                        stringResource(R.string.voice_ended)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (open != null && room.open) {
-                Text(
-                    stringResource(R.string.voice_join),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
     }
 }

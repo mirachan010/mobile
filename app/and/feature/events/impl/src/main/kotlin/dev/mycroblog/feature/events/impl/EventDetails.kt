@@ -76,6 +76,7 @@ import dev.mycroblog.core.designsystem.OverflowMenu
 import dev.mycroblog.core.designsystem.PersonRow
 import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.characters
+import dev.mycroblog.core.designsystem.label
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.EventChange
 import dev.mycroblog.core.model.EventFeed

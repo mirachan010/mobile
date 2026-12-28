@@ -1,0 +1,11 @@
+<resources>
+    <string name="page_voice_room">Salon vocal</string>
+    <string name="page_event">Événement</string>
+    <string name="page_post">Publication</string>
+    <string name="page_article">Article</string>
+    <string name="page_profile">Profil</string>
+    <string name="page_ended">Terminé</string>
+    <string name="page_canceled">Annulé</string>
+    <string name="page_date_open">Sondage de dates ouvert</string>
+    <string name="page_sensitive">Média sensible</string>
+</resources>

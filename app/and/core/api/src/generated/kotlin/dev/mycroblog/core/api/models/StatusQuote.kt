@@ -4,15 +4,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * The status that a status quotes. Quotes are shown one level deep:
+ * The status that a status quotes, in `quoted_status` when `state` is `accepted` or `legacy` and
+ * left out otherwise. Quotes are shown one level deep:
  * `quoted_status` has no `quote` of its own, and clients link to it instead.
  */
 @Serializable
 public data class StatusQuote(
   /**
    * The state of a quote as the viewer sees it, with the values of Mastodon's
-   * `Quote.state` and `legacy`. The quoted status is shown for `accepted` and `legacy`, and
-   * behind the reason for `muted_account` and `blocked_domain`:
+   * `Quote.state` and `legacy`. The quoted status is there for `accepted` and `legacy` alone:
    *
    * - `pending`: the quoted author has not approved the quote yet, or the quoted status is not
    *   fetched yet.

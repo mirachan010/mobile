@@ -15,7 +15,6 @@
     <plurals name="voice_participants">
         <item quantity="other">%d人が参加中</item>
     </plurals>
-    <string name="voice_ended">このボイスルームは終了しました</string>
     <string name="voice_join">参加</string>
     <string name="poll_vote">投票</string>
     <plurals name="poll_votes">

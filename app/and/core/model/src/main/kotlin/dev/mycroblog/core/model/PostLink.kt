@@ -3,11 +3,15 @@ package dev.mycroblog.core.model
 import java.net.URI
 import java.net.URISyntaxException
 
-/** What a link in the text of a post opens in the app. */
+/** What a link in the text of a post, or the card of a page it links to, opens in the app. */
 sealed interface PostLink {
     data class Profile(val accountId: String) : PostLink
 
     data class Hashtag(val name: String) : PostLink
+
+    data class Room(val id: String) : PostLink
+
+    data class Event(val id: String) : PostLink
 }
 
 /** What a [link] of the text opens in the app, or null when it opens in the browser. */

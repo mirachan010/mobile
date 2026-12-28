@@ -6413,6 +6413,26 @@ extension Components {
             package var approved: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/EventViewer/board`.
             package var board: Components.Schemas.EventBoardAccess
+            /// Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+            /// poll of an `unscheduled` event; never who, nor how many. Someone who blocks the user does not
+            /// count, also when both block each other. Needs `read:blocks` or `write:blocks`, and is
+            /// omitted without them and in lists of events.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventViewer/blocks_attendee`.
+            package var blocksAttendee: Swift.Bool?
+            /// As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+            /// and is omitted without them and in lists of events.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventViewer/mutes_attendee`.
+            package var mutesAttendee: Swift.Bool?
+            /// Whether the attendees, or the answers to the date poll, include someone who is not listed to
+            /// the user, whatever the reason. Omitted in lists of events.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventViewer/unlisted_attendees`.
+            package var unlistedAttendees: Swift.Bool?
             /// Creates a new `EventViewer`.
             ///
             /// - Parameters:
@@ -6422,13 +6442,19 @@ extension Components {
             ///   - answer: The user's answer; omitted before the user answers.
             ///   - approved: Whether the user sees the places shown to the approved: the organizer or a co-organizer
             ///   - board:
+            ///   - blocksAttendee: Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+            ///   - mutesAttendee: As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+            ///   - unlistedAttendees: Whether the attendees, or the answers to the date poll, include someone who is not listed to
             package init(
                 organizer: Swift.Bool,
                 coorganizer: Swift.Bool,
                 invited: Swift.Bool,
                 answer: Components.Schemas.EventViewer.AnswerPayload? = nil,
                 approved: Swift.Bool,
-                board: Components.Schemas.EventBoardAccess
+                board: Components.Schemas.EventBoardAccess,
+                blocksAttendee: Swift.Bool? = nil,
+                mutesAttendee: Swift.Bool? = nil,
+                unlistedAttendees: Swift.Bool? = nil
             ) {
                 self.organizer = organizer
                 self.coorganizer = coorganizer
@@ -6436,6 +6462,9 @@ extension Components {
                 self.answer = answer
                 self.approved = approved
                 self.board = board
+                self.blocksAttendee = blocksAttendee
+                self.mutesAttendee = mutesAttendee
+                self.unlistedAttendees = unlistedAttendees
             }
             package enum CodingKeys: String, CodingKey {
                 case organizer
@@ -6444,6 +6473,9 @@ extension Components {
                 case answer
                 case approved
                 case board
+                case blocksAttendee = "blocks_attendee"
+                case mutesAttendee = "mutes_attendee"
+                case unlistedAttendees = "unlisted_attendees"
             }
         }
         /// Who sees an event: `public` every local user, `followers` the users who follow the organizer,
@@ -10359,6 +10391,12 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Notification/event`.
             package var event: Components.Schemas.Event?
+            /// The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+            /// omitted for the other types, once the event is deleted, and without `read:events`.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/Notification/event_title`.
+            package var eventTitle: Swift.String?
             /// What an `admin_error_group` tells of; omitted for the other types.
             ///
             /// - Remark: Generated from `#/components/schemas/Notification/error_group`.
@@ -10403,6 +10441,7 @@ extension Components {
             ///   - interactionRequestId: The interaction request that a `reply_request`, a `boost_request`, a `quote_request`, an
             ///   - eventId: The event that an `event_*` notification is about.
             ///   - event: The event that an `event_*` notification is about, as the user sees it now; omitted when
+            ///   - eventTitle: The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
             ///   - errorGroup: What an `admin_error_group` tells of; omitted for the other types.
             ///   - announcement: The announcement that an `announcement` tells of, as the user sees it; omitted for the other types.
             ///   - autoDeleteLimit: What an `auto_delete_limit` tells of; omitted for the other types.
@@ -10431,6 +10470,7 @@ extension Components {
                 interactionRequestId: Components.Schemas.Notification.InteractionRequestIdPayload? = nil,
                 eventId: Components.Schemas.Notification.EventIdPayload? = nil,
                 event: Components.Schemas.Event? = nil,
+                eventTitle: Swift.String? = nil,
                 errorGroup: Components.Schemas.NotificationErrorGroup? = nil,
                 announcement: Components.Schemas.Announcement? = nil,
                 autoDeleteLimit: Components.Schemas.NotificationAutoDeleteLimit? = nil,
@@ -10459,6 +10499,7 @@ extension Components {
                 self.interactionRequestId = interactionRequestId
                 self.eventId = eventId
                 self.event = event
+                self.eventTitle = eventTitle
                 self.errorGroup = errorGroup
                 self.announcement = announcement
                 self.autoDeleteLimit = autoDeleteLimit
@@ -10488,6 +10529,7 @@ extension Components {
                 case interactionRequestId = "interaction_request_id"
                 case eventId = "event_id"
                 case event
+                case eventTitle = "event_title"
                 case errorGroup = "error_group"
                 case announcement
                 case autoDeleteLimit = "auto_delete_limit"
@@ -11194,7 +11236,13 @@ extension Components {
         /// board of the event, once per post, but not when the post mentions the user, who gets the
         /// `mention` instead. Their `account` is the organizer, except for `event_invited` and
         /// `event_board_posted`. Each is sent only while the user sees the event, and an
-        /// `event_board_posted` only while the user reads its board.
+        /// `event_board_posted` only while the user reads its board. Two more come from the server and
+        /// have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+        /// that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+        /// omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+        /// they block did too, without saying who, once per person. A client whose token has neither
+        /// `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+        /// ID, in the unread count, on the streams, or by Web Push.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/NotificationType`.
@@ -11245,6 +11293,8 @@ extension Components {
             case eventStarted = "event_started"
             case eventRoomUnavailable = "event_room_unavailable"
             case eventBoardPosted = "event_board_posted"
+            case eventAttendanceEnded = "event_attendance_ended"
+            case eventBlockedAttendee = "event_blocked_attendee"
             case replyRequest = "reply_request"
             case boostRequest = "boost_request"
             case quoteRequest = "quote_request"
@@ -12156,6 +12206,12 @@ extension Components {
             package var linkCardSize: Components.Schemas.Preferences.LinkCardSizePayload
             /// The languages that timelines show, sorted; empty shows every language.
             ///
+            /// Languages compare by language and script, in every timeline and in the events of its stream. A tag
+            /// without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+            /// choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+            /// language always show.
+            ///
+            ///
             /// - Remark: Generated from `#/components/schemas/Preferences/timeline_languages`.
             package var timelineLanguages: [Swift.String]
             /// Creates a new `Preferences`.
@@ -12310,6 +12366,8 @@ extension Components {
         ///   provider already.
         /// - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
         ///   allowed (25). Delete one first.
+        /// - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+        ///   trusts allowed (10). Delete one first.
         /// - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
         ///   register OAuth apps.
         /// - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.
@@ -13264,8 +13322,7 @@ extension Components {
             }
         }
         /// The state of a quote as the viewer sees it, with the values of Mastodon's
-        /// `Quote.state` and `legacy`. The quoted status is shown for `accepted` and `legacy`, and
-        /// behind the reason for `muted_account` and `blocked_domain`:
+        /// `Quote.state` and `legacy`. The quoted status is there for `accepted` and `legacy` alone:
         ///
         /// - `pending`: the quoted author has not approved the quote yet, or the quoted status is not
         ///   fetched yet.
@@ -14295,6 +14352,99 @@ extension Components {
                 case summary
             }
         }
+        /// The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+        /// as the user sees it when the status is read. Present only for a signed-in user who sees the
+        /// event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+        /// never tells where the event is. It does not change while the status is shown.
+        ///
+        /// A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
+        /// first link of its text to a room, an event, a post, or a profile on this server decides, whether
+        /// or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+        /// quote has none of the last three. Clients show it in place of `card`, and may then leave the
+        /// trailing link to it out of the text, as for `card`.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/StatusEvent`.
+        package struct StatusEvent: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/id`.
+            package var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/title`.
+            package var title: Swift.String
+            /// As `starts_at` of `Event`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/starts_at`.
+            package var startsAt: Foundation.Date
+            /// As `ends_at` of `Event`; the event is over once it is past.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/ends_at`.
+            package var endsAt: Foundation.Date
+            /// The IANA name of the event's time zone.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/time_zone`.
+            package var timeZone: Swift.String
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/state`.
+            package var state: Components.Schemas.EventState
+            /// As `organizer` of `Event`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/organizer`.
+            package struct OrganizerPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/StatusEvent/organizer/value1`.
+                package var value1: Components.Schemas.Account
+                /// Creates a new `OrganizerPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                package init(value1: Components.Schemas.Account) {
+                    self.value1 = value1
+                }
+                package init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try .init(from: decoder)
+                }
+                package func encode(to encoder: any Swift.Encoder) throws {
+                    try self.value1.encode(to: encoder)
+                }
+            }
+            /// As `organizer` of `Event`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusEvent/organizer`.
+            package var organizer: Components.Schemas.StatusEvent.OrganizerPayload
+            /// Creates a new `StatusEvent`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - title:
+            ///   - startsAt: As `starts_at` of `Event`.
+            ///   - endsAt: As `ends_at` of `Event`; the event is over once it is past.
+            ///   - timeZone: The IANA name of the event's time zone.
+            ///   - state:
+            ///   - organizer: As `organizer` of `Event`.
+            package init(
+                id: Components.Schemas.Id,
+                title: Swift.String,
+                startsAt: Foundation.Date,
+                endsAt: Foundation.Date,
+                timeZone: Swift.String,
+                state: Components.Schemas.EventState,
+                organizer: Components.Schemas.StatusEvent.OrganizerPayload
+            ) {
+                self.id = id
+                self.title = title
+                self.startsAt = startsAt
+                self.endsAt = endsAt
+                self.timeZone = timeZone
+                self.state = state
+                self.organizer = organizer
+            }
+            package enum CodingKeys: String, CodingKey {
+                case id
+                case title
+                case startsAt = "starts_at"
+                case endsAt = "ends_at"
+                case timeZone = "time_zone"
+                case state
+                case organizer
+            }
+        }
         /// The board of an event that a status is posted on (`listEventBoard`). A board post is seen only
         /// by the readers of the board, is never boosted or quoted, and is replied to only from the
         /// board, by the users who may post on it.
@@ -14788,6 +14938,63 @@ extension Components {
                     yield &self.storage.value.voiceRoom
                 }
             }
+            /// - Remark: Generated from `#/components/schemas/Status/event`.
+            package var event: Components.Schemas.StatusEvent? {
+                get  {
+                    self.storage.value.event
+                }
+                _modify {
+                    yield &self.storage.value.event
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/Status/linked_status`.
+            package var linkedStatus: Components.Schemas.StatusLinkedStatus? {
+                get  {
+                    self.storage.value.linkedStatus
+                }
+                _modify {
+                    yield &self.storage.value.linkedStatus
+                }
+            }
+            /// The account whose profile on this server the text links to, by a link that is not a mention,
+            /// as the user sees it when the status is read. Omitted when the user may not see the profile
+            /// or blocks or mutes the account. See `StatusEvent` for which link
+            /// decides and how clients show it.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/Status/linked_account`.
+            package struct LinkedAccountPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/Status/linked_account/value1`.
+                package var value1: Components.Schemas.Account
+                /// Creates a new `LinkedAccountPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                package init(value1: Components.Schemas.Account) {
+                    self.value1 = value1
+                }
+                package init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try .init(from: decoder)
+                }
+                package func encode(to encoder: any Swift.Encoder) throws {
+                    try self.value1.encode(to: encoder)
+                }
+            }
+            /// The account whose profile on this server the text links to, by a link that is not a mention,
+            /// as the user sees it when the status is read. Omitted when the user may not see the profile
+            /// or blocks or mutes the account. See `StatusEvent` for which link
+            /// decides and how clients show it.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/Status/linked_account`.
+            package var linkedAccount: Components.Schemas.Status.LinkedAccountPayload? {
+                get  {
+                    self.storage.value.linkedAccount
+                }
+                _modify {
+                    yield &self.storage.value.linkedAccount
+                }
+            }
             /// The status that this status quotes; omitted when it quotes none, and in a
             /// `quoted_status`.
             ///
@@ -14961,6 +15168,9 @@ extension Components {
             ///   - poll:
             ///   - card:
             ///   - voiceRoom:
+            ///   - event:
+            ///   - linkedStatus:
+            ///   - linkedAccount: The account whose profile on this server the text links to, by a link that is not a mention,
             ///   - quote: The status that this status quotes; omitted when it quotes none, and in a
             ///   - eventBoard: The board of an event that the status is posted on; omitted for any other status.
             ///   - permissions: What the authenticated user may do with the status: reply to it, boost it, and quote it.
@@ -15002,6 +15212,9 @@ extension Components {
                 poll: Components.Schemas.Poll? = nil,
                 card: Components.Schemas.LinkCard? = nil,
                 voiceRoom: Components.Schemas.StatusVoiceRoom? = nil,
+                event: Components.Schemas.StatusEvent? = nil,
+                linkedStatus: Components.Schemas.StatusLinkedStatus? = nil,
+                linkedAccount: Components.Schemas.Status.LinkedAccountPayload? = nil,
                 quote: Components.Schemas.Status.QuotePayload? = nil,
                 eventBoard: Components.Schemas.Status.EventBoardPayload? = nil,
                 permissions: Components.Schemas.Status.PermissionsPayload? = nil,
@@ -15044,6 +15257,9 @@ extension Components {
                     poll: poll,
                     card: card,
                     voiceRoom: voiceRoom,
+                    event: event,
+                    linkedStatus: linkedStatus,
+                    linkedAccount: linkedAccount,
                     quote: quote,
                     eventBoard: eventBoard,
                     permissions: permissions,
@@ -15087,6 +15303,9 @@ extension Components {
                 case poll
                 case card
                 case voiceRoom = "voice_room"
+                case event
+                case linkedStatus = "linked_status"
+                case linkedAccount = "linked_account"
                 case quote
                 case eventBoard = "event_board"
                 case permissions
@@ -15304,6 +15523,42 @@ extension Components {
                 var card: Components.Schemas.LinkCard?
                 /// - Remark: Generated from `#/components/schemas/Status/voice_room`.
                 var voiceRoom: Components.Schemas.StatusVoiceRoom?
+                /// - Remark: Generated from `#/components/schemas/Status/event`.
+                var event: Components.Schemas.StatusEvent?
+                /// - Remark: Generated from `#/components/schemas/Status/linked_status`.
+                var linkedStatus: Components.Schemas.StatusLinkedStatus?
+                /// The account whose profile on this server the text links to, by a link that is not a mention,
+                /// as the user sees it when the status is read. Omitted when the user may not see the profile
+                /// or blocks or mutes the account. See `StatusEvent` for which link
+                /// decides and how clients show it.
+                ///
+                ///
+                /// - Remark: Generated from `#/components/schemas/Status/linked_account`.
+                struct LinkedAccountPayload: Codable, Hashable, Sendable {
+                    /// - Remark: Generated from `#/components/schemas/Status/linked_account/value1`.
+                    package var value1: Components.Schemas.Account
+                    /// Creates a new `LinkedAccountPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - value1:
+                    package init(value1: Components.Schemas.Account) {
+                        self.value1 = value1
+                    }
+                    package init(from decoder: any Swift.Decoder) throws {
+                        self.value1 = try .init(from: decoder)
+                    }
+                    package func encode(to encoder: any Swift.Encoder) throws {
+                        try self.value1.encode(to: encoder)
+                    }
+                }
+                /// The account whose profile on this server the text links to, by a link that is not a mention,
+                /// as the user sees it when the status is read. Omitted when the user may not see the profile
+                /// or blocks or mutes the account. See `StatusEvent` for which link
+                /// decides and how clients show it.
+                ///
+                ///
+                /// - Remark: Generated from `#/components/schemas/Status/linked_account`.
+                var linkedAccount: Components.Schemas.Status.LinkedAccountPayload?
                 /// The status that this status quotes; omitted when it quotes none, and in a
                 /// `quoted_status`.
                 ///
@@ -15447,6 +15702,9 @@ extension Components {
                     poll: Components.Schemas.Poll? = nil,
                     card: Components.Schemas.LinkCard? = nil,
                     voiceRoom: Components.Schemas.StatusVoiceRoom? = nil,
+                    event: Components.Schemas.StatusEvent? = nil,
+                    linkedStatus: Components.Schemas.StatusLinkedStatus? = nil,
+                    linkedAccount: Components.Schemas.Status.LinkedAccountPayload? = nil,
                     quote: Components.Schemas.Status.QuotePayload? = nil,
                     eventBoard: Components.Schemas.Status.EventBoardPayload? = nil,
                     permissions: Components.Schemas.Status.PermissionsPayload? = nil,
@@ -15488,6 +15746,9 @@ extension Components {
                     self.poll = poll
                     self.card = card
                     self.voiceRoom = voiceRoom
+                    self.event = event
+                    self.linkedStatus = linkedStatus
+                    self.linkedAccount = linkedAccount
                     self.quote = quote
                     self.eventBoard = eventBoard
                     self.permissions = permissions
@@ -15637,6 +15898,114 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/StatusLanguageInput`.
         package typealias StatusLanguageInput = Swift.String
+        /// A preview of the post or the article that a status's text links to by its page on this server,
+        /// as the user sees it when the status is read. It is omitted when the user may not see the post,
+        /// blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+        /// card has no fold. A post on the board of an event and a link of a status to itself have none
+        /// either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+        /// nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+        /// decides and how clients show it.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus`.
+        package struct StatusLinkedStatus: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/id`.
+            package var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/account`.
+            package var account: Components.Schemas.Account
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/created_at`.
+            package var createdAt: Foundation.Date
+            /// The title of an article; omitted for any other post.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/title`.
+            package var title: Swift.String?
+            /// The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/content_warning`.
+            package var contentWarning: Swift.String?
+            /// The start of the text, or the summary of an article, as plain text of up to 200 characters;
+            /// empty for none.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/excerpt`.
+            package var excerpt: Swift.String
+            /// The language of the texts, BCP 47; omitted when unknown.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/language`.
+            package var language: Swift.String?
+            /// Whether the post has media that are marked sensitive; `image` is then omitted.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/sensitive`.
+            package var sensitive: Swift.Bool
+            /// The cover of an article, or the first image of the post; omitted for none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/image`.
+            package struct ImagePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/image/value1`.
+                package var value1: Components.Schemas.LinkCardImage
+                /// Creates a new `ImagePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                package init(value1: Components.Schemas.LinkCardImage) {
+                    self.value1 = value1
+                }
+                package init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try .init(from: decoder)
+                }
+                package func encode(to encoder: any Swift.Encoder) throws {
+                    try self.value1.encode(to: encoder)
+                }
+            }
+            /// The cover of an article, or the first image of the post; omitted for none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/StatusLinkedStatus/image`.
+            package var image: Components.Schemas.StatusLinkedStatus.ImagePayload?
+            /// Creates a new `StatusLinkedStatus`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - account:
+            ///   - createdAt:
+            ///   - title: The title of an article; omitted for any other post.
+            ///   - contentWarning: The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+            ///   - excerpt: The start of the text, or the summary of an article, as plain text of up to 200 characters;
+            ///   - language: The language of the texts, BCP 47; omitted when unknown.
+            ///   - sensitive: Whether the post has media that are marked sensitive; `image` is then omitted.
+            ///   - image: The cover of an article, or the first image of the post; omitted for none.
+            package init(
+                id: Components.Schemas.Id,
+                account: Components.Schemas.Account,
+                createdAt: Foundation.Date,
+                title: Swift.String? = nil,
+                contentWarning: Swift.String? = nil,
+                excerpt: Swift.String,
+                language: Swift.String? = nil,
+                sensitive: Swift.Bool,
+                image: Components.Schemas.StatusLinkedStatus.ImagePayload? = nil
+            ) {
+                self.id = id
+                self.account = account
+                self.createdAt = createdAt
+                self.title = title
+                self.contentWarning = contentWarning
+                self.excerpt = excerpt
+                self.language = language
+                self.sensitive = sensitive
+                self.image = image
+            }
+            package enum CodingKeys: String, CodingKey {
+                case id
+                case account
+                case createdAt = "created_at"
+                case title
+                case contentWarning = "content_warning"
+                case excerpt
+                case language
+                case sensitive
+                case image
+            }
+        }
         /// The media to attach, in order.
         ///
         /// - Remark: Generated from `#/components/schemas/StatusMediaInput`.
@@ -15760,7 +16129,8 @@ extension Components {
                 try self.value2.encode(to: encoder)
             }
         }
-        /// The status that a status quotes. Quotes are shown one level deep:
+        /// The status that a status quotes, in `quoted_status` when `state` is `accepted` or `legacy` and
+        /// left out otherwise. Quotes are shown one level deep:
         /// `quoted_status` has no `quote` of its own, and clients link to it instead.
         ///
         ///
@@ -16156,7 +16526,8 @@ extension Components {
         package typealias StatusText = Swift.String
         /// The voice chat room of the first link in a status's text to a room of this server
         /// (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-        /// that a start post announces, or one whose link a status shares. Present only for a signed-in
+        /// that a start post announces, or one whose link a status shares. An earlier link to an event, a
+        /// post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
         /// user of this server who sees the room; for anyone else it is omitted and the link stays a
         /// plain link. It does not change while the status is shown: the streams send no update of it.
         ///
@@ -17025,7 +17396,9 @@ extension Components {
             package var timelineAutoInsert: Swift.Bool?
             /// - Remark: Generated from `#/components/schemas/UpdatePreferencesRequest/link_card_size`.
             package var linkCardSize: Components.Schemas.LinkCardSize?
-            /// The languages that timelines show, at most 64; empty shows every language.
+            /// The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+            /// they compare.
+            ///
             ///
             /// - Remark: Generated from `#/components/schemas/UpdatePreferencesRequest/timeline_languages`.
             package var timelineLanguages: [Swift.String]?
@@ -17042,7 +17415,7 @@ extension Components {
             ///   - requireMediaDescription: Whether clients ask for a description before posting media without one.
             ///   - timelineAutoInsert: Whether the web client inserts new timeline posts without asking.
             ///   - linkCardSize:
-            ///   - timelineLanguages: The languages that timelines show, at most 64; empty shows every language.
+            ///   - timelineLanguages: The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
             package init(
                 locale: Swift.String? = nil,
                 localeFollowsBrowser: Swift.Bool? = nil,
@@ -17347,6 +17720,18 @@ extension Components {
             package var participantsCount: Swift.Int
             /// - Remark: Generated from `#/components/schemas/VoiceRoom/participants`.
             package var participants: [Components.Schemas.VoiceRoomParticipant]
+            /// Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+            /// `write:blocks`, and is omitted without them.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/VoiceRoom/blocks_participant`.
+            package var blocksParticipant: Swift.Bool?
+            /// Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+            /// `write:mutes`, and is omitted without them.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/VoiceRoom/mutes_participant`.
+            package var mutesParticipant: Swift.Bool?
             /// Whether the user may become a speaker in the room now without raising a hand
             /// (`POST /voice/rooms/{id}/speaker`): true for the host and the co-hosts, and for the
             /// participants with a permission to speak (a granted raised hand, a grant, or an invitation
@@ -17371,6 +17756,8 @@ extension Components {
             ///   - openedAt: When the room opened.
             ///   - participantsCount: How many people are in the room, the host included.
             ///   - participants:
+            ///   - blocksParticipant: Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+            ///   - mutesParticipant: Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
             ///   - canSpeak: Whether the user may become a speaker in the room now without raising a hand
             package init(
                 id: Components.Schemas.Id,
@@ -17385,6 +17772,8 @@ extension Components {
                 openedAt: Foundation.Date,
                 participantsCount: Swift.Int,
                 participants: [Components.Schemas.VoiceRoomParticipant],
+                blocksParticipant: Swift.Bool? = nil,
+                mutesParticipant: Swift.Bool? = nil,
                 canSpeak: Swift.Bool
             ) {
                 self.id = id
@@ -17399,6 +17788,8 @@ extension Components {
                 self.openedAt = openedAt
                 self.participantsCount = participantsCount
                 self.participants = participants
+                self.blocksParticipant = blocksParticipant
+                self.mutesParticipant = mutesParticipant
                 self.canSpeak = canSpeak
             }
             package enum CodingKeys: String, CodingKey {
@@ -17414,6 +17805,8 @@ extension Components {
                 case openedAt = "opened_at"
                 case participantsCount = "participants_count"
                 case participants
+                case blocksParticipant = "blocks_participant"
+                case mutesParticipant = "mutes_participant"
                 case canSpeak = "can_speak"
             }
         }
@@ -17842,9 +18235,19 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/VoiceRoomParticipant/hand_raised`.
             package var handRaised: Swift.Bool
-            /// Whether the user blocks the participant or the participant blocks the user.
+            /// When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+            /// answer the raised hands in this order.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/VoiceRoomParticipant/hand_raised_at`.
+            package var handRaisedAt: Foundation.Date?
+            /// Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
+            /// user blocks the participant; it never tells that the participant blocks the user, and is
+            /// false without `read:blocks` or `write:blocks`.
+            ///
             ///
             /// - Remark: Generated from `#/components/schemas/VoiceRoomParticipant/blocked`.
+            @available(*, deprecated)
             package var blocked: Swift.Bool
             /// Whether the microphone of the participant is on, in the `state` events of a room stream
             /// only. A `mic` event that comes later changes it. It is false for a listener.
@@ -17866,7 +18269,8 @@ extension Components {
             ///   - hosting: Whether the participant is the host.
             ///   - cohosting: Whether the participant is a co-host. The host is never a co-host.
             ///   - handRaised: Whether the participant raised a hand to speak.
-            ///   - blocked: Whether the user blocks the participant or the participant blocks the user.
+            ///   - handRaisedAt: When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+            ///   - blocked: Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
             ///   - microphoneOn: Whether the microphone of the participant is on, in the `state` events of a room stream
             ///   - session: The live session of the participant, in the `state` events of a room stream only; the
             package init(
@@ -17875,6 +18279,7 @@ extension Components {
                 hosting: Swift.Bool,
                 cohosting: Swift.Bool,
                 handRaised: Swift.Bool,
+                handRaisedAt: Foundation.Date? = nil,
                 blocked: Swift.Bool,
                 microphoneOn: Swift.Bool? = nil,
                 session: Swift.String? = nil
@@ -17884,6 +18289,7 @@ extension Components {
                 self.hosting = hosting
                 self.cohosting = cohosting
                 self.handRaised = handRaised
+                self.handRaisedAt = handRaisedAt
                 self.blocked = blocked
                 self.microphoneOn = microphoneOn
                 self.session = session
@@ -17894,6 +18300,7 @@ extension Components {
                 case hosting
                 case cohosting
                 case handRaised = "hand_raised"
+                case handRaisedAt = "hand_raised_at"
                 case blocked
                 case microphoneOn = "microphone_on"
                 case session
@@ -18323,10 +18730,11 @@ extension Components {
         }
         /// The data of the `removed`, `replaced`, and `ended` events of a voice chat room stream, after
         /// which the stream ends. The `reason` of `removed` is why the session left the room (`left`,
-        /// `moved`, `disconnected`, `removed`, `blocked`, `suspended`, `room_ended`), the one of `replaced` is
+        /// `moved`, `disconnected`, `removed`, `unavailable`, `suspended`, `room_ended`), the one of `replaced` is
         /// `replaced`, and the one of `ended` is why the room ended (`host`, `empty`,
         /// `host_disconnected`, `host_ineligible`, `moderator`, `time_limit`, `disabled`, `host_absent`,
-        /// `unattended`).
+        /// `unattended`). `unavailable` is that the user can no longer be in the room, for a reason the
+        /// server does not tell. `blocked` is no longer sent.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/VoiceStreamEnd`.
@@ -18338,6 +18746,7 @@ extension Components {
                 case disconnected = "disconnected"
                 case removed = "removed"
                 case blocked = "blocked"
+                case unavailable = "unavailable"
                 case suspended = "suspended"
                 case roomEnded = "room_ended"
                 case replaced = "replaced"

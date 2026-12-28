@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the card of a page of this server says the page is, in a post that links to it. -->
+    <string name="page_voice_room">Voice room</string>
+    <string name="page_event">Event</string>
+    <string name="page_post">Post</string>
+    <string name="page_article">Article</string>
+    <string name="page_profile">Profile</string>
+    <!-- What became of the room or the event, beside what it is. -->
+    <string name="page_ended">Ended</string>
+    <string name="page_canceled">Canceled</string>
+    <string name="page_date_open">Date poll open</string>
+    <string name="page_sensitive">Sensitive media</string>
+</resources>

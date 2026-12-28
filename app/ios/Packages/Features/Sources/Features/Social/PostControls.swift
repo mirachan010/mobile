@@ -32,9 +32,6 @@ struct SocialPostControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if contentVisible, let room = post.voiceRoomID, let openSocial {
-                Button("Open Voice Room", systemImage: "headphones") { openSocial.open(.voice(room)) }
-            }
             // The post itself shows a poll that takes no vote from the reader. This one turns into its results here.
             if contentVisible, item.takesVote(of: model.account.accountID), let poll = post.poll {
                 PollView(poll: poll, choices: Bindable(work).choices) { choices in

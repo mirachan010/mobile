@@ -94,7 +94,6 @@ data class PostRecord(
     val hasUnshownContent: Boolean = false,
     val visibility: PostVisibility? = null,
     val eventId: String? = null,
-    val voiceRoom: PostVoiceRoom? = null,
     val article: Article? = null,
     val allowsBoost: Boolean = true,
     val allowsReply: Boolean = true,
@@ -122,6 +121,8 @@ data class PostRecord(
     val filterTitles: List<String> = emptyList(),
     val language: String? = null,
     val card: PostLinkCard? = null,
+    /** The page of the reader's own server that the post links to, whose card takes the place of [card]. */
+    val page: LinkedPage? = null,
     val followedTags: List<String> = emptyList(),
     val reactions: List<PostReaction> = emptyList(),
     val quote: PostQuote? = null,
@@ -200,9 +201,6 @@ data class TimelinePost(val id: String, val boostedBy: Account?, val author: Acc
     /** The post's page on its server. */
     val url: String? get() = post.url
 }
-
-@Serializable
-data class PostVoiceRoom(val id: String, val name: String, val count: Int?, val open: Boolean)
 
 @Serializable
 data class PostLinkCard(

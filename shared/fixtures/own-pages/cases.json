@@ -1,0 +1,194 @@
+{
+  "origin": "https://my.example",
+  "cases": [
+    {
+      "name": "the link that ends the text is left out with the space before it",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come along! <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": "Come along!"
+    },
+    {
+      "name": "a link on a line of its own takes the line break along",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come along!<br><a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": "Come along!"
+    },
+    {
+      "name": "a paragraph that holds nothing else goes",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come along!</p><p><a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": "Come along!"
+    },
+    {
+      "name": "a text that is the link alone leaves nothing",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p><a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": ""
+    },
+    {
+      "name": "white space after the link does not keep it",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001</a> <br></p>",
+      "text": "Come"
+    },
+    {
+      "name": "a query, a fragment and the case of the host and the ID do not matter",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://MY.example:443/events/01890A5D-AC96-774B-BCCE-B30209990001?a=b#c\">https://MY.example:443/events/01890A5D-AC96-774B-BCCE-B30209990001?a=b#c</a></p>",
+      "text": "Come"
+    },
+    {
+      "name": "text after the link keeps it",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p><a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">This</a> is it</p>",
+      "text": "This is it"
+    },
+    {
+      "name": "a link to another page stays",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990002\">there</a></p>",
+      "text": "Come there"
+    },
+    {
+      "name": "a page under the page stays",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001/board\">there</a></p>",
+      "text": "Come there"
+    },
+    {
+      "name": "the same path on another server stays",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://other.example/events/01890a5d-ac96-774b-bcce-b30209990001\">there</a></p>",
+      "text": "Come there"
+    },
+    {
+      "name": "another port is another server",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"https://my.example:8443/events/01890a5d-ac96-774b-bcce-b30209990001\">there</a></p>",
+      "text": "Come there"
+    },
+    {
+      "name": "a scheme that is not of the web stays",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Come <a href=\"ftp://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">there</a></p>",
+      "text": "Come there"
+    },
+    {
+      "name": "a link in a list stays",
+      "page": {
+        "kind": "event",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<ul><li>Come <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">there</a></li></ul>",
+      "text": "Come there"
+    },
+    {
+      "name": "a room",
+      "page": {
+        "kind": "room",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Talk <a href=\"https://my.example/voice/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/voice/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": "Talk"
+    },
+    {
+      "name": "a post is found by its ID, whoever its address names",
+      "page": {
+        "kind": "post",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Read <a href=\"https://my.example/@renamed/status/01890a5d-ac96-774b-bcce-b30209990001\">https://my.example/@renamed/status/01890a5d-ac96-774b-bcce-b30209990001</a></p>",
+      "text": "Read"
+    },
+    {
+      "name": "a post on the address of an event stays",
+      "page": {
+        "kind": "post",
+        "id": "01890a5d-ac96-774b-bcce-b30209990001"
+      },
+      "html": "<p>Read <a href=\"https://my.example/events/01890a5d-ac96-774b-bcce-b30209990001\">it</a></p>",
+      "text": "Read it"
+    },
+    {
+      "name": "a profile of this server",
+      "page": {
+        "kind": "profile",
+        "handle": "@alice"
+      },
+      "html": "<p>Meet <a href=\"https://my.example/@Alice\">https://my.example/@Alice</a></p>",
+      "text": "Meet"
+    },
+    {
+      "name": "a profile of this server with its domain",
+      "page": {
+        "kind": "profile",
+        "handle": "@alice"
+      },
+      "html": "<p>Meet <a href=\"https://my.example/@alice@my.example\">https://my.example/@alice@my.example</a></p>",
+      "text": "Meet"
+    },
+    {
+      "name": "a profile of another server",
+      "page": {
+        "kind": "profile",
+        "handle": "@carol@remote.example"
+      },
+      "html": "<p>Meet <a href=\"https://my.example/@carol@remote.example\">https://my.example/@carol@remote.example</a></p>",
+      "text": "Meet"
+    },
+    {
+      "name": "a profile of another server needs its domain",
+      "page": {
+        "kind": "profile",
+        "handle": "@carol@remote.example"
+      },
+      "html": "<p>Meet <a href=\"https://my.example/@carol\">Carol</a></p>",
+      "text": "Meet Carol"
+    },
+    {
+      "name": "a mention is no link to the profile",
+      "page": {
+        "kind": "profile",
+        "handle": "@alice"
+      },
+      "html": "<p>Meet <a href=\"https://my.example/@alice\" class=\"u-url mention\">@alice</a></p>",
+      "text": "Meet @alice"
+    }
+  ]
+}

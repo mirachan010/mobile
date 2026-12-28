@@ -65,7 +65,8 @@ public data class UpdatePreferencesRequest(
   @SerialName("link_card_size")
   public val linkCardSize: LinkCardSize? = null,
   /**
-   * The languages that timelines show, at most 64; empty shows every language.
+   * The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+   * they compare.
    */
   @SerialName("timeline_languages")
   public val timelineLanguages: List<String>? = null,

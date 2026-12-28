@@ -15,7 +15,6 @@
         <item quantity="one">%1$d Person nimmt teil</item>
         <item quantity="other">%1$d Personen nehmen teil</item>
     </plurals>
-    <string name="voice_ended">Dieser Sprachraum wurde beendet</string>
     <string name="voice_join">Beitreten</string>
     <string name="poll_vote">Abstimmen</string>
     <plurals name="poll_votes">
