@@ -9,7 +9,7 @@ import dev.mycroblog.core.model.TextRun
 
 /**
  * What a notification of [type] says, with the emoji of the name of its [account]. [others] is how many more people
- * did the same.
+ * did the same. It is empty for a type that this app does not know, whose notifications are shown nowhere.
  */
 @Composable
 fun noticeText(type: String, account: Account?, others: Int = 0): List<ContentRun> =
@@ -19,7 +19,7 @@ fun noticeText(type: String, account: Account?, others: Int = 0): List<ContentRu
 fun Resources.noticeText(type: String, account: Account?, others: Int = 0): List<ContentRun> {
     val sentence = sentence(type)
     if (sentence == null) {
-        val kind = getString(kind(type))
+        val kind = getString(kind(type) ?: return emptyList())
         return if (account == null) listOf(TextRun(kind)) else account.displayName + TextRun(" · $kind")
     }
     val actor = account?.displayName ?: listOf(TextRun(getString(R.string.notice_someone)))
@@ -48,7 +48,7 @@ private fun sentence(type: String): Int? = when (type) {
     else -> null
 }
 
-private fun kind(type: String): Int = when (type) {
+private fun kind(type: String): Int? = when (type) {
     "poll_closed" -> R.string.notice_kind_poll_closed
     "moderation_notice" -> R.string.notice_kind_moderation_notice
     "report_resolved" -> R.string.notice_kind_report_resolved
@@ -86,10 +86,12 @@ private fun kind(type: String): Int = when (type) {
     "event_started" -> R.string.notice_kind_event_started
     "event_room_unavailable" -> R.string.notice_kind_event_room_unavailable
     "event_board_posted" -> R.string.notice_kind_event_board_posted
+    "event_attendance_ended" -> R.string.notice_kind_event_attendance_ended
+    "event_blocked_attendee" -> R.string.notice_kind_event_blocked_attendee
     "reply_request" -> R.string.notice_kind_reply_request
     "boost_request" -> R.string.notice_kind_boost_request
     "quote_request" -> R.string.notice_kind_quote_request
     "interaction_accepted" -> R.string.notice_kind_interaction_accepted
     "interaction_rejected" -> R.string.notice_kind_interaction_rejected
-    else -> R.string.notice_kind_unknown
+    else -> null
 }

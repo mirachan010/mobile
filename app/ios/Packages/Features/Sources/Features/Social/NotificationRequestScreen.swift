@@ -23,7 +23,7 @@ struct NotificationRequestScreen: View {
                 .disabled(updating)
             }
             if let failure { Text(verbatim: failure).foregroundStyle(.red) }
-            ForEach(rows.items) { item in
+            ForEach(rows.items.filter { $0.type != .unknown }) { item in
                 if let post = item.status?.post {
                     NavigationLink(value: SocialRoute.thread(post.id)) { NotificationSummary(item: item) }
                 } else if let event = item.eventID {

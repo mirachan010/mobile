@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a notification tells of. A type this version does not know reads as a new notification.
+/// What a notification tells of. One of a type that this version does not know is shown nowhere.
 public enum NotificationKind: String, Sendable, CaseIterable {
     case follow
     case followRequest = "follow_request"
@@ -47,6 +47,8 @@ public enum NotificationKind: String, Sendable, CaseIterable {
     case eventReminder = "event_reminder"
     case eventStarted = "event_started"
     case eventRoomUnavailable = "event_room_unavailable"
+    case eventAttendanceEnded = "event_attendance_ended"
+    case eventBlockedAttendee = "event_blocked_attendee"
     case eventBoardPosted = "event_board_posted"
     case replyRequest = "reply_request"
     case boostRequest = "boost_request"
@@ -101,6 +103,10 @@ public struct NotificationSnapshot: Sendable, Hashable {
         self.hasOlder = hasOlder
         self.wasLoaded = wasLoaded
     }
+
+    /// How many unread notifications the reader is told of: those of a type that this version does not know are shown
+    /// nowhere, and do not count as far as they are loaded.
+    public var shownUnreadCount: Int { max(0, unreadCount - items.count { $0.type == .unknown && !$0.isRead }) }
 
     public static let empty = NotificationSnapshot(items: [], unreadCount: 0, hasOlder: false, wasLoaded: false)
 }

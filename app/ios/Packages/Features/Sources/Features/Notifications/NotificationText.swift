@@ -23,7 +23,8 @@ extension NotificationItem {
         case .voiceRoomStarted, .voiceRoomInvited: "headphones"
         case .eventInvited, .eventScheduleConfirmed, .eventChanged, .eventReminder, .eventStarted, .eventBoardPosted:
             "calendar"
-        case .eventCanceled, .eventRoomUnavailable: "calendar.badge.exclamationmark"
+        case .eventBlockedAttendee: "person.crop.circle.badge.exclamationmark"
+        case .eventCanceled, .eventRoomUnavailable, .eventAttendanceEnded: "calendar.badge.exclamationmark"
         case .moderationNotice, .appealDecided, .hookAppealDecided, .adminAppeal, .adminHookAppeal:
             "checkmark.shield"
         case .reportResolved, .adminReport: "flag"
@@ -89,6 +90,8 @@ extension NotificationItem {
         case .eventReminder: "An event starts soon"
         case .eventStarted: "An event has started"
         case .eventRoomUnavailable: "The voice room of an event is not available"
+        case .eventAttendanceEnded: "You can no longer attend an event"
+        case .eventBlockedAttendee: "Someone you block may attend the same event"
         default: nil
         }
     }

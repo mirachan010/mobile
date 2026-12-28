@@ -169,6 +169,8 @@ public struct PushMessage: Sendable {
         case .eventReminder: String(localized: "An event starts soon")
         case .eventStarted: String(localized: "An event has started")
         case .eventRoomUnavailable: String(localized: "The voice room of an event is not available")
+        case .eventAttendanceEnded: String(localized: "You can no longer attend an event")
+        case .eventBlockedAttendee: String(localized: "Someone you block may attend the same event")
         case .moderationNotice: String(localized: "Notice from the moderators")
         case .reportResolved: String(localized: "Your report was resolved")
         case .appealDecided: String(localized: "Your appeal was decided")

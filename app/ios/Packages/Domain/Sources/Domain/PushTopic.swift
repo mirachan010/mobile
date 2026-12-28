@@ -11,6 +11,9 @@ public enum PushTopic: String, CaseIterable, Sendable {
         .supporterPlanRetired, .supporterServiceClosure, .autoDeleteLimit,
     ]
 
+    /// The types that a server before 0.5.0 does not know. It refuses a subscription that names one.
+    public static let newest: [NotificationKind] = [.eventAttendanceEnded, .eventBlockedAttendee]
+
     public var kinds: [NotificationKind] {
         switch self {
         case .mentions: [.mention, .quote]
@@ -25,7 +28,7 @@ public enum PushTopic: String, CaseIterable, Sendable {
             [
                 .eventInvited, .eventScheduleConfirmed, .eventChanged, .eventCanceled, .eventReminder, .eventStarted,
                 .eventRoomUnavailable, .eventBoardPosted,
-            ]
+            ] + Self.newest
         case .voice: [.voiceRoomInvited, .voiceRoomStarted]
         case .notices:
             [.moderationNotice, .reportResolved, .appealDecided, .announcement, .serviceClosure] + Self.later

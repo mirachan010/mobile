@@ -14,9 +14,10 @@ internal data class NotificationGroup(val key: String, val items: List<Notificat
 /** Whether it speaks to the reader. */
 internal val NotificationItem.isMention get() = type == "mention" || type == "quote" || type == "status"
 
+/** The rows of the list, without the notifications of a type that this app does not know. */
 internal fun groupNotifications(rows: List<NotificationItem>, mentions: Boolean): List<NotificationGroup> =
     rows.asSequence()
-        .filter { !mentions || it.isMention }
+        .filter { it.known && (!mentions || it.isMention) }
         .groupBy {
             val post = it.post?.post
             if (post != null && post.filterLabel == null && (it.type == "favourite" || it.type == "boost")) {

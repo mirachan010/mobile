@@ -937,6 +937,7 @@
 "Skin Tone" = "膚色";
 "Small" = "小";
 "Someone" = "某人";
+"Someone you block may attend the same event" = "你封鎖的人可能會參加同一個活動";
 "Spam" = "垃圾訊息";
 "Speaker" = "發言者";
 "Speakers" = "發言者";
@@ -1166,6 +1167,7 @@
 "You block the new account, so you still follow the old one." = "你封鎖了新帳號，因此你仍跟隨舊帳號。";
 "You can add only accounts you follow." = "只能加入你跟隨的帳號。";
 "You can appeal once. Moderators will receive the text you submit." = "你只能申訴一次。管理員會收到你提交的內容。";
+"You can no longer attend an event" = "你已無法參加某個活動";
 "You can post again. The original post was not published." = "你可以再次發布貼文了。原始貼文並未發布。";
 "You don’t follow this account." = "你沒有跟隨這個帳號。";
 "You have no badges." = "你沒有徽章。";

@@ -937,6 +937,7 @@
 "Skin Tone" = "肌の色";
 "Small" = "小";
 "Someone" = "誰か";
+"Someone you block may attend the same event" = "ブロック中の人が同じイベントに参加する可能性があります";
 "Spam" = "スパム";
 "Speaker" = "スピーカー";
 "Speakers" = "スピーカー";
@@ -1166,6 +1167,7 @@
 "You block the new account, so you still follow the old one." = "引っ越し先をブロックしているため、元のアカウントのフォローを続けています。";
 "You can add only accounts you follow." = "追加できるのはフォロー中のアカウントだけです。";
 "You can appeal once. Moderators will receive the text you submit." = "異議申し立ては1回のみ可能です。送信した内容はモデレーターに届きます。";
+"You can no longer attend an event" = "イベントに参加できなくなりました";
 "You can post again. The original post was not published." = "再び投稿できるようになりました。元の投稿は公開されていません。";
 "You don’t follow this account." = "フォローしていないアカウントです。";
 "You have no badges." = "バッジはありません。";

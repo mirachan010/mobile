@@ -12,6 +12,7 @@ import dev.mycroblog.core.api.models.NotificationIdsRequest
 import dev.mycroblog.core.api.models.NotificationMarker
 import dev.mycroblog.core.api.models.NotificationMarkerUpdate
 import dev.mycroblog.core.api.models.NotificationRequestSummary
+import dev.mycroblog.core.api.models.NotificationType
 import dev.mycroblog.core.api.queryValue
 import dev.mycroblog.core.data.store.AccountEntity
 import dev.mycroblog.core.data.store.NOTIFICATIONS
@@ -181,6 +182,7 @@ class NotificationRepository @Inject constructor(
                 NotificationItem(
                     row.id, row.type, row.createdAt, row.seen, actor, status, row.eventId, row.voiceRoomId,
                     row.details?.let(details::decode) ?: NotificationDetails(),
+                    known = row.type in notificationTypes,
                 )
             }
         }.distinctUntilChanged().flowOn(Dispatchers.Default)
@@ -193,9 +195,12 @@ class NotificationRepository @Inject constructor(
     override fun account(context: ReaderContext, id: String): Flow<Account?> = dao.accountData(context.key, id)
         .map { it?.let(authors::decode) }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
+    /** The server counts what is unread of a type that this app does not know. It is left out as far as it is loaded. */
     override fun state(context: ReaderContext): Flow<StoredNotifications> = dao.observeNotifications(context.key)
-        .map { StoredNotifications(it?.loaded == true, it?.nextCursor != null, it?.unread ?: 0) }
-        .distinctUntilChanged()
+        .combine(dao.unreadNotificationsBeside(context.key, notificationTypes)) { state, unknown ->
+            val unread = ((state?.unread ?: 0) - unknown).coerceAtLeast(0)
+            StoredNotifications(state?.loaded == true, state?.nextCursor != null, unread)
+        }.distinctUntilChanged()
 
     override fun unread(): Flow<Map<String, Int>> = dao.unreadNotifications()
         .map { rows -> rows.associate { it.context to it.unread } }.distinctUntilChanged()
@@ -586,6 +591,10 @@ private data class NotificationsRead(
     @SerialName("unread_count") val unread: Long,
 )
 
+/** The types of notifications that this app knows. It words every one of them. */
+val notificationTypes: Set<String> =
+    NotificationType.entries.filter { it != NotificationType.UNRECOGNIZED }.mapTo(mutableSetOf()) { it.value }
+
 /** Values only: the screens word them in the reader's language. */
 internal fun Notification.details(): NotificationDetails {
     val base = NotificationDetails(
@@ -594,7 +603,7 @@ internal fun Notification.details(): NotificationDetails {
         movedTo = accountMove?.target?.id?.toString(),
         announcementId = announcement?.id?.toString(),
         reaction = reaction?.let { PostReaction(it.name, 1, false, it.shortcode, it.domain, it.emoji?.toModel()) },
-        subject = event?.title ?: voiceRoom?.name ?: announcement?.title,
+        subject = event?.title ?: eventTitle ?: voiceRoom?.name ?: announcement?.title,
         exportUntil = serviceClosure?.exportUntil?.toEpochMilliseconds(),
         followersLost = relationshipSeverance?.followersLost,
         followingLost = relationshipSeverance?.followingLost,

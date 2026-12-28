@@ -1,17 +1,22 @@
 package dev.mycroblog.app
 
+import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.os.Bundle
+import dev.mycroblog.core.data.ReceivedPush
+import dev.mycroblog.core.data.notificationTypes
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.SignedInAccount
+import dev.mycroblog.core.social.noticeText
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -53,5 +58,19 @@ class PushNotificationsTest {
         val item = NotificationItem("a", "follow", 0, read = true, account = null, post = null)
         PushNotifications(app).update("one", "one/a", account, item)
         assertEquals(setOf("one/b"), shown)
+    }
+
+    @Test
+    fun aMessageOfAnUnknownTypeShowsNothing() = runBlocking {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val account = SignedInAccount("https://example.social", "me", "me", "Me")
+        PushNotifications(app).post("one", ReceivedPush(account, "a", "From the future", "made_up_type"))
+        assertEquals(emptySet<String>(), shown)
+    }
+
+    /** A type that is not known is shown nowhere, so an import of the API must not bring one without its words. */
+    @Test
+    fun everyTypeOfTheServerHasItsWords() {
+        assertEquals(emptyList<String>(), notificationTypes.filter { app.resources.noticeText(it, null).isEmpty() })
     }
 }

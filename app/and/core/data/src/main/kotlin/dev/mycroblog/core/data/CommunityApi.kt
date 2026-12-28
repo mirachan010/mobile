@@ -200,7 +200,7 @@ internal suspend fun HttpClient.community(feed: SocialFeed, cursor: String?): Co
                     val info = CommunityDetails.NotificationRequest(request.notificationsCount, null)
                     add(CommunityEntry(feed.value, info, request.account))
                 }
-                for (item in page.items) {
+                for (item in page.items.filter { it.type.value in notificationTypes }) {
                     val info = CommunityDetails.PendingNotification(
                         item.createdAt.toEpochMilliseconds(),
                         item.type.value,

@@ -14,6 +14,8 @@ data class NotificationItem(
     val eventId: String? = null,
     val voiceRoomId: String? = null,
     val details: NotificationDetails = NotificationDetails(),
+    /** Whether this app knows the type. One that it does not know is read with the others, and shown nowhere. */
+    val known: Boolean = true,
 )
 
 /** What a notification tells besides its account and post, as values that the screen words in the reader's language. */

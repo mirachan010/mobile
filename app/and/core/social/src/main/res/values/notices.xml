@@ -36,10 +36,11 @@
     <string name="notice_kind_event_started">Event started</string>
     <string name="notice_kind_event_room_unavailable">Event voice chat unavailable</string>
     <string name="notice_kind_event_board_posted">New event board post</string>
+    <string name="notice_kind_event_attendance_ended">You can no longer attend an event</string>
+    <string name="notice_kind_event_blocked_attendee">Someone you block may attend the same event</string>
     <string name="notice_kind_reply_request">Reply awaiting approval</string>
     <string name="notice_kind_boost_request">Boost awaiting approval</string>
     <string name="notice_kind_quote_request">Quote awaiting approval</string>
     <string name="notice_kind_interaction_accepted">Interaction approved</string>
     <string name="notice_kind_interaction_rejected">Interaction declined</string>
-    <string name="notice_kind_unknown">Notification</string>
 </resources>
