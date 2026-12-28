@@ -85,7 +85,7 @@ public data class Event(
    * it back to `manual` keeps every approval.
    */
   @SerialName("attendee_approval")
-  public val attendeeApproval: EventAttendeeApproval,
+  public val attendeeApproval: EventAttendeeApproval? = null,
   @SerialName("places")
   public val places: List<EventPlace>,
   /**

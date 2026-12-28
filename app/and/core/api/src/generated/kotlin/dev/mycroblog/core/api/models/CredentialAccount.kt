@@ -199,7 +199,7 @@ public data class CredentialAccount(
    * actor carries them to other servers as `attributionDomains`.
    */
   @SerialName("attribution_domains")
-  public val attributionDomains: List<String>,
+  public val attributionDomains: List<String>? = null,
   /**
    * The profile as the user typed it, for editing.
    */

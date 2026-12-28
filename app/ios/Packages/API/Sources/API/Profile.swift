@@ -41,7 +41,7 @@ extension ProfileDraft {
         aiOptOut = settings.aiOptOut
         feed = settings.feedFollowsIndexable ? nil : settings.feedEnabled
         follows = settings.followsVisibility.rawValue
-        domains = settings.attributionDomains.joined(separator: "\n")
+        domains = (settings.attributionDomains ?? []).joined(separator: "\n")
     }
 
     /// Only send changes. Setting feed_enabled even to its current value overrides inheritance.

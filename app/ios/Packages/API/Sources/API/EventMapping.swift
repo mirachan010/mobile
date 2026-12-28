@@ -3,18 +3,17 @@ import Foundation
 import GeneratedAPI
 
 extension EventInfo {
-    package init(_ event: Components.Schemas.Event) throws {
-        guard let state = EventState(rawValue: event.state.rawValue),
-            let audience = EventAudience(rawValue: event.visibility.rawValue),
-            let writers = EventWriters(rawValue: event.boardWriters.rawValue)
-        else { throw TimelineLoadError.invalidAnswer }
+    /// A value this app does not know reads as the one that lets the fewest in. An edit sends only what it changes, so it
+    /// stays on the server.
+    package init(_ event: Components.Schemas.Event) {
+        let state = EventState(rawValue: event.state.rawValue) ?? .scheduled
         var settings = EventDraft(schedule: .unchanged)
         settings.title = event.title
         settings.details = event.description
-        settings.audience = audience
+        settings.audience = EventAudience(rawValue: event.visibility.rawValue) ?? .invited
         settings.zone = event.timeZone
         settings.capacity = event.capacity
-        settings.writers = writers
+        settings.writers = EventWriters(rawValue: event.boardWriters.rawValue) ?? .organizer
         settings.discloseToViewers = event.placeDisclosure == .viewers
         settings.automaticApproval = event.attendeeApproval == .automatic
         settings.places = event.places.compactMap { place in

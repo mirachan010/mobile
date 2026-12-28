@@ -19,14 +19,14 @@ extension APIClient: EventService {
                 if items.count < page.value2.items.count { cursor = nil }
             }
             // An event with a value that this version does not know is left out, not the page.
-            return ItemsPage(items.compactMap { try? EventInfo($0) }, cursor: cursor)
+            return ItemsPage(items.filter { $0.state != .unrecognized }.map { EventInfo($0) }, cursor: cursor)
         case .default(let status, let problem): throw Self.timelineError(status: status, problem)
         }
     }
 
     public func event(_ id: String) async throws -> EventInfo {
         switch try await generated.getEvent(path: .init(id: id)) {
-        case .ok(let response): return try EventInfo(response.body.json)
+        case .ok(let response): return EventInfo(try response.body.json)
         case .default(let status, let problem): throw Self.timelineError(status: status, problem)
         }
     }
@@ -35,7 +35,7 @@ extension APIClient: EventService {
         guard draft.isValid(editing: false) else { throw TimelineLoadError.invalidAnswer }
         let request = try Components.Schemas.EventCreate(draft)
         switch try await generated.createEvent(headers: .init(idempotencyKey: key), body: .json(request)) {
-        case .created(let response): return try EventInfo(response.body.json)
+        case .created(let response): return EventInfo(try response.body.json)
         case .default(let status, let problem): throw Self.timelineError(status: status, problem)
         }
     }
@@ -55,7 +55,7 @@ extension APIClient: EventService {
             switch try await generated.updateEvent(
                 path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(request))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .cancel(let note):
@@ -63,7 +63,7 @@ extension APIClient: EventService {
                 path: .init(id: id), headers: .init(idempotencyKey: key),
                 body: .json(.init(note: note.isEmpty ? nil : note)))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .answer(let value):
@@ -73,21 +73,21 @@ extension APIClient: EventService {
             switch try await generated.answerEvent(
                 path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(.init(answer: answer)))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .coorganizer(let person, true):
             switch try await generated.assignEventCoorganizer(
                 path: .init(id: id, accountId: person), headers: .init(idempotencyKey: key))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .coorganizer(let person, false):
             switch try await generated.removeEventCoorganizer(
                 path: .init(id: id, accountId: person), headers: .init(idempotencyKey: key))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .approval(let person, true):
@@ -148,7 +148,7 @@ extension APIClient: EventService {
             switch try await generated.confirmEventCandidate(
                 path: .init(id: id, candidateId: candidate), headers: .init(idempotencyKey: key))
             {
-            case .ok(let response): return try EventInfo(response.body.json)
+            case .ok(let response): return EventInfo(try response.body.json)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         }
@@ -241,7 +241,7 @@ extension APIClient: EventService {
         case .ok(let response):
             let page = try response.body.json
             let items = page.value2.items
-            guard items.allSatisfy({ $0.eventBoard?.value1.eventId == id }) else {
+            guard items.allSatisfy({ $0.eventBoard == nil || $0.eventBoard?.value1.eventId == id }) else {
                 throw TimelineLoadError.invalidAnswer
             }
             return PostPage(

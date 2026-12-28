@@ -66,8 +66,8 @@ extension Instance {
         maxScheduleDays = instance.limits.drafts?.scheduledPostMaxLeadDays
         requireMediaDescription = instance.limits.requireMediaDescription
         navigation = ServerNavigation(
-            bar: instance.navigation.bar.filter { $0 != .unrecognized }.map(\.rawValue),
-            menu: instance.navigation.menu.filter { $0 != .unrecognized }.map(\.rawValue),
+            bar: (instance.navigation?.bar ?? []).filter { $0 != .unrecognized }.map(\.rawValue),
+            menu: (instance.navigation?.menu ?? []).filter { $0 != .unrecognized }.map(\.rawValue),
             voiceEnabled: instance.voiceEnabled,
             supporters: InstanceAudience(instance.supporterListVisibility),
             plansEnabled: instance.supportersEnabled, tipsEnabled: instance.tipsEnabled,

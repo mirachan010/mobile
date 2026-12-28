@@ -1,3 +1,5 @@
+import { assertAnswered, servers } from './api-servers.mjs';
+
 // Both clients and their tests use this subset of the bundled API (ADR-0003).
 // Add an operationId here and run task api:generate when a feature starts using it.
 const operations = [
@@ -11,31 +13,16 @@ const operations = [
   'createCustomEmojiRequest',
   'withdrawCustomEmojiRequest',
   'getInstanceOverview',
-  'getInstanceDocument',
   'listInstanceDomainActions',
-  'getInstanceCostTotals',
-  'getInstanceIncomeTotals',
-  'getInstanceExchangeRates',
-  'listSupporterPlans',
   'listInstanceSupporters',
-  'getInstanceTipAmounts',
   'listAccountAliases',
-  'addAccountAlias',
-  'removeAccountAlias',
   'getAutoDeletePolicy',
-  'updateAutoDeletePolicy',
-  'previewAutoDeletePolicy',
   'listBadgeChoices',
   'updateBadgeChoice',
   'getNotificationPolicy',
   'updateNotificationPolicy',
   'getSupporterListing',
   'updateSupporterListing',
-  'listSessions',
-  'revokeOtherSessions',
-  'revokeSession',
-  'listAuthorizedApps',
-  'revokeAuthorizedApp',
   'lookupAccount',
   'listAccountSuggestions',
   'listAccountLists',
@@ -61,18 +48,11 @@ const operations = [
   'lookupStatus',
   'setStatusInteractionPolicy',
   'getTag',
-  'getKeywordFilter',
   'listFeaturedTags',
   'setFeaturedTags',
   'getAnnouncement',
   'listAnnouncementHistory',
-  'getFinanceCostTotals',
-  'getFinanceIncomeTotals',
-  'getFinanceExchangeRates',
   'getOwnSupporterSubscription',
-  'listOwnInvites',
-  'createOwnInvite',
-  'revokeOwnInvite',
   'getInstance',
   'verifyAccountCredentials',
   'searchAccounts',
@@ -279,18 +259,24 @@ export function scopedDocument(document, ids = operations) {
   return { ...document, paths, components };
 }
 
-// Members that the document requires of an answer and servers of an earlier release leave out. The clients read an answer
-// without them as one that says nothing about them.
-const later = { PushSubscription: ['notifications_read'] };
-
-/** Makes the members `names` of each schema optional. One that the document does not require fails, to be removed here. */
-export function optionalMembers(document, names = later) {
+/**
+ * Makes the members `names` of each schema optional: those that the document requires of an answer and servers of an
+ * earlier release leave out. The clients read an answer without them as one that says nothing about them.
+ */
+export function optionalMembers(document, names) {
   const schemas = { ...document.components.schemas };
   for (const [schema, members] of Object.entries(names)) {
-    const required = schemas[schema]?.required ?? [];
-    const unknown = members.filter((name) => !required.includes(name));
-    if (unknown.length) throw new Error(`Not required of ${schema}: ${unknown.join(', ')}`);
-    schemas[schema] = { ...schemas[schema], required: required.filter((name) => !members.includes(name)) };
+    const left = new Set(members);
+    // The members of a schema of several parts are in those that have no name of their own.
+    const relax = (part) => {
+      if (part.$ref) return part;
+      const relaxed = { ...part };
+      if (part.required) relaxed.required = part.required.filter((name) => !(members.includes(name) && (left.delete(name) || true)));
+      if (part.allOf) relaxed.allOf = part.allOf.map(relax);
+      return relaxed;
+    };
+    schemas[schema] = relax(schemas[schema] ?? {});
+    if (left.size) throw new Error(`Not required of ${schema}: ${[...left].join(', ')}`);
   }
   return { ...document, components: { ...document.components, schemas } };
 }
@@ -306,6 +292,8 @@ export function openEnums(value) {
 
 if (import.meta.main) {
   const source = Bun.YAML.parse(await Bun.file(new URL('../../shared/api/openapi.yaml', import.meta.url)).text());
-  const document = optionalMembers(scopedDocument(source));
+  const { absent, since } = servers();
+  assertAnswered(since);
+  const document = optionalMembers(scopedDocument(source), absent);
   process.stdout.write(JSON.stringify(process.argv.includes('--open-enums') ? openEnums(document) : document));
 }

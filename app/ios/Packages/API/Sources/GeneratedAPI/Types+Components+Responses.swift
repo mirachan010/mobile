@@ -264,55 +264,6 @@ extension Components {
                 self.body = body
             }
         }
-        package struct OwnInvite: Sendable, Hashable {
-            /// - Remark: Generated from `#/components/responses/OwnInvite/headers`.
-            package struct Headers: Sendable, Hashable {
-                /// The caching policy. Anonymous public GETs are cacheable by shared caches.
-                ///
-                /// - Remark: Generated from `#/components/responses/OwnInvite/headers/Cache-Control`.
-                package var cacheControl: Components.Headers.CacheControl?
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - cacheControl: The caching policy. Anonymous public GETs are cacheable by shared caches.
-                package init(cacheControl: Components.Headers.CacheControl? = nil) {
-                    self.cacheControl = cacheControl
-                }
-            }
-            /// Received HTTP response headers
-            package var headers: Components.Responses.OwnInvite.Headers
-            /// - Remark: Generated from `#/components/responses/OwnInvite/content`.
-            @frozen package enum Body: Sendable, Hashable {
-                /// - Remark: Generated from `#/components/responses/OwnInvite/content/application\/json`.
-                case json(Components.Schemas.OwnInvite)
-                /// The associated value of the enum case if `self` is `.json`.
-                ///
-                /// - Throws: An error if `self` is not `.json`.
-                /// - SeeAlso: `.json`.
-                package var json: Components.Schemas.OwnInvite {
-                    get throws {
-                        switch self {
-                        case let .json(body):
-                            return body
-                        }
-                    }
-                }
-            }
-            /// Received HTTP response body
-            package var body: Components.Responses.OwnInvite.Body
-            /// Creates a new `OwnInvite`.
-            ///
-            /// - Parameters:
-            ///   - headers: Received HTTP response headers
-            ///   - body: Received HTTP response body
-            package init(
-                headers: Components.Responses.OwnInvite.Headers = .init(),
-                body: Components.Responses.OwnInvite.Body
-            ) {
-                self.headers = headers
-                self.body = body
-            }
-        }
         package struct Conversation: Sendable, Hashable {
             /// - Remark: Generated from `#/components/responses/Conversation/headers`.
             package struct Headers: Sendable, Hashable {
@@ -522,64 +473,6 @@ extension Components {
             package init(
                 headers: Components.Responses.CustomEmojiRequestProblem.Headers = .init(),
                 body: Components.Responses.CustomEmojiRequestProblem.Body
-            ) {
-                self.headers = headers
-                self.body = body
-            }
-        }
-        package struct InvitesNotAllowedProblem: Sendable, Hashable {
-            /// - Remark: Generated from `#/components/responses/InvitesNotAllowedProblem/headers`.
-            package struct Headers: Sendable, Hashable {
-                /// The locale of `title` and `detail`.
-                ///
-                /// - Remark: Generated from `#/components/responses/InvitesNotAllowedProblem/headers/Content-Language`.
-                package var contentLanguage: Swift.String?
-                /// The caching policy. Anonymous public GETs are cacheable by shared caches.
-                ///
-                /// - Remark: Generated from `#/components/responses/InvitesNotAllowedProblem/headers/Cache-Control`.
-                package var cacheControl: Components.Headers.CacheControl?
-                /// Creates a new `Headers`.
-                ///
-                /// - Parameters:
-                ///   - contentLanguage: The locale of `title` and `detail`.
-                ///   - cacheControl: The caching policy. Anonymous public GETs are cacheable by shared caches.
-                package init(
-                    contentLanguage: Swift.String? = nil,
-                    cacheControl: Components.Headers.CacheControl? = nil
-                ) {
-                    self.contentLanguage = contentLanguage
-                    self.cacheControl = cacheControl
-                }
-            }
-            /// Received HTTP response headers
-            package var headers: Components.Responses.InvitesNotAllowedProblem.Headers
-            /// - Remark: Generated from `#/components/responses/InvitesNotAllowedProblem/content`.
-            @frozen package enum Body: Sendable, Hashable {
-                /// - Remark: Generated from `#/components/responses/InvitesNotAllowedProblem/content/application\/problem+json`.
-                case applicationProblemJson(Components.Schemas.InvitesNotAllowedProblem)
-                /// The associated value of the enum case if `self` is `.applicationProblemJson`.
-                ///
-                /// - Throws: An error if `self` is not `.applicationProblemJson`.
-                /// - SeeAlso: `.applicationProblemJson`.
-                package var applicationProblemJson: Components.Schemas.InvitesNotAllowedProblem {
-                    get throws {
-                        switch self {
-                        case let .applicationProblemJson(body):
-                            return body
-                        }
-                    }
-                }
-            }
-            /// Received HTTP response body
-            package var body: Components.Responses.InvitesNotAllowedProblem.Body
-            /// Creates a new `InvitesNotAllowedProblem`.
-            ///
-            /// - Parameters:
-            ///   - headers: Received HTTP response headers
-            ///   - body: Received HTTP response body
-            package init(
-                headers: Components.Responses.InvitesNotAllowedProblem.Headers = .init(),
-                body: Components.Responses.InvitesNotAllowedProblem.Body
             ) {
                 self.headers = headers
                 self.body = body

@@ -330,6 +330,10 @@ mobile_api_workdir() {
     rm -rf "$work"
     fail "could not select the mobile operations from shared/api/openapi.yaml: check scripts/check/api-scope.mjs."
   }
+  bun "$ROOT/scripts/check/api-answers.mjs" --check || {
+    rm -rf "$work"
+    fail "the answers of servers of other versions are not those of shared/api/openapi.yaml: see above."
+  }
   printf '%s\n' "$work"
 }
 

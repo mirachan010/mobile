@@ -42,7 +42,7 @@ internal fun Event.info(): EventInfo {
             visibility.value,
             placeDisclosure.value,
             boardWriters.value,
-            attendeeApproval.value,
+            (attendeeApproval ?: EventAttendeeApproval.MANUAL).value,
             visible,
         ),
         EventDate(startsAt.toEpochMilliseconds(), endsAt.toEpochMilliseconds()),

@@ -118,7 +118,7 @@ extension APIClient: AccountTools {
     public func notificationRules() async throws -> [NotificationSender: NotificationAction] {
         try await answer {
             switch try await generated.getNotificationPolicy() {
-            case .ok(let response): return try Self.rules(response.body.json)
+            case .ok(let response): return Self.rules(try response.body.json)
             case .default(let status, let problem): throw Self.failure(status, problem)
             }
         }
@@ -140,27 +140,21 @@ extension APIClient: AccountTools {
             switch try await generated.updateNotificationPolicy(
                 headers: .init(idempotencyKey: idempotencyKey), body: .json(patch))
             {
-            case .ok(let response): return try Self.rules(response.body.json)
+            case .ok(let response): return Self.rules(try response.body.json)
             case .default(let status, let problem): throw Self.failure(status, problem)
             }
         }
     }
 
-    private static func rules(_ policy: Components.Schemas.NotificationPolicy) throws
+    /// A sender whose rule this app does not know is left out.
+    private static func rules(_ policy: Components.Schemas.NotificationPolicy)
         -> [NotificationSender: NotificationAction]
     {
-        func action(_ value: Components.Schemas.NotificationPolicyAction) throws -> NotificationAction {
-            guard let action = NotificationAction(rawValue: value.rawValue) else {
-                throw TimelineLoadError.invalidAnswer
-            }
-            return action
-        }
-        return [
-            .notFollowing: try action(policy.notFollowing), .notFollower: try action(policy.notFollower),
-            .newAccount: try action(policy.newAccount),
-            .privateMention: try action(policy.unsolicitedPrivateMention),
-            .limitedAccount: try action(policy.limitedAccount),
+        let rules: [NotificationSender: Components.Schemas.NotificationPolicyAction] = [
+            .notFollowing: policy.notFollowing, .notFollower: policy.notFollower, .newAccount: policy.newAccount,
+            .privateMention: policy.unsolicitedPrivateMention, .limitedAccount: policy.limitedAccount,
         ]
+        return rules.compactMapValues { NotificationAction(rawValue: $0.rawValue) }
     }
 
     // MARK: Profile and relationships
@@ -348,7 +342,8 @@ extension APIClient: AccountTools {
                 let page = try response.body.json
                 return ItemsPage(
                     // A request in a state that this version does not know is left out, not the page.
-                    page.value2.items.compactMap { try? EmojiRequest($0) }, cursor: page.value1.nextCursor)
+                    page.value2.items.filter { $0.state != .unrecognized }.map { EmojiRequest($0) },
+                    cursor: page.value1.nextCursor)
             case .default(let status, let problem): throw Self.failure(status, problem)
             }
         }
@@ -359,7 +354,7 @@ extension APIClient: AccountTools {
             switch try await generated.withdrawCustomEmojiRequest(
                 path: .init(id: id), headers: .init(idempotencyKey: idempotencyKey))
             {
-            case .ok(let response): return try EmojiRequest(response.body.json)
+            case .ok(let response): return EmojiRequest(try response.body.json)
             case .conflict(let problem): throw Self.refusal(try problem.body.applicationProblemJson.value1)
             case .default(let status, let problem): throw Self.failure(status, problem)
             }
@@ -385,7 +380,7 @@ extension APIClient: AccountTools {
             switch try await generated.createCustomEmojiRequest(
                 headers: .init(idempotencyKey: idempotencyKey), body: .json(body))
             {
-            case .created(let response): return try EmojiRequest(response.body.json)
+            case .created(let response): return EmojiRequest(try response.body.json)
             case .unprocessableContent(let problem):
                 throw Self.refusal(try problem.body.applicationProblemJson.value1)
             case .default(let status, let problem): throw Self.failure(status, problem)
@@ -524,8 +519,9 @@ extension OwnEmoji {
 }
 
 extension EmojiRequest {
-    init(_ request: Components.Schemas.CustomEmojiRequest) throws {
-        guard let state = State(rawValue: request.state.rawValue) else { throw TimelineLoadError.invalidAnswer }
+    /// The server has the request, whatever state it says that this app does not know.
+    init(_ request: Components.Schemas.CustomEmojiRequest) {
+        let state = State(rawValue: request.state.rawValue) ?? .pending
         self.init(
             id: request.id, shortcode: request.shortcode, image: ServerProfile.webURL(request.url),
             replacesImage: request.kind == .image, state: state, reason: request.reason, createdAt: request.createdAt)

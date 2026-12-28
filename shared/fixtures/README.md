@@ -13,6 +13,9 @@ fails both.
   name, with its custom emoji, and the blocks of styled and linked runs a client shows of it.
 - `own-pages/cases.json`: the HTML of a post, the page of the server at `origin` that a card shows with it, and the text
   a client shows: a link to that page that ends the text is left out, since the card stands for it.
+- `server-versions/`: an answer of every kind that the apps read, as the oldest server sends it (`oldest.json`) and as a
+  later one than the app could (`newer.json`), by its schema, and the operations that answer with each
+  (`operations.json`). `task api:generate` makes them from the API document (ADR-0003 §4).
 - `timeline-page/`: a page of `GET /api/v1/timelines/local`, and what a client shows of each post: the author,
   who boosted it, the content warning, what is hidden, the media, and the counts. An empty display name shows
   the username, or the domain when that is empty too; the handle is `@` and `acct`, or none when `acct` is empty; the

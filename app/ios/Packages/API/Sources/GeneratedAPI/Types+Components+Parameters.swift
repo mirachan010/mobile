@@ -84,18 +84,10 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/IfMatch`.
         package typealias IfMatch = Swift.String
-        /// The kind of the document.
-        ///
-        /// - Remark: Generated from `#/components/parameters/InstanceDocumentKind`.
-        package typealias InstanceDocumentKind = Components.Schemas.InstanceDocumentKind
         /// The ID of the interaction request.
         ///
         /// - Remark: Generated from `#/components/parameters/InteractionRequestId`.
         package typealias InteractionRequestId = Components.Schemas.Id
-        /// The ID of the invite.
-        ///
-        /// - Remark: Generated from `#/components/parameters/InviteId`.
-        package typealias InviteId = Components.Schemas.Id
         /// The maximum number of items in the page.
         ///
         /// - Remark: Generated from `#/components/parameters/Limit`.

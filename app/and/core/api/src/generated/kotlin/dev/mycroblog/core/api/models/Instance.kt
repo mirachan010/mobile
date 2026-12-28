@@ -102,7 +102,7 @@ public data class Instance(
    * while off, no funding meter); clients leave those out.
    */
   @SerialName("navigation")
-  public val navigation: InstanceNavigation,
+  public val navigation: InstanceNavigation? = null,
   /**
    * How the instance federates with other servers, so that clients offer only the
    * operations on remote accounts and posts that can work.
