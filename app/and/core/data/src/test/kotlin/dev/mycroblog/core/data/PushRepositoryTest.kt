@@ -270,6 +270,13 @@ class PushRepositoryTest {
         most = 32
         assertTrue(push.synchronize("device-token"))
         assertEquals(2, registrations)
+        assertEquals(6, calls.count { it == "PUT /api/v1/push/subscription" })
+    }
+
+    @Test
+    fun aServerThatDoesNotKnowTheNewestTypesIsAskedForAllOthers() = runBlocking {
+        most = alerts.size - newestAlerts.size
+        assertTrue(push.synchronize("device-token"))
         assertEquals(4, calls.count { it == "PUT /api/v1/push/subscription" })
     }
 

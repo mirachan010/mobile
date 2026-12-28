@@ -62,6 +62,8 @@ class NotificationRepositoryTest {
 
             "/api/v1/notifications/${FakeMy.id(1)}" -> item(1, "follow").toString()
 
+            "/api/v1/notifications/${FakeMy.id(6)}" -> item(6, "made_up_type").toString()
+
             "/api/v1/notifications/${FakeMy.id(5)}" -> return@MockEngine respond("", HttpStatusCode.NotFound)
 
             "/api/v1/notifications/marker" -> if (request.method == HttpMethod.Put) {
@@ -196,6 +198,15 @@ class NotificationRepositoryTest {
         assertEquals(36, notifications.state(context).first().unreadCount)
         assertNull(notifications.account(other, actor).first())
         assertTrue(notifications.items(other).first().isEmpty())
+    }
+
+    @Test
+    fun aNotificationOfAnUnknownTypeIsNotCountedAndIsReadWithTheOthers() = runBlocking {
+        notifications.refresh(context)
+        assertEquals(37, notifications.state(context).first().unreadCount)
+        assertFalse(found(FakeMy.id(6)).known)
+        assertEquals(36, notifications.state(context).first().unreadCount)
+        assertEquals(listOf(false, true, true), notifications.items(context).first().map { it.known })
     }
 
     @Test

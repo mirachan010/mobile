@@ -58,6 +58,20 @@
             #expect(NotificationGroup.rows(input, mentions: true).map(\.id) == ["2", "9", "10"])
         }
 
+        @Test func aNotificationOfAnUnknownTypeIsNeitherShownNorCounted() {
+            func item(_ id: String, _ kind: String, read: Bool = false) -> NotificationItem {
+                NotificationItem(id: id, kind: kind, createdAt: .now, isRead: read)
+            }
+            let items = [item("1", "made_up_type"), item("2", "follow"), item("3", "made_up_type", read: true)]
+            #expect(NotificationGroup.rows(items, mentions: false).map(\.first.id) == ["2"])
+            func count(_ unread: Int) -> Int {
+                NotificationSnapshot(items: items, unreadCount: unread, hasOlder: true, wasLoaded: true)
+                    .shownUnreadCount
+            }
+            #expect(count(5) == 4)
+            #expect(count(0) == 0)
+        }
+
         @Test func aGroupStaysTheSameWhenItGetsANewMember() async throws {
             let model = TimelineFixture.posts.model()
             await model.run()
@@ -131,6 +145,8 @@
             }
             #expect(item("event_board_posted").eventRoute == .eventPart("event", .board))
             #expect(item("event_changed").eventRoute == .event("event"))
+            #expect(item("event_blocked_attendee").eventRoute == .event("event"))
+            #expect(item("event_attendance_ended").eventRoute == nil)
             #expect(item("mention", event: nil).eventRoute == nil)
         }
 

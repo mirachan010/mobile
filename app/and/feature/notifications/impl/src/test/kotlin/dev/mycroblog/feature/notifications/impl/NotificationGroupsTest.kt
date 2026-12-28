@@ -10,6 +10,7 @@ import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.TimelinePost
 import dev.mycroblog.feature.events.api.EventBoardKey
 import dev.mycroblog.feature.events.api.EventKey
+import dev.mycroblog.feature.notifications.api.NotificationNoticeKey
 import dev.mycroblog.feature.profile.api.AccountProfileKey
 import dev.mycroblog.feature.profile.api.ProfileFeedKey
 import dev.mycroblog.feature.timeline.api.ComposeKey
@@ -63,11 +64,19 @@ class NotificationGroupsTest {
     }
 
     @Test
+    fun aNotificationOfAnUnknownTypeIsNotListed() {
+        val rows = listOf(item("b", "made_up_type").copy(known = false), item("a", "mention"))
+        assertEquals(listOf("a"), groupNotifications(rows, false).map { it.latest.id })
+    }
+
+    @Test
     fun destinationsPreferTheActualSubjectOverTheActor() {
         assertEquals(ThreadKey(reader, "post"), item("1", "mention").destination(reader))
         assertEquals(EventKey("event"), item("2", "event_changed").copy(eventId = "event").destination(reader))
         val posted = item("6", "event_board_posted").copy(eventId = "event")
         assertEquals(EventBoardKey("event"), posted.destination(reader))
+        val left = item("7", "event_attendance_ended").copy(eventId = "event")
+        assertEquals(NotificationNoticeKey("7"), left.destination(reader))
         assertEquals(ProfileFeedKey(SocialKind.INTERACTION_REQUESTS), item("3", "reply_request").destination(reader))
         assertEquals(
             AccountProfileKey("new"),

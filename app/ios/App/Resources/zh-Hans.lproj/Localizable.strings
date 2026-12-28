@@ -937,6 +937,7 @@
 "Skin Tone" = "肤色";
 "Small" = "小";
 "Someone" = "有人";
+"Someone you block may attend the same event" = "你屏蔽的人可能会参加同一活动";
 "Spam" = "垃圾信息";
 "Speaker" = "发言者";
 "Speakers" = "发言者";
@@ -1166,6 +1167,7 @@
 "You block the new account, so you still follow the old one." = "你屏蔽了新账号，因此仍关注旧账号。";
 "You can add only accounts you follow." = "你只能添加已关注的账号。";
 "You can appeal once. Moderators will receive the text you submit." = "你只能申诉一次。管理员会收到你提交的文字。";
+"You can no longer attend an event" = "你已无法参加某个活动";
 "You can post again. The original post was not published." = "你可以重新发布。原帖未曾发布。";
 "You don’t follow this account." = "你没有关注此账号。";
 "You have no badges." = "你没有徽章。";

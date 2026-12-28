@@ -18,6 +18,8 @@ class PushTypesFixtureTest {
         assertEquals(types.sorted(), alerts.map { it.value }.sorted())
         val later = fixture.getValue("later").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(later, laterAlerts.map { it.value })
-        assertEquals(32, (alerts - laterAlerts).size)
+        val newest = fixture.getValue("newest").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(newest, newestAlerts.map { it.value })
+        assertEquals(32, (alerts - newestAlerts - laterAlerts).size)
     }
 }

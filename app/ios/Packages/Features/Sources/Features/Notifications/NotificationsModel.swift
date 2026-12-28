@@ -40,7 +40,7 @@ final class NotificationsModel {
             for try await value in sync.store.observeNotifications(in: context) {
                 guard !Task.isCancelled else { return }
                 snapshot = value
-                if unreadCount != value.unreadCount { unreadCount = value.unreadCount }
+                if unreadCount != value.shownUnreadCount { unreadCount = value.shownUnreadCount }
                 let read = Set(value.items.filter(\.isRead).map(\.id))
                 if self.read != read {
                     self.read = read
@@ -266,7 +266,8 @@ extension NotificationItem {
     }
 }
 
-/// Fold only repeated boosts or favourites of the same visible post. Never combine unknown targets. A group is named by
+/// Fold only repeated boosts or favourites of the same visible post. Never combine unknown targets, and leave out the
+/// notifications of an unknown type. A group is named by
 /// the post and what was done with it: another member leaves it the same group.
 struct NotificationGroup: Identifiable {
     private struct Key: Hashable {
@@ -288,7 +289,7 @@ struct NotificationGroup: Identifiable {
         var result = [Self]()
         var indexes = [Key: Int]()
         for item in items {
-            if mentions && !item.isMention { continue }
+            if item.type == .unknown || (mentions && !item.isMention) { continue }
             if ["boost", "favourite"].contains(item.kind), let post = item.status?.post, post.filterLabel == nil {
                 let key = Key(kind: item.kind, post: post.id)
                 if let index = indexes[key] {
@@ -319,9 +320,11 @@ extension NotificationItem {
         }
     }
 
-    /// The event it is about, or the board of the event when someone posted there.
+    /// The event it is about, or the board of the event when someone posted there; nil for an event that the reader no
+    /// longer sees.
     var eventRoute: SocialRoute? {
-        eventID.map { type == .eventBoardPosted ? .eventPart($0, .board) : .event($0) }
+        guard let eventID, type != .eventAttendanceEnded else { return nil }
+        return type == .eventBoardPosted ? .eventPart(eventID, .board) : .event(eventID)
     }
 
     var community: CommunityRoute? {

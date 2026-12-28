@@ -917,6 +917,7 @@
 "Skin Tone" = "Couleur de peau";
 "Small" = "Petite";
 "Someone" = "Quelqu’un";
+"Someone you block may attend the same event" = "Une personne que vous avez bloquée participera peut-être au même événement";
 "Spam" = "Spam";
 "Speaker" = "Au micro";
 "Speakers" = "Au micro";
@@ -1144,6 +1145,7 @@
 "You block the new account, so you still follow the old one." = "Vous bloquez le nouveau compte : vous suivez donc toujours l’ancien.";
 "You can add only accounts you follow." = "Vous ne pouvez ajouter que des comptes que vous suivez.";
 "You can appeal once. Moderators will receive the text you submit." = "Vous ne pouvez contester qu’une fois. La modération recevra le texte que vous envoyez.";
+"You can no longer attend an event" = "Vous ne pouvez plus participer à un événement";
 "You can post again. The original post was not published." = "Vous pouvez de nouveau publier. La publication d’origine n’a pas été publiée.";
 "You don’t follow this account." = "Vous ne suivez pas ce compte.";
 "You have no badges." = "Vous n’avez aucun badge.";

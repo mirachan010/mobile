@@ -216,9 +216,12 @@ class PushRepository @Inject constructor(
         suspend fun put(types: List<NotificationType>) = server.putPushSubscription(
             PushSubscriptionRequest(current.relay.endpoint, keys, types, notificationsRead = true),
         )
-        var result = put(alerts)
-        if (((result as? NetworkResult.Failure)?.error as? NetworkError.Http)?.statusCode == 422) {
-            result = put(alerts - laterAlerts)
+        var types = alerts
+        var result = put(types)
+        for (refused in listOf(newestAlerts, laterAlerts)) {
+            if (((result as? NetworkResult.Failure)?.error as? NetworkError.Http)?.statusCode != 422) break
+            types = types - refused
+            result = put(types)
         }
         if (result !is NetworkResult.Success || result.data.endpoint.toString() != current.relay.endpoint) return null
         return result.data.serverKey
@@ -258,6 +261,9 @@ internal val laterAlerts = setOf(
     NotificationType.AUTO_DELETE_LIMIT,
 )
 
+/** The types of [alerts] that a server before 0.5.0 does not know. It refuses a subscription that names one. */
+internal val newestAlerts = setOf(NotificationType.EVENT_ATTENDANCE_ENDED, NotificationType.EVENT_BLOCKED_ATTENDEE)
+
 /** What arrives as a system notification, the types of shared/fixtures/web-push/alerts.json. */
 internal val alerts = listOf(
     NotificationType.MENTION,
@@ -292,4 +298,4 @@ internal val alerts = listOf(
     NotificationType.EVENT_STARTED,
     NotificationType.EVENT_ROOM_UNAVAILABLE,
     NotificationType.EVENT_BOARD_POSTED,
-) + laterAlerts
+) + newestAlerts + laterAlerts
