@@ -1,5 +1,6 @@
 package dev.mycroblog.core.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Account tools keep only metadata in the page. Accounts and posts are read from the common store. */
@@ -51,8 +52,13 @@ sealed interface CommunityDetails {
     data class RequestSummary(val accounts: Long, val notifications: Long) : CommunityDetails
 
     @Serializable
-    data class PendingNotification(val time: Long, val type: String, val event: String?, val room: String?) :
-        CommunityDetails
+    data class PendingNotification(
+        val time: Long,
+        // The store writes which of the details this is as `type`.
+        @SerialName("kind") val type: String,
+        val event: String?,
+        val room: String?,
+    ) : CommunityDetails
 
     @Serializable
     data class Interaction(val kind: String, val original: String) : CommunityDetails
