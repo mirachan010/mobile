@@ -45,6 +45,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,10 +81,12 @@ import dev.mycroblog.core.designsystem.rowDialogKind
 import dev.mycroblog.core.designsystem.rowDialogs
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.ActionKind
+import dev.mycroblog.core.model.LinkType
 import dev.mycroblog.core.model.NotificationItem
 import dev.mycroblog.core.model.NotificationRequests
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.ReportTarget
+import dev.mycroblog.core.model.RunLink
 import dev.mycroblog.core.model.SocialAction
 import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.social.FollowFailure
@@ -125,7 +129,7 @@ internal fun NotificationRow(
         onDismiss = { dismiss() },
     ) {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            Notification(context, group, requests, model, social, dismiss, open)
+            Notification(context, group, requests, model, social, dismiss, profile, open)
             if (group.items.size > 1) People(group, profile)
         }
     }
@@ -139,6 +143,7 @@ private fun Notification(
     model: NotificationsViewModel,
     social: SocialViewModel,
     dismiss: () -> Unit,
+    profile: (String) -> Unit,
     open: () -> Unit,
 ) {
     val item = group.latest
@@ -147,17 +152,24 @@ private fun Notification(
     ListItem(
         modifier = Modifier.clickable(onClick = open),
         verticalAlignment = Alignment.Top,
-        leadingContent = { Face(actor, item.type) },
+        leadingContent = { Face(actor, item.type, profile) },
         content = {
             RunsText(
                 if (filter == null) {
-                    noticeText(item.type, item.account, group.otherActors)
+                    noticeText(
+                        item.type,
+                        item.account,
+                        group.otherActors,
+                        link = item.account?.let { RunLink(LinkType.MENTION, it.id) },
+                    )
                 } else {
                     listOf(TextRun(stringResource(R.string.notifications_filtered, filter)))
                 },
                 actor?.emojis.orEmpty(),
                 style = MaterialTheme.typography.bodyLarge
                     .copy(fontWeight = if (group.read) FontWeight.Normal else FontWeight.Bold),
+                plainLinks = true,
+                openLink = { profile(it.href) },
             )
         },
         supportingContent = if (filter != null) {
@@ -198,9 +210,12 @@ private fun UnreadDot() {
     )
 }
 
-/** The picture of who did it with what they did on its corner; what happened alone when nobody is named. */
+/**
+ * The picture of who did it, which opens their [profile], with what they did on its corner; what happened alone when
+ * nobody is named.
+ */
 @Composable
-private fun Face(account: Account?, type: String) {
+private fun Face(account: Account?, type: String, profile: (String) -> Unit) {
     if (account == null) {
         Box(
             Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
@@ -208,7 +223,15 @@ private fun Face(account: Account?, type: String) {
         ) { Icon(iconOf(type), null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
         return
     }
-    Box(Modifier.size(44.dp)) {
+    val label = stringResource(DesignR.string.post_open_profile)
+    Box(
+        Modifier.size(44.dp).clickable(
+            interactionSource = null,
+            indication = ripple(bounded = false, radius = 24.dp),
+            role = Role.Button,
+            onClick = { profile(account.id) },
+        ).semantics { contentDescription = label },
+    ) {
         Avatar(account.avatar)
         Box(
             Modifier.align(Alignment.BottomEnd).size(22.dp)

@@ -110,7 +110,8 @@ struct ReaderListScreen: View {
                     } else {
                         navigation.open(id)
                     }
-                }
+                },
+                openProfile: { navigation.openPage(.profile($0)) }
             )
             .keepsScreen(.tab(.notifications), in: model.context)
         }

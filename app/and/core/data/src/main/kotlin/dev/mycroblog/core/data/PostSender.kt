@@ -252,6 +252,15 @@ internal class MediaUploader(
                 append(HttpHeaders.ContentDisposition, "filename=\"attachment\"")
             }
             appendInput("file", headers, file.length()) { file.inputStream().asSource().buffered() }
+            // The still a video shows before it plays: the server takes none from the file.
+            val poster = storage.posterOf(file)
+            if (poster.isFile) {
+                val jpeg = Headers.build {
+                    append(HttpHeaders.ContentType, "image/jpeg")
+                    append(HttpHeaders.ContentDisposition, "filename=\"thumbnail\"")
+                }
+                appendInput("thumbnail", jpeg, poster.length()) { poster.inputStream().asSource().buffered() }
+            }
         }
         val response = client.post("/api/v1/media") {
             header("Idempotency-Key", "$key:${media.id}")

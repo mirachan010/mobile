@@ -30,6 +30,7 @@ class OutboxStorage(
     private val root: File,
     internal val scheduler: PostScheduler,
     private val toJpeg: (File, File) -> Unit = { _, _ -> error("No image decoder") },
+    private val poster: (File) -> ByteArray? = { null },
     internal val openMedia: (String) -> Pair<String?, InputStream> = { error("No document provider") },
 ) {
     internal val dao = database.posts()
@@ -38,7 +39,22 @@ class OutboxStorage(
 
     internal fun file(context: String, id: String): File = directory(context).resolve(UUID.fromString(id).toString())
 
-    /** Keeps [input], of the type [mime] when it is known. A HEIC picture becomes a JPEG, which every server takes. */
+    /**
+     * The poster of the video [file] ([copy]), beside it; it does not exist for one without. It is made once, so that
+     * every try of an upload sends the same bytes under its idempotency key.
+     */
+    internal fun posterOf(file: File): File = file.resolveSibling("${file.name}.poster")
+
+    internal fun delete(context: String, id: String) {
+        val file = file(context, id)
+        file.delete()
+        posterOf(file).delete()
+    }
+
+    /**
+     * Keeps [input], of the type [mime] when it is known. A HEIC picture becomes a JPEG, which every server takes, and
+     * a video gets a poster, which no server makes.
+     */
     internal suspend fun copy(
         context: String,
         mime: String?,
@@ -67,9 +83,10 @@ class OutboxStorage(
                 require(total > 0)
             }
             if (heic) toJpeg(original, file)
+            if (type.startsWith("video/")) poster(file)?.let { posterOf(file).writeBytes(it) }
             media
         } catch (e: Exception) {
-            file.delete()
+            delete(context, media.id)
             throw e
         } finally {
             if (heic) original.delete()
@@ -78,7 +95,7 @@ class OutboxStorage(
 
     internal fun removeFiles(context: String, draft: PostDraft, keeping: PostDraft? = null) {
         val retained = keeping?.media.orEmpty().map { it.id }.toSet()
-        draft.media.filterNot { it.id in retained }.forEach { file(context, it.id).delete() }
+        draft.media.filterNot { it.id in retained }.forEach { delete(context, it.id) }
     }
 
     internal suspend fun signOut(context: String) = withContext(Dispatchers.IO) {
