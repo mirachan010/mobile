@@ -19,6 +19,8 @@ struct NotificationsScreen: View {
     let isCovered: Bool
     let requestPush: (() -> Void)?
     let open: (String) -> Void
+    /// Opens the profile of the account of an ID.
+    let openProfile: (String) -> Void
 
     var body: some View {
         let groups = NotificationGroup.rows(visit.shown(model.snapshot.items), mentions: mentions)
@@ -226,20 +228,32 @@ struct NotificationsScreen: View {
     }
 
     private func row(_ item: NotificationItem, members: [NotificationItem]) -> some View {
-        Button {
-            open(item.id)
-        } label: {
-            NotificationSummary(item: item, additional: members.count - 1).equatable()
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("notification-\(item.id)")
-        .accessibilityValue(item.isRead ? Text("Read") : Text("Unread"))
+        let additional = members.count - 1
+        // A filtered notification does not say who it is of.
+        let actor = item.status?.post.filterLabel == nil ? item.account?.id : nil
+        let profile = actor.map { id in { openProfile(id) } }
+        // No button: the picture and the name in it lead elsewhere.
+        return NotificationSummary(item: item, additional: additional, openProfile: profile).equatable()
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { open(item.id) }
+            .accessibilityRepresentation {
+                Button {
+                    open(item.id)
+                } label: {
+                    NotificationSummary(item: item, additional: additional)
+                }
+                .accessibilityIdentifier("notification-\(item.id)")
+                .accessibilityValue(item.isRead ? Text("Read") : Text("Unread"))
+                .accessibilityActions {
+                    if let profile { Button("View Profile", action: profile) }
+                }
+            }
     }
 }
 
+/// ``NotificationSummary/openProfile`` is left out: it does the same for the same notification.
 extension NotificationSummary: Equatable {
     nonisolated static func == (one: Self, other: Self) -> Bool {
         one.item == other.item && one.additional == other.additional
@@ -249,6 +263,8 @@ extension NotificationSummary: Equatable {
 struct NotificationSummary: View {
     let item: NotificationItem
     var additional = 0
+    /// Opens the profile of the account, from its picture and its name; nil where they lead nowhere of their own.
+    var openProfile: (() -> Void)?
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 40
 
     var body: some View {
@@ -259,7 +275,7 @@ struct NotificationSummary: View {
                     if let label = item.status?.post.filterLabel {
                         Text("Matches filter: \(label)")
                     } else {
-                        Text(item.title(additional: additional)).fontWeight(item.isRead ? .regular : .semibold)
+                        title.fontWeight(item.isRead ? .regular : .semibold)
                     }
                     Spacer(minLength: 0)
                     Text(item.createdAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
@@ -274,11 +290,41 @@ struct NotificationSummary: View {
         }
     }
 
+    @ViewBuilder private var title: some View {
+        if let openProfile, item.account != nil {
+            Text(item.title(additional: additional, actor: Self.link(item.actorName)))
+                .environment(
+                    \.openURL,
+                    OpenURLAction { _ in
+                        openProfile()
+                        return .handled
+                    })
+        } else {
+            Text(item.title(additional: additional))
+        }
+    }
+
+    /// The name as a link, which looks like the sentence around it.
+    private static func link(_ name: String) -> AttributedString {
+        var link = AttributedString(name)
+        link.link = URL(string: "profile:")
+        link.foregroundColor = .primary
+        return link
+    }
+
+    @ViewBuilder private func avatar(of account: Account) -> some View {
+        let picture = Avatar(url: account.avatar).frame(width: avatarSize, height: avatarSize)
+        if let openProfile {
+            Button(action: openProfile) { picture.contentShape(Circle()) }.buttonStyle(.borderless)
+        } else {
+            picture
+        }
+    }
+
     /// The actor with what happened on the corner, or only what happened for a notice of the server.
     @ViewBuilder private var picture: some View {
         if let account = item.account, item.status?.post.filterLabel == nil {
-            Avatar(url: account.avatar)
-                .frame(width: avatarSize, height: avatarSize)
+            avatar(of: account)
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: item.symbol)
                         .font(.caption2.bold())
@@ -288,6 +334,7 @@ struct NotificationSummary: View {
                         .overlay(Circle().stroke(.background, lineWidth: 2))
                         .offset(x: 6, y: 6)
                         .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
         } else {
             Image(systemName: item.symbol)
