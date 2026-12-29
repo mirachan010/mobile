@@ -6,14 +6,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import dev.mycroblog.core.designsystem.RowDialogHost
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Accounts
@@ -77,6 +81,7 @@ class NotificationsListTest {
     }
 
     private val waiting = MutableStateFlow(NotificationRequests())
+    private val opened = mutableListOf<String>()
     private val asked = mutableListOf<List<String>>()
     private var following = FollowedResult(emptyMap())
     private val socials = object : Socials by unused() {
@@ -105,7 +110,11 @@ class NotificationsListTest {
                 val entries = rememberSaveableStateHolder()
                 if (shown) {
                     entries.SaveableStateProvider("notifications") {
-                        RowDialogHost { NotificationsScreen(context, model, null, null, {}, {}, social) {} }
+                        RowDialogHost {
+                            NotificationsScreen(context, model, null, null, {}, { opened += it }, social) {
+                                opened += "row"
+                            }
+                        }
                     }
                 }
             }
@@ -132,6 +141,26 @@ class NotificationsListTest {
         )
         val post = TimelinePost("post", null, person(0).copy(id = "me"), record)
         return NotificationItem("$number", "favourite", 0, true, person(number), post)
+    }
+
+    @Test
+    fun thePictureAndTheNameOpenTheProfileAndTheRestOpensThePost() {
+        items.tryEmit(listOf(favourite(2), favourite(1)))
+        compose.onNodeWithContentDescription("Open profile").performClick()
+        compose.runOnIdle { assertEquals(listOf("2"), opened) }
+        compose.onNodeWithText("Person 2.", substring = true).performFirstLinkClick()
+        compose.runOnIdle { assertEquals(listOf("2", "2"), opened) }
+        compose.onNodeWithText("Person 2.", substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(listOf("2", "2", "row"), opened) }
+    }
+
+    @Test
+    fun aFilteredNotificationLeadsToNoProfile() {
+        val item = favourite(1)
+        val post = checkNotNull(item.post)
+        items.tryEmit(listOf(item.copy(post = post.copy(post = post.post.copy(filterTitles = listOf("spoilers"))))))
+        compose.onNodeWithText("spoilers", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open profile").assertDoesNotExist()
     }
 
     @Test

@@ -235,7 +235,10 @@ internal fun rememberEmojiContent(emojis: List<CustomEmoji>): Map<String, Inline
 
 private fun CustomEmoji.imageUrl(animate: Boolean) = if (animate) url else staticUrl
 
-/** A line of runs with their emoji, such as a display name, cut to [maxLines]. */
+/**
+ * A line of runs with their emoji, such as a display name, cut to [maxLines]. Its links open with [openLink], and have
+ * the color of the text around them when they are [plainLinks].
+ */
 @Composable
 fun RunsText(
     runs: List<ContentRun>,
@@ -244,9 +247,10 @@ fun RunsText(
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
+    plainLinks: Boolean = false,
+    openLink: ((RunLink) -> Unit)? = LocalOpenLink.current,
 ) {
-    val colors = postTextColors()
-    val openLink = LocalOpenLink.current
+    val colors = postTextColors().let { if (plainLinks) it.copy(link = Color.Unspecified) else it }
     val text = remember(runs, colors, openLink) { runsAnnotatedString(runs, colors, openLink) }
     Text(
         text = text,

@@ -5,24 +5,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.ContentRun
+import dev.mycroblog.core.model.EmojiRun
+import dev.mycroblog.core.model.RunLink
 import dev.mycroblog.core.model.TextRun
 
 /**
  * What a notification of [type] says, with the emoji of the name of its [account]. [others] is how many more people
- * did the same. It is empty for a type that this app does not know, whose notifications are shown nowhere.
+ * did the same. The name is the [link], when there is one. It is empty for a type that this app does not know, whose
+ * notifications are shown nowhere.
  */
 @Composable
-fun noticeText(type: String, account: Account?, others: Int = 0): List<ContentRun> =
-    LocalResources.current.noticeText(type, account, others)
+fun noticeText(type: String, account: Account?, others: Int = 0, link: RunLink? = null): List<ContentRun> =
+    LocalResources.current.noticeText(type, account, others, link)
 
 /** The same where nothing is composed, as in a system notification. */
-fun Resources.noticeText(type: String, account: Account?, others: Int = 0): List<ContentRun> {
+fun Resources.noticeText(type: String, account: Account?, others: Int = 0, link: RunLink? = null): List<ContentRun> {
+    val name = account?.displayName?.map { run ->
+        when (run) {
+            is TextRun -> run.copy(link = link)
+            is EmojiRun -> run.copy(link = link)
+        }
+    }
     val sentence = sentence(type)
     if (sentence == null) {
         val kind = getString(kind(type) ?: return emptyList())
-        return if (account == null) listOf(TextRun(kind)) else account.displayName + TextRun(" · $kind")
+        return if (name == null) listOf(TextRun(kind)) else name + TextRun(" · $kind")
     }
-    val actor = account?.displayName ?: listOf(TextRun(getString(R.string.notice_someone)))
+    val actor = name ?: listOf(TextRun(getString(R.string.notice_someone)))
     val people = when {
         others > 0 -> getQuantityString(R.plurals.notice_group, others, NAME, others)
         account == null -> NAME
