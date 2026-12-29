@@ -45,18 +45,19 @@ extension NotificationItem {
         return account?.handle ?? String(localized: "Someone")
     }
 
-    func title(additional: Int = 0) -> LocalizedStringKey {
-        knownTitle(additional: additional) ?? "New notification"
+    /// - Parameter actor: The name as the sentence shows it, such as a link; ``actorName`` without one.
+    func title(additional: Int = 0, actor: AttributedString? = nil) -> LocalizedStringKey {
+        knownTitle(additional: additional, actor: actor) ?? "New notification"
     }
 
     /// The sentence of a type this version knows.
-    func knownTitle(additional: Int = 0) -> LocalizedStringKey? {
-        accountTitle(additional: additional) ?? eventTitle ?? noticeTitle ?? moderatorTitle
+    func knownTitle(additional: Int = 0, actor: AttributedString? = nil) -> LocalizedStringKey? {
+        let actor = actor ?? AttributedString(actorName)
+        return accountTitle(actor, additional: additional) ?? eventTitle(actor) ?? noticeTitle ?? moderatorTitle(actor)
     }
 
-    private func accountTitle(additional: Int) -> LocalizedStringKey? {
-        let actor = actorName
-        return switch type {
+    private func accountTitle(_ actor: AttributedString, additional: Int) -> LocalizedStringKey? {
+        switch type {
         case .mention: "\(actor) mentioned you"
         case .favourite where additional > 0: "\(actor) and \(additional) more favourited your post"
         case .boost where additional > 0: "\(actor) and \(additional) more boosted your post"
@@ -80,10 +81,10 @@ extension NotificationItem {
         }
     }
 
-    private var eventTitle: LocalizedStringKey? {
+    private func eventTitle(_ actor: AttributedString) -> LocalizedStringKey? {
         switch type {
-        case .eventInvited: "\(actorName) invited you to an event"
-        case .eventBoardPosted: "\(actorName) posted on an event board"
+        case .eventInvited: "\(actor) invited you to an event"
+        case .eventBoardPosted: "\(actor) posted on an event board"
         case .eventScheduleConfirmed: "The date of an event is set"
         case .eventChanged: "An event has changed"
         case .eventCanceled: "An event was canceled"
@@ -122,10 +123,10 @@ extension NotificationItem {
         }
     }
 
-    private var moderatorTitle: LocalizedStringKey? {
+    private func moderatorTitle(_ actor: AttributedString) -> LocalizedStringKey? {
         switch type {
         case .adminReport: "New report to review"
-        case .adminSignUp: "\(actorName) is waiting for sign-up approval"
+        case .adminSignUp: "\(actor) is waiting for sign-up approval"
         case .adminAppeal: "New appeal to review"
         case .adminHookAppeal: "New appeal of a refused post to review"
         case .adminWebhookDisabled: "A webhook was turned off"

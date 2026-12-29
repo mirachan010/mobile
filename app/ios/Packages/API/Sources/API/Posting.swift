@@ -85,13 +85,18 @@ extension APIClient {
 
     /// Background sessions require a file upload. Stage the complete request once, using an opaque file name.
     /// The editable description travels with createStatus. Keep memory bounded even for long videos.
+    /// The poster of a video goes with it, since no server makes one.
     public static func stageUpload(_ media: DraftMedia, from source: URL, to file: URL) throws {
         let input = try FileHandle(forReadingFrom: source)
         defer { try? input.close() }
         guard media.mimeType.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "/.+-".contains($0)) }),
             UUID(uuidString: media.id) != nil
         else { throw TimelineLoadError.invalidAnswer }
-        try uploadHeader(media).write(to: file, options: .withoutOverwriting)
+        var start = Data()
+        if media.mimeType.hasPrefix("video/"), let poster = VideoPoster.jpeg(of: source, mimeType: media.mimeType) {
+            start = uploadPart(media, name: "thumbnail", mimeType: "image/jpeg") + poster + Data("\r\n".utf8)
+        }
+        try (start + uploadHeader(media)).write(to: file, options: .withoutOverwriting)
         let output = try FileHandle(forWritingTo: file)
         defer { try? output.close() }
         try output.seekToEnd()
@@ -103,9 +108,13 @@ extension APIClient {
         try output.synchronize()
     }
 
+    private static func uploadPart(_ media: DraftMedia, name: String, mimeType: String) -> Data {
+        let disposition = "Content-Disposition: form-data; name=\"\(name)\"; filename=\"media\""
+        return Data("--\(media.id)\r\n\(disposition)\r\nContent-Type: \(mimeType)\r\n\r\n".utf8)
+    }
+
     private static func uploadHeader(_ media: DraftMedia) -> Data {
-        let disposition = "Content-Disposition: form-data; name=\"file\"; filename=\"media\""
-        return Data("--\(media.id)\r\n\(disposition)\r\nContent-Type: \(media.mimeType)\r\n\r\n".utf8)
+        uploadPart(media, name: "file", mimeType: media.mimeType)
     }
 
     private static func uploadFooter(_ media: DraftMedia) -> Data { Data("\r\n--\(media.id)--\r\n".utf8) }
@@ -114,7 +123,10 @@ extension APIClient {
     public static func unstageUpload(_ media: DraftMedia, from staged: URL, to file: URL) throws {
         let input = try FileHandle(forReadingFrom: staged)
         defer { try? input.close() }
-        let header = UInt64(uploadHeader(media).count)
+        // The poster of a video comes before the file, with a part header of its own.
+        let start = try input.read(upToCount: VideoPoster.maximumBytes + 1024) ?? Data()
+        guard let found = start.range(of: uploadHeader(media)) else { throw CocoaError(.fileReadCorruptFile) }
+        let header = UInt64(found.upperBound)
         let end = try input.seekToEnd()
         let footer = UInt64(uploadFooter(media).count)
         guard end >= header + footer else { throw CocoaError(.fileReadCorruptFile) }

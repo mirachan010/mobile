@@ -80,7 +80,9 @@ class ShareRepository @Inject constructor(private val storage: OutboxStorage, pr
         accounts.writeIfSignedIn(context) {
             val staged = checkNotNull(dao.draft(key, ""))
             val draft = json.decodeFromString<PostDraft>(staged.draft)
-            val moved = draft.media.map { storage.file(key, it.id) to storage.file(context.key, it.id) }
+            val files = draft.media.map { storage.file(key, it.id) to storage.file(context.key, it.id) }
+            val posters = files.map { (source, target) -> storage.posterOf(source) to storage.posterOf(target) }
+            val moved = files + posters.filter { (source, _) -> source.exists() }
             try {
                 for ((source, target) in moved) {
                     target.parentFile?.mkdirs()

@@ -109,9 +109,13 @@ class PostRepositoryTest {
                 cancelled += context
             }
         }
-        storage = OutboxStorage(queue, folder.newFolder(), scheduler, ::convert) { uri ->
+        val poster = { file: File ->
+            file.readText().takeIf { it != "unreadable" }?.let { "still of $it".toByteArray() }
+        }
+        storage = OutboxStorage(queue, folder.newFolder(), scheduler, ::convert, poster) { uri ->
             when (uri.substringAfterLast('/')) {
                 "unsupported" -> "application/pdf" to "copied on receipt".byteInputStream()
+                "video" -> "video/mp4" to "a film".byteInputStream()
                 "untyped" -> null to "copied on receipt".byteInputStream()
                 "heic" -> null to HEIC.byteInputStream(Charsets.ISO_8859_1)
                 else -> "image/png" to "copied on receipt".byteInputStream()
@@ -257,6 +261,16 @@ class PostRepositoryTest {
         assertEquals(ordinary, posts.load(other.context, null))
         assertTrue(file.isFile)
         assertEquals(shown, accounts.shown.first())
+    }
+
+    @Test
+    fun thePosterOfASharedVideoGoesToTheChosenAccount() = runBlocking<Unit> {
+        val shares = ShareRepository(storage, accounts)
+        val key = shares.receive(SharedContent("video/mp4", "", listOf("content://photos/video"), false))
+        shares.assign(key, context)
+        assertFalse(storage.directory(key).exists())
+        val video = checkNotNull(posts.load(context, key)).media.single()
+        assertEquals("still of a film", storage.posterOf(storage.file(context.key, video.id)).readText())
     }
 
     @Test
@@ -468,6 +482,36 @@ class PostRepositoryTest {
         assertEquals("No permission", failure.reason)
         posts.discard(context, failure.id)
         assertTrue(posts.observe(context).first().isEmpty())
+    }
+
+    @Test
+    fun aVideoIsSentWithItsPosterInEveryTryAndThePosterGoesWithIt() = runBlocking<Unit> {
+        val video = posts.importMedia(context, "video/mp4", "a film".byteInputStream())
+        val poster = storage.posterOf(storage.file(context.key, video.id))
+        val id = posts.enqueue(context, null, PostDraft("film", media = listOf(video)))
+        assertFalse(posts.send(id))
+        assertFalse(posts.send(id))
+        assertEquals(2, requests.size)
+        assertEquals(requests.first(), requests.last())
+        assertTrue(requests.first().second.contains("name=\"thumbnail\""))
+        assertTrue(requests.first().second.contains("still of a film"))
+        status = HttpStatusCode.Forbidden
+        assertTrue(posts.send(id))
+        assertTrue(poster.exists())
+        posts.discard(context, id)
+        assertFalse(poster.exists())
+    }
+
+    @Test
+    fun onlyAVideoWithAFrameHasAPoster() = runBlocking<Unit> {
+        val files = listOf("video/webm" to "unreadable", "audio/mpeg" to "a track", "image/png" to "an image")
+        for ((type, text) in files) {
+            requests.clear()
+            val media = posts.importMedia(context, type, text.byteInputStream())
+            assertFalse(posts.send(posts.enqueue(context, null, PostDraft("file", media = listOf(media)))))
+            assertTrue(requests.single().second.contains(text))
+            assertFalse(requests.single().second.contains("thumbnail"))
+        }
     }
 
     @Test
