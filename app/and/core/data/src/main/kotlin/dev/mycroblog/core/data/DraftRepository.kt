@@ -303,7 +303,7 @@ class DraftRepository @Inject constructor(
         try {
             prepare(client, reader, listOf(media), UUID.randomUUID().toString()).single().id.toString()
         } finally {
-            if (media.remoteId == null) storage.file(reader.key, media.id).delete()
+            if (media.remoteId == null) storage.delete(reader.key, media.id)
         }
     }
 

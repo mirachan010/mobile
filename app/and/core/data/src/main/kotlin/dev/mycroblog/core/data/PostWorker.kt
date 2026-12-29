@@ -126,7 +126,8 @@ object OutboxModule {
         val db = Room.databaseBuilder<OutboxDatabase>(app, directory.resolve("outbox.db").absolutePath)
             .setDriver(BundledSQLiteDriver())
             .build()
-        return OutboxStorage(db, directory.resolve("attachments"), OutboxScheduler(app), ::heicToJpeg) { value ->
+        val attachments = directory.resolve("attachments")
+        return OutboxStorage(db, attachments, OutboxScheduler(app), ::heicToJpeg, ::videoPoster) { value ->
             val uri = value.toUri()
             require(uri.scheme == "content")
             // A provider that does not know the type of a file says nothing, or that it is some file.
