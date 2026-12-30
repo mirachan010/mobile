@@ -52,7 +52,7 @@
     <string name="compose_search_failed">Impossible de rechercher des comptes. Vérifiez votre connexion.</string>
     <string name="compose_redraft_failed">Impossible de réécrire cette publication. Si une copie a été créée, elle se trouve dans vos publications non envoyées.</string>
     <string name="audience_public">Tout le monde, avec affichage dans les fils publics</string>
-    <string name="audience_local">Toutes les personnes de ce serveur</string>
+    <string name="audience_local">Toutes les personnes de ce serveur et vos abonnés</string>
     <string name="audience_unlisted">Tout le monde, sans affichage dans les fils publics</string>
     <string name="audience_private">Vos abonnés et les comptes mentionnés</string>
     <string name="audience_direct">Comptes mentionnés uniquement</string>

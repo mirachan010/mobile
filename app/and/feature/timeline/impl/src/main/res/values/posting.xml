@@ -52,7 +52,7 @@
     <string name="compose_search_failed">Could not search for accounts. Check your connection.</string>
     <string name="compose_redraft_failed">Could not redraft this post. If a copy was made, it is in your unsent posts.</string>
     <string name="audience_public">Everyone, and shown in public timelines</string>
-    <string name="audience_local">Everyone on this server</string>
+    <string name="audience_local">Everyone on this server, and your followers</string>
     <string name="audience_unlisted">Everyone, but not shown in public timelines</string>
     <string name="audience_private">Your followers and mentioned accounts</string>
     <string name="audience_direct">Only mentioned accounts</string>

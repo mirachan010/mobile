@@ -52,7 +52,7 @@
     <string name="compose_search_failed">无法搜索账号。请检查网络连接。</string>
     <string name="compose_redraft_failed">无法重新编辑此帖子。如果已生成副本，可在未发送的帖子中找到。</string>
     <string name="audience_public">所有人可见，并显示在公共时间线</string>
-    <string name="audience_local">此服务器上的所有人</string>
+    <string name="audience_local">此服务器上的所有人和你的关注者</string>
     <string name="audience_unlisted">所有人可见，但不显示在公共时间线</string>
     <string name="audience_private">你的关注者和被提及的账号</string>
     <string name="audience_direct">仅被提及的账号</string>
