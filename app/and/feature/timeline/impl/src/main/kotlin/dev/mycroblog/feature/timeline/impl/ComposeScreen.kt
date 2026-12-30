@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -55,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -197,7 +199,6 @@ fun InlinePostEditor(key: ComposeKey, onDrafts: () -> Unit, modifier: Modifier =
                         TextButton(onDrafts, enabled = enabled, modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.drafts_title_list))
                         }
-                        Button(view::send, enabled = canSend) { Text(sendLabel) }
                     }
                     CompositionLocalProvider(LocalTimelineComposerPane provides true) {
                         Column(
@@ -291,21 +292,6 @@ private fun ComposeBar(view: ComposeViewModel, draft: PostDraft?, enabled: Boole
                         ) { view.saveRemote() },
                         onDrafts?.takeIf { !view.remote }?.let {
                             MenuAction(stringResource(R.string.drafts_title_list), Icons.Outlined.Drafts, onClick = it)
-                        },
-                    ),
-                )
-            }
-            Button(
-                onClick = view::send,
-                enabled = enabled && view.work == null && draft?.hasContent == true && !view.conflict,
-                modifier = Modifier.padding(end = 8.dp),
-            ) {
-                Text(
-                    stringResource(
-                        when {
-                            view.editing -> R.string.drafts_save
-                            draft?.scheduledAt != null -> R.string.drafts_schedule
-                            else -> R.string.compose_send
                         },
                     ),
                 )
@@ -492,49 +478,55 @@ private fun Toolbar(
     var options by rememberSaveable { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (article) {
-                Tool(Icons.Outlined.FormatBold, R.string.compose_bold, enabled) {
-                    view.wrap("**", "**")
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (article) {
+                    Tool(Icons.Outlined.FormatBold, R.string.compose_bold, enabled) {
+                        view.wrap("**", "**")
+                    }
+                    Tool(Icons.Outlined.Link, R.string.compose_link, enabled) {
+                        view.wrap("[", "](https://)")
+                    }
+                    Tool(Icons.Outlined.Image, R.string.drafts_image, enabled && view.work == null) {
+                        inline.launch(images)
+                    }
+                    Tool(
+                        Icons.Outlined.Preview,
+                        R.string.drafts_preview,
+                        enabled && view.work == null && draft.text.isNotBlank(),
+                        onClick = view::previewArticle,
+                    )
+                    Tool(Icons.Outlined.AddPhotoAlternate, R.string.drafts_cover, attach) { photo.launch(images) }
+                } else {
+                    Tool(Icons.Outlined.AddPhotoAlternate, R.string.compose_attach, attach) {
+                        photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }
                 }
-                Tool(Icons.Outlined.Link, R.string.compose_link, enabled) {
-                    view.wrap("[", "](https://)")
+                PhotoButton(attach, takePhoto)
+                if (!article) {
+                    Tool(Icons.Outlined.AudioFile, R.string.compose_audio, attach) { audio.pick(arrayOf("audio/*")) }
+                    if (!view.editing) {
+                        IconToggleButton(
+                            checked = draft.poll != null,
+                            enabled = enabled && draft.media.isEmpty(),
+                            onCheckedChange = {
+                                view.edit(
+                                    draft.copy(poll = if (it) EventPoll(listOf("", ""), 86400, false, false) else null),
+                                )
+                            },
+                        ) { Icon(Icons.Outlined.Poll, stringResource(R.string.drafts_poll)) }
+                    }
                 }
-                Tool(Icons.Outlined.Image, R.string.drafts_image, enabled && view.work == null) {
-                    inline.launch(images)
-                }
-                Tool(
-                    Icons.Outlined.Preview,
-                    R.string.drafts_preview,
-                    enabled && view.work == null && draft.text.isNotBlank(),
-                    onClick = view::previewArticle,
-                )
-                Tool(Icons.Outlined.AddPhotoAlternate, R.string.drafts_cover, attach) { photo.launch(images) }
-            } else {
-                Tool(Icons.Outlined.AddPhotoAlternate, R.string.compose_attach, attach) {
-                    photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                }
+                Tool(Icons.Outlined.EmojiEmotions, R.string.compose_emoji, enabled) { emoji = true }
             }
-            PhotoButton(attach, takePhoto)
-            if (!article) {
-                Tool(Icons.Outlined.AudioFile, R.string.compose_audio, attach) { audio.pick(arrayOf("audio/*")) }
-                if (!view.editing) {
-                    IconToggleButton(
-                        checked = draft.poll != null,
-                        enabled = enabled && draft.media.isEmpty(),
-                        onCheckedChange = {
-                            view.edit(
-                                draft.copy(poll = if (it) EventPoll(listOf("", ""), 86400, false, false) else null),
-                            )
-                        },
-                    ) { Icon(Icons.Outlined.Poll, stringResource(R.string.drafts_poll)) }
-                }
-            }
-            Tool(Icons.Outlined.EmojiEmotions, R.string.compose_emoji, enabled) { emoji = true }
+            VerticalDivider(Modifier.height(24.dp))
             Tool(Icons.Outlined.Tune, R.string.compose_options, enabled) { options = true }
+            SendButton(view, draft, enabled)
         }
     }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -553,6 +545,27 @@ private fun Toolbar(
         }
     }
     if (options) ComposerOptions(view, draft) { options = false }
+}
+
+/** Above the keyboard and not in the top bar, within reach of the thumb that types. */
+@Composable
+private fun SendButton(view: ComposeViewModel, draft: PostDraft, enabled: Boolean) {
+    Button(
+        onClick = view::send,
+        enabled = enabled && view.work == null && draft.hasContent && !view.conflict,
+        modifier = Modifier.padding(start = 4.dp),
+    ) {
+        Text(
+            stringResource(
+                when {
+                    view.editing -> R.string.drafts_save
+                    draft.scheduledAt != null -> R.string.drafts_schedule
+                    else -> R.string.compose_send
+                },
+            ),
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
