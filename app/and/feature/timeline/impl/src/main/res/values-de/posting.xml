@@ -52,7 +52,7 @@
     <string name="compose_search_failed">Die Kontosuche ist fehlgeschlagen. Prüfe deine Verbindung.</string>
     <string name="compose_redraft_failed">Dieser Beitrag konnte nicht neu verfasst werden. Falls eine Kopie erstellt wurde, findest du sie unter deinen nicht gesendeten Beiträgen.</string>
     <string name="audience_public">Alle, auch in öffentlichen Timelines sichtbar</string>
-    <string name="audience_local">Alle auf diesem Server</string>
+    <string name="audience_local">Alle auf diesem Server und deine Follower</string>
     <string name="audience_unlisted">Alle, aber nicht in öffentlichen Timelines sichtbar</string>
     <string name="audience_private">Deine Follower und erwähnte Konten</string>
     <string name="audience_direct">Nur erwähnte Konten</string>

@@ -100,6 +100,7 @@ jobs:
             --tests dev.mycroblog.core.designsystem.LinkedPageCardTest \
             --tests dev.mycroblog.core.designsystem.TransparentPictureTest \
             --tests dev.mycroblog.core.designsystem.AudioCardTest \
+            --tests dev.mycroblog.core.designsystem.PostAudienceTest \
             :feature:notifications:impl:testDebugUnitTest --tests dev.mycroblog.feature.notifications.impl.NotificationsListTest \
             --tests dev.mycroblog.feature.notifications.impl.NotificationGroupsTest \
             :app:assembleRelease --max-workers=4

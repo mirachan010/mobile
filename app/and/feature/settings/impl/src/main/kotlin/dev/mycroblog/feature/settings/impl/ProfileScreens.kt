@@ -24,6 +24,7 @@ import dev.mycroblog.core.designsystem.ConfirmDialog
 import dev.mycroblog.core.designsystem.HandleText
 import dev.mycroblog.core.designsystem.LocalReaderActions
 import dev.mycroblog.core.designsystem.PersonRow
+import dev.mycroblog.core.designsystem.post.label
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.KeptPosts
 

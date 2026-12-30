@@ -37,18 +37,19 @@ extension PostVisibility {
         switch self {
         case .public: "globe"
         case .local: "building.2"
-        case .unlisted: "lock.open"
-        case .private: "person.2"
-        case .direct: "lock"
+        case .unlisted: "moon"
+        case .private: "lock"
+        // The letter of the direct messages in the navigation.
+        case .direct: "envelope"
         }
     }
 
     var title: LocalizedStringKey {
         switch self {
         case .public: "Public"
-        case .local: "Local"
+        case .local: "visibility.local"
         case .unlisted: "Unlisted"
-        case .private: "Followers"
+        case .private: "visibility.private"
         case .direct: "Direct"
         }
     }

@@ -1249,6 +1249,8 @@
 "post.title" = "Publication";
 "profile.following" = "Abonnements";
 "push.new-notification" = "Nouvelle notification";
+"visibility.local" = "Local";
+"visibility.private" = "Abonnés";
 "Enter your server address or paste a sign-in link. You can also browse public timelines as a guest." = "Saisissez l’adresse de votre serveur ou collez un lien de connexion. Vous pouvez aussi parcourir les fils publics sans compte.";
 "Suggested username" = "Nom d’utilisateur suggéré";
 "Confirm server" = "Vérifier le serveur";

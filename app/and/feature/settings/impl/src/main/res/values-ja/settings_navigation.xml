@@ -40,9 +40,6 @@
     <string name="pref_follower">自分をフォローしていない人</string>
     <string name="pref_new">作成されたばかりのアカウント</string>
     <string name="pref_limited">制限中のアカウント</string>
-    <string name="pref_public">公開</string>
-    <string name="pref_unlisted">未収載</string>
-    <string name="pref_local">このサーバー</string>
     <string name="pref_followers">フォロワー</string>
     <string name="pref_mentioned">メンションしたアカウント</string>
     <string name="pref_everyone">全員</string>

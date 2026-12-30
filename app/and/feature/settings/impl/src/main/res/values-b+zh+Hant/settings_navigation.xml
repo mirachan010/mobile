@@ -40,9 +40,6 @@
     <string name="pref_follower">沒有跟隨我的人</string>
     <string name="pref_new">新帳號</string>
     <string name="pref_limited">受限帳號</string>
-    <string name="pref_public">公開</string>
-    <string name="pref_unlisted">悄悄公開</string>
-    <string name="pref_local">這個伺服器</string>
     <string name="pref_followers">跟隨者</string>
     <string name="pref_mentioned">提及的帳號</string>
     <string name="pref_everyone">所有人</string>
