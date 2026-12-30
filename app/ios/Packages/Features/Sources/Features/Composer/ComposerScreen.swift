@@ -372,7 +372,10 @@ struct ComposerScreen: View {
                 ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
             layout {
                 tools
-                sendButton
+                HStack(spacing: 4) {
+                    remainingCount
+                    sendButton
+                }
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .frame(maxWidth: 740)
@@ -404,6 +407,7 @@ struct ComposerScreen: View {
             .fixedSize(horizontal: false, vertical: true)
             .labelStyle(.iconOnly)
             .buttonStyle(ComposerIconStyle())
+            Divider().frame(height: 24)
             Button("Post Options", systemImage: "slider.horizontal.3") {
                 hideKeyboard()
                 options = true
@@ -415,15 +419,18 @@ struct ComposerScreen: View {
                 Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
                     .labelStyle(.iconOnly).buttonStyle(ComposerIconStyle())
             }
-            if let remaining = model.remaining {
-                Text(remaining, format: .number)
-                    .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(remaining < 0 ? Color.red : Color.secondary)
-                    .fixedSize()
-                    .accessibilityLabel("Characters remaining: \(remaining)")
-                    .accessibilityIdentifier("post-remaining")
-                    .padding(.horizontal, 6)
-            }
+        }
+    }
+
+    @ViewBuilder private var remainingCount: some View {
+        if let remaining = model.remaining {
+            Text(remaining, format: .number)
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(remaining < 0 ? Color.red : Color.secondary)
+                .fixedSize()
+                .accessibilityLabel("Characters remaining: \(remaining)")
+                .accessibilityIdentifier("post-remaining")
+                .padding(.horizontal, 6)
         }
     }
 
