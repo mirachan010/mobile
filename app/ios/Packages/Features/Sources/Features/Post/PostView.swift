@@ -36,6 +36,9 @@ struct PostView: View {
     @Environment(\.socialModel) private var socialModel
     @Environment(\.postPresenter) private var postPresenter
     @Environment(\.openMedia) private var openMedia
+    @Environment(\.audioPlayback) private var audio
+    /// Names this post for what plays in it.
+    @State private var player = UUID()
     @Environment(\.serverOrigin) private var serverOrigin
     @Environment(\.posting) private var posting
     @Environment(\.postRowHost) private var rowHost
@@ -205,6 +208,23 @@ struct PostView: View {
                     }
                 }
             }
+            if !isContentHidden, !isMediaHidden, let audio {
+                let sounds = post.media.filter(\.isPlayable)
+                ForEach(Array(sounds.enumerated()), id: \.offset) { index, sound in
+                    if let url = sound.url {
+                        let isPlaying = audio.url == url && audio.isPlaying
+                        Button {
+                            audio.toggle(url, for: player)
+                        } label: {
+                            if sounds.count == 1 {
+                                Text(isPlaying ? "Pause Audio" : "Play Audio")
+                            } else {
+                                Text(isPlaying ? "Pause Audio \(index + 1)" : "Play Audio \(index + 1)")
+                            }
+                        }
+                    }
+                }
+            }
             if !isContentHidden, !isMediaHidden, openMedia != nil {
                 ForEach(post.media.indices, id: \.self) { index in
                     Button {
@@ -307,7 +327,8 @@ struct PostView: View {
                 toggle: toggleMedia,
                 open: openMedia.map { openMedia in { index in openMedia(item, index, from: previews) } },
                 previews: previews,
-                openPost: open
+                openPost: open,
+                player: player
             )
         }
     }

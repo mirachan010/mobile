@@ -38,9 +38,10 @@ Android and Jetpack behavior. Read this file, then the files of the question.
 | `touch-targets.md` | Controls under 48dp: hit expansion, parent gestures, accessibility bounds, M3 button minimums |
 | `media-viewer-media3.md` | transformable zoom, immersive bars, Media3 Compose player, audio focus, repeat |
 | `video-frames.md` | Video posters |
+| `media3-playback.md` | Player state, focus |
 | `screen-transitions.md` | M3 transition patterns, motion springs, Navigation 3 transition specs, reduced motion |
 | `entry-lifecycle-nav3.md` | Nav3 entry disposal |
-| `robolectric-rendering.md`, `screenshot-test-app.md` | JVM screenshots: render, Hilt, waits |
+| `robolectric-rendering.md`, `screenshot-test-app.md` | JVM screenshots |
 
 ## Rules for a line
 

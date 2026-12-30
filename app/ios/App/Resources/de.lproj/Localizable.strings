@@ -694,6 +694,8 @@
 "Password" = "Passwort";
 "Past" = "Vergangen";
 "Pause Animation" = "Animation anhalten";
+"Pause Audio %lld" = "Audio %lld pausieren";
+"Pause Audio" = "Audio pausieren";
 "Payment overdue" = "Zahlung überfällig";
 "People I do not follow" = "Personen, denen ich nicht folge";
 "People who do not follow me" = "Personen, die mir nicht folgen";
@@ -705,6 +707,8 @@
 "Pinned" = "Angeheftet";
 "Places" = "Orte";
 "Play Animation" = "Animation abspielen";
+"Play Audio %lld" = "Audio %lld abspielen";
+"Play Audio" = "Audio abspielen";
 "PNG, GIF or WebP, up to 1,024 pixels on each side and %@." = "PNG, GIF oder WebP, bis zu 1.024 Pixel pro Seite und %@.";
 "PNG, GIF or WebP, up to 1,024 pixels on each side. The server also limits the size of the file." = "PNG, GIF oder WebP, bis zu 1.024 Pixel pro Seite. Der Server begrenzt auch die Dateigröße.";
 "Poll closed" = "Umfrage beendet";

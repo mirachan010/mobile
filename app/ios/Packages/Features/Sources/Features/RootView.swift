@@ -244,6 +244,9 @@ public struct RootView: View {
             )
         )
         .environment(\.openMedia, mediaViewer)
+        .environment(\.audioPlayback, session.audio)
+        .onChange(of: mediaViewer.request != nil) { _, opened in if opened { session.audio.stop() } }
+        .onChange(of: session.voiceCalls.current != nil) { _, called in if called { session.audio.stop() } }
         .modifier(KeepsPlaces(positions: threadPositions, screens: window.screens))
         .environment(\.socialModel, session.social(in: shownContext))
         .environment(\.serverOrigin, shownContext?.origin)
@@ -251,7 +254,8 @@ public struct RootView: View {
         .opensLinksInAppBrowser()
         .fullScreenCover(item: $mediaViewer.request) { request in
             MediaViewer(
-                media: request.media, index: mediaIndex, calls: session.voiceCalls, close: { mediaViewer.request = nil }
+                media: request.media, index: mediaIndex, calls: session.voiceCalls, audio: session.audio,
+                close: { mediaViewer.request = nil }
             )
             .opensLinksInAppBrowser()
             // It returns to the preview of the medium shown last.

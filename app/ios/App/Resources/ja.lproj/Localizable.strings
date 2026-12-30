@@ -711,6 +711,8 @@
 "Password" = "パスワード";
 "Past" = "終了";
 "Pause Animation" = "アニメーションを一時停止";
+"Pause Audio %lld" = "音声%lldを一時停止";
+"Pause Audio" = "音声を一時停止";
 "Payment overdue" = "支払いが遅れています";
 "People I do not follow" = "フォローしていない人";
 "People who do not follow me" = "自分をフォローしていない人";
@@ -722,6 +724,8 @@
 "Pinned" = "固定済み";
 "Places" = "場所";
 "Play Animation" = "アニメーションを再生";
+"Play Audio %lld" = "音声%lldを再生";
+"Play Audio" = "音声を再生";
 "PNG, GIF or WebP, up to 1,024 pixels on each side and %@." = "PNG、GIF、WebP形式で、縦横それぞれ1,024ピクセル、%@まで。";
 "PNG, GIF or WebP, up to 1,024 pixels on each side. The server also limits the size of the file." = "PNG、GIF、WebP形式で、縦横それぞれ1,024ピクセルまで。ファイルサイズの上限はサーバーによって異なります。";
 "Poll closed" = "投票は終了しました";
