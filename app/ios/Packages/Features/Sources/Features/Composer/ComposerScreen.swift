@@ -18,6 +18,7 @@ struct ComposerScreen: View {
     @State private var writing = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var previewRequest = 0
     @State private var firstAppearance = true
     @State private var options = false
@@ -81,13 +82,6 @@ struct ComposerScreen: View {
                             closingTitle, isPresented: $closing, titleVisibility: .visible
                         ) { closingActions(keepRole: nil) }
                         .disabled(model.isFinishing)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(sendTitle) {
-                        hideKeyboard()
-                        Task { await model.confirm(using: client) }
-                    }
-                    .disabled(!model.canSend || uploadingImage || model.isFinishing)
                 }
             }
             .sheet(isPresented: $pickingEmoji, onDismiss: { writing = true }) {
@@ -372,54 +366,80 @@ struct ComposerScreen: View {
     private var actionBar: some View {
         VStack(spacing: 0) {
             Divider()
-            HStack(spacing: 0) {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 0) {
-                        mediaButtons
-                        if client != nil {
-                            Button("Add Emoji", systemImage: "face.smiling") {
-                                emojiSelection = selection
-                                hideKeyboard()
-                                pickingEmoji = true
-                            }
-                        }
-                        if model.draft.article == nil {
-                            Button("Content warning", systemImage: "exclamationmark.shield") {
-                                showingWarning = true
-                                field = .warning
-                            }
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-                .fixedSize(horizontal: false, vertical: true)
-                .labelStyle(.iconOnly)
-                .buttonStyle(ComposerIconStyle())
-                Button("Post Options", systemImage: "slider.horizontal.3") {
-                    hideKeyboard()
-                    options = true
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(ComposerIconStyle())
-                .accessibilityIdentifier("post-options")
-                if let remaining = model.remaining {
-                    Text(remaining, format: .number)
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                        .foregroundStyle(remaining < 0 ? Color.red : Color.secondary)
-                        .fixedSize()
-                        .accessibilityLabel("Characters remaining: \(remaining)")
-                        .accessibilityIdentifier("post-remaining")
-                        .padding(.horizontal, 6)
-                }
-                if field != nil || writing {
-                    Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
-                        .labelStyle(.iconOnly).buttonStyle(ComposerIconStyle())
-                }
+            // The largest text leaves no room for the tools beside the button.
+            let layout =
+                dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+            layout {
+                tools
+                sendButton
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .frame(maxWidth: 740)
         }
         .background(.regularMaterial)
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    mediaButtons
+                    if client != nil {
+                        Button("Add Emoji", systemImage: "face.smiling") {
+                            emojiSelection = selection
+                            hideKeyboard()
+                            pickingEmoji = true
+                        }
+                    }
+                    if model.draft.article == nil {
+                        Button("Content warning", systemImage: "exclamationmark.shield") {
+                            showingWarning = true
+                            field = .warning
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .fixedSize(horizontal: false, vertical: true)
+            .labelStyle(.iconOnly)
+            .buttonStyle(ComposerIconStyle())
+            Button("Post Options", systemImage: "slider.horizontal.3") {
+                hideKeyboard()
+                options = true
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(ComposerIconStyle())
+            .accessibilityIdentifier("post-options")
+            if field != nil || writing {
+                Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
+                    .labelStyle(.iconOnly).buttonStyle(ComposerIconStyle())
+            }
+            if let remaining = model.remaining {
+                Text(remaining, format: .number)
+                    .font(.subheadline.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(remaining < 0 ? Color.red : Color.secondary)
+                    .fixedSize()
+                    .accessibilityLabel("Characters remaining: \(remaining)")
+                    .accessibilityIdentifier("post-remaining")
+                    .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    /// Above the keyboard and not in the navigation bar, within reach of the thumb that types.
+    private var sendButton: some View {
+        Button {
+            hideKeyboard()
+            Task { await model.confirm(using: client) }
+        } label: {
+            Text(sendTitle).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 30)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .layoutPriority(1)
+        .disabled(!model.canSend || uploadingImage || model.isFinishing)
+        .accessibilityIdentifier("post-send")
     }
 
     @ViewBuilder private var mediaButtons: some View {

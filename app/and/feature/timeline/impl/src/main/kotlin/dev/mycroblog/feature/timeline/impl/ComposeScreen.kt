@@ -176,21 +176,6 @@ private fun ComposeBar(view: ComposeViewModel, draft: PostDraft?, enabled: Boole
                     ),
                 )
             }
-            Button(
-                onClick = view::send,
-                enabled = enabled && view.work == null && draft?.hasContent == true && !view.conflict,
-                modifier = Modifier.padding(end = 8.dp),
-            ) {
-                Text(
-                    stringResource(
-                        when {
-                            view.editing -> R.string.drafts_save
-                            draft?.scheduledAt != null -> R.string.drafts_schedule
-                            else -> R.string.compose_send
-                        },
-                    ),
-                )
-            }
         },
     )
 }
@@ -357,49 +342,54 @@ private fun Toolbar(
     var options by rememberSaveable { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (article) {
-                Tool(Icons.Outlined.FormatBold, R.string.compose_bold, enabled) {
-                    view.wrap("**", "**")
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (article) {
+                    Tool(Icons.Outlined.FormatBold, R.string.compose_bold, enabled) {
+                        view.wrap("**", "**")
+                    }
+                    Tool(Icons.Outlined.Link, R.string.compose_link, enabled) {
+                        view.wrap("[", "](https://)")
+                    }
+                    Tool(Icons.Outlined.Image, R.string.drafts_image, enabled && view.work == null) {
+                        inline.launch(images)
+                    }
+                    Tool(
+                        Icons.Outlined.Preview,
+                        R.string.drafts_preview,
+                        enabled && view.work == null && draft.text.isNotBlank(),
+                        onClick = view::previewArticle,
+                    )
+                    Tool(Icons.Outlined.AddPhotoAlternate, R.string.drafts_cover, attach) { photo.launch(images) }
+                } else {
+                    Tool(Icons.Outlined.AddPhotoAlternate, R.string.compose_attach, attach) {
+                        photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }
                 }
-                Tool(Icons.Outlined.Link, R.string.compose_link, enabled) {
-                    view.wrap("[", "](https://)")
+                PhotoButton(attach, takePhoto)
+                if (!article) {
+                    Tool(Icons.Outlined.AudioFile, R.string.compose_audio, attach) { audio.pick(arrayOf("audio/*")) }
+                    if (!view.editing) {
+                        IconToggleButton(
+                            checked = draft.poll != null,
+                            enabled = enabled && draft.media.isEmpty(),
+                            onCheckedChange = {
+                                view.edit(
+                                    draft.copy(poll = if (it) EventPoll(listOf("", ""), 86400, false, false) else null),
+                                )
+                            },
+                        ) { Icon(Icons.Outlined.Poll, stringResource(R.string.drafts_poll)) }
+                    }
                 }
-                Tool(Icons.Outlined.Image, R.string.drafts_image, enabled && view.work == null) {
-                    inline.launch(images)
-                }
-                Tool(
-                    Icons.Outlined.Preview,
-                    R.string.drafts_preview,
-                    enabled && view.work == null && draft.text.isNotBlank(),
-                    onClick = view::previewArticle,
-                )
-                Tool(Icons.Outlined.AddPhotoAlternate, R.string.drafts_cover, attach) { photo.launch(images) }
-            } else {
-                Tool(Icons.Outlined.AddPhotoAlternate, R.string.compose_attach, attach) {
-                    photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                }
+                Tool(Icons.Outlined.EmojiEmotions, R.string.compose_emoji, enabled) { emoji = true }
             }
-            PhotoButton(attach, takePhoto)
-            if (!article) {
-                Tool(Icons.Outlined.AudioFile, R.string.compose_audio, attach) { audio.pick(arrayOf("audio/*")) }
-                if (!view.editing) {
-                    IconToggleButton(
-                        checked = draft.poll != null,
-                        enabled = enabled && draft.media.isEmpty(),
-                        onCheckedChange = {
-                            view.edit(
-                                draft.copy(poll = if (it) EventPoll(listOf("", ""), 86400, false, false) else null),
-                            )
-                        },
-                    ) { Icon(Icons.Outlined.Poll, stringResource(R.string.drafts_poll)) }
-                }
-            }
-            Tool(Icons.Outlined.EmojiEmotions, R.string.compose_emoji, enabled) { emoji = true }
             Tool(Icons.Outlined.Tune, R.string.compose_options, enabled) { options = true }
+            SendButton(view, draft, enabled)
         }
     }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -418,6 +408,27 @@ private fun Toolbar(
         }
     }
     if (options) ComposerOptions(view, draft) { options = false }
+}
+
+/** Above the keyboard and not in the top bar, within reach of the thumb that types. */
+@Composable
+private fun SendButton(view: ComposeViewModel, draft: PostDraft, enabled: Boolean) {
+    Button(
+        onClick = view::send,
+        enabled = enabled && view.work == null && draft.hasContent && !view.conflict,
+        modifier = Modifier.padding(start = 4.dp),
+    ) {
+        Text(
+            stringResource(
+                when {
+                    view.editing -> R.string.drafts_save
+                    draft.scheduledAt != null -> R.string.drafts_schedule
+                    else -> R.string.compose_send
+                },
+            ),
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
