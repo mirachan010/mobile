@@ -64,6 +64,8 @@ final class PostRowHost {
     let menu = ActionMenuOpener()
     /// The parts of the post that scroll sideways themselves, in the space of the row.
     var scrollers: [UUID: CGRect] = [:]
+    /// Those of them where a finger may rest, too.
+    var sliders: Set<UUID> = []
     var width: CGFloat = 0
 }
 
@@ -91,7 +93,10 @@ extension View {
     }
 
     /// Keeps a finger that moves sideways here from moving the row of the post aside.
-    func scrollsSidewaysInPost() -> some View { modifier(SidewaysScroller()) }
+    func scrollsSidewaysInPost() -> some View { modifier(SidewaysScroller(isSlider: false)) }
+
+    /// The same for a slider, on which a finger that rests does not open the menu of the post either.
+    func slidesInPost() -> some View { modifier(SidewaysScroller(isSlider: true)) }
 
     /// Sends the row that is out back when the reader taps elsewhere among the rows.
     func dismissesSwipedRow(of rows: SwipeRows) -> some View { modifier(SwipeDismissal(rows: rows)) }
@@ -110,6 +115,7 @@ private struct SwipeDismissal: ViewModifier {
 }
 
 private struct SidewaysScroller: ViewModifier {
+    let isSlider: Bool
     @Environment(\.postRowHost) private var host
     @State private var id = UUID()
 
@@ -119,8 +125,12 @@ private struct SidewaysScroller: ViewModifier {
                 $0.frame(in: .named(PostRowHost.space))
             } action: { frame in
                 host?.scrollers[id] = frame
+                if isSlider { host?.sliders.insert(id) }
             }
-            .onDisappear { host?.scrollers[id] = nil }
+            .onDisappear {
+                host?.scrollers[id] = nil
+                host?.sliders.remove(id)
+            }
     }
 }
 
@@ -207,7 +217,7 @@ private struct PostSwipe: ViewModifier {
                     enabled: commands != nil, rightToLeft: rightToLeft, host: host, rows: rows, began: began,
                     changed: changed, ended: ended)
             )
-            .gesture(MenuPress(enabled: commands != nil) { host.menu.open(at: $0) })
+            .gesture(MenuPress(enabled: commands != nil, host: host) { host.menu.open(at: $0) })
             .environment(\.layoutDirection, .leftToRight)
             .onChange(of: commands == nil) { _, none in if none { close() } }
             .onDisappear {
@@ -459,10 +469,31 @@ private struct RowPan: UIGestureRecognizerRepresentable {
 /// A finger that rests on a row opens the menu of its post where it rests.
 private struct MenuPress: UIGestureRecognizerRepresentable {
     let enabled: Bool
+    let host: PostRowHost
     let open: (CGPoint) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        let converter: CoordinateSpaceConverter
+        let host: PostRowHost
+
+        init(converter: CoordinateSpaceConverter, host: PostRowHost) {
+            self.converter = converter
+            self.host = host
+        }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            let place = converter.location(in: .named(PostRowHost.space))
+            return !host.sliders.contains { host.scrollers[$0]?.contains(place) == true }
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator(converter: converter, host: host)
+    }
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let recognizer = UILongPressGestureRecognizer()
+        recognizer.delegate = context.coordinator
         recognizer.isEnabled = enabled
         return recognizer
     }
