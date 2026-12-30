@@ -1250,6 +1250,8 @@
 "post.title" = "Beitrag";
 "profile.following" = "Folgt";
 "push.new-notification" = "Neue Benachrichtigung";
+"visibility.local" = "Lokal";
+"visibility.private" = "Follower";
 "Enter your server address or paste a sign-in link. You can also browse public timelines as a guest." = "Gib deine Serveradresse ein oder füge einen Anmeldelink ein. Du kannst öffentliche Timelines auch als Gast lesen.";
 "Suggested username" = "Vorgeschlagener Profilname";
 "Confirm server" = "Server bestätigen";

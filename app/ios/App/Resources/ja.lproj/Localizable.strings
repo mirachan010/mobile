@@ -771,7 +771,7 @@
 "Quote" = "引用";
 "Quoted post deleted" = "引用元の投稿は削除されました";
 "Quoted post unavailable" = "引用元の投稿を表示できません";
-"Quotes of posts from another server must be Public or Unlisted. Choose an audience in Visibility to continue." = "他のサーバーの投稿を引用するには、公開範囲で「公開」か「未収載」を選んでください。";
+"Quotes of posts from another server must be Public or Unlisted. Choose an audience in Visibility to continue." = "他のサーバーの投稿を引用するには、公開範囲で「公開」か「ひっそり公開」を選んでください。";
 "Quotes" = "引用";
 "Quoting" = "引用元";
 "RSVP" = "出欠確認";
@@ -1083,7 +1083,7 @@
 "Unfollow" = "フォローを解除";
 "Unknown Status" = "状態不明";
 "Unknown language" = "不明な言語";
-"Unlisted" = "未収載";
+"Unlisted" = "ひっそり公開";
 "Unmute Thread" = "スレッドのミュートを解除";
 "Unmute" = "ミュートを解除";
 "Unmute %@?" = "%@のミュートを解除しますか？";
@@ -1278,6 +1278,8 @@
 "post.title" = "投稿";
 "profile.following" = "フォロー中";
 "push.new-notification" = "新しい通知";
+"visibility.local" = "ご近所";
+"visibility.private" = "フォロワーのみ";
 "Enter your server address or paste a sign-in link. You can also browse public timelines as a guest." = "サーバーのアドレスを入力するか、ログインリンクを貼り付けてください。ゲストとして公開タイムラインを読むこともできます。";
 "Suggested username" = "ユーザー名の候補";
 "Confirm server" = "接続先の確認";

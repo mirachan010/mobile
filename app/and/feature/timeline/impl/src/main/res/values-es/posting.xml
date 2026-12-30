@@ -52,7 +52,7 @@
     <string name="compose_search_failed">No se pudieron buscar cuentas. Comprueba tu conexión.</string>
     <string name="compose_redraft_failed">No se pudo reescribir esta publicación. Si se hizo una copia, está en tus publicaciones sin enviar.</string>
     <string name="audience_public">Todo el mundo; aparece en las cronologías públicas</string>
-    <string name="audience_local">Todo el mundo en este servidor</string>
+    <string name="audience_local">Todo el mundo en este servidor y tus seguidores</string>
     <string name="audience_unlisted">Todo el mundo, pero no aparece en las cronologías públicas</string>
     <string name="audience_private">Tus seguidores y las cuentas mencionadas</string>
     <string name="audience_direct">Solo las cuentas mencionadas</string>

@@ -52,7 +52,7 @@
     <string name="compose_search_failed">Não foi possível buscar contas. Verifique sua conexão.</string>
     <string name="compose_redraft_failed">Não foi possível refazer este post. Se uma cópia foi criada, ela está nos seus posts não enviados.</string>
     <string name="audience_public">Todo mundo, com exibição nas linhas do tempo públicas</string>
-    <string name="audience_local">Todo mundo neste servidor</string>
+    <string name="audience_local">Todo mundo neste servidor e seus seguidores</string>
     <string name="audience_unlisted">Todo mundo, mas sem exibição nas linhas do tempo públicas</string>
     <string name="audience_private">Seus seguidores e as contas mencionadas</string>
     <string name="audience_direct">Só as contas mencionadas</string>

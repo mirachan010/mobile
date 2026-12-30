@@ -40,9 +40,6 @@
     <string name="pref_follower">未关注我的人</string>
     <string name="pref_new">新账号</string>
     <string name="pref_limited">受限账号</string>
-    <string name="pref_public">公开</string>
-    <string name="pref_unlisted">悄悄公开</string>
-    <string name="pref_local">此服务器</string>
     <string name="pref_followers">关注者</string>
     <string name="pref_mentioned">被提及的账号</string>
     <string name="pref_everyone">所有人</string>

@@ -44,10 +44,10 @@
     </plurals>
     <string name="post_filtered">フィルターに一致：%1$s</string>
     <string name="post_public">公開</string>
-    <string name="post_local">ローカル</string>
-    <string name="post_unlisted">未収載</string>
-    <string name="post_private">フォロワー</string>
-    <string name="post_direct">メンションしたアカウント</string>
+    <string name="post_local">ご近所</string>
+    <string name="post_unlisted">ひっそり公開</string>
+    <string name="post_private">フォロワーのみ</string>
+    <string name="post_direct">ダイレクト</string>
     <string name="post_board">イベント掲示板</string>
     <string name="post_reply_waiting">返信は投稿者の承認待ちです。</string>
     <string name="post_reply_declined">投稿者があなたの返信を拒否しました。</string>

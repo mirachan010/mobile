@@ -40,9 +40,6 @@
     <string name="pref_follower">Personen, die mir nicht folgen</string>
     <string name="pref_new">Neue Konten</string>
     <string name="pref_limited">Eingeschränkte Konten</string>
-    <string name="pref_public">Öffentlich</string>
-    <string name="pref_unlisted">Nicht gelistet</string>
-    <string name="pref_local">Dieser Server</string>
     <string name="pref_followers">Follower</string>
     <string name="pref_mentioned">Erwähnte Konten</string>
     <string name="pref_everyone">Alle</string>

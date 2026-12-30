@@ -232,9 +232,9 @@ struct ShareScreen: View {
     private func visibilityTitle(_ value: PostVisibility) -> LocalizedStringKey {
         switch value {
         case .public: "Public"
-        case .local: "Local"
+        case .local: "visibility.local"
         case .unlisted: "Unlisted"
-        case .private: "Followers"
+        case .private: "visibility.private"
         case .direct: "Direct"
         }
     }

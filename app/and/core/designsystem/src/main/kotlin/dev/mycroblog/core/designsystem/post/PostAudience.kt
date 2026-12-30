@@ -2,12 +2,12 @@ package dev.mycroblog.core.designsystem.post
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,13 +19,14 @@ import dev.mycroblog.core.designsystem.R
 import dev.mycroblog.core.model.PostRecord
 import dev.mycroblog.core.model.PostVisibility
 
+/** The icon of a visibility. A direct post bears the letter of the direct messages in the navigation. */
 val PostVisibility.icon: ImageVector
     get() = when (this) {
         PostVisibility.PUBLIC -> Icons.Outlined.Public
-        PostVisibility.LOCAL -> Icons.Outlined.Home
-        PostVisibility.UNLISTED -> Icons.Outlined.VisibilityOff
-        PostVisibility.PRIVATE -> Icons.Outlined.Group
-        PostVisibility.DIRECT -> Icons.Outlined.AlternateEmail
+        PostVisibility.LOCAL -> Icons.Outlined.LocationCity
+        PostVisibility.UNLISTED -> Icons.Outlined.Bedtime
+        PostVisibility.PRIVATE -> Icons.Outlined.Lock
+        PostVisibility.DIRECT -> Icons.Outlined.Mail
     }
 
 val PostVisibility.label: Int

@@ -41,6 +41,7 @@ import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.deviceLanguages
 import dev.mycroblog.core.designsystem.failureMessage
 import dev.mycroblog.core.designsystem.languageName
+import dev.mycroblog.core.designsystem.post.label
 import dev.mycroblog.core.model.AccountPreferences
 import dev.mycroblog.core.model.Audience
 import dev.mycroblog.core.model.AudienceRule
@@ -272,15 +273,6 @@ private fun ZoneRow(selected: String?, choose: (String?) -> Unit) {
         ) { pick(zone) }
     }
 }
-
-internal val PostVisibility.label: Int
-    @StringRes get() = when (this) {
-        PostVisibility.PUBLIC -> R.string.pref_public
-        PostVisibility.LOCAL -> R.string.pref_local
-        PostVisibility.UNLISTED -> R.string.pref_unlisted
-        PostVisibility.PRIVATE -> R.string.pref_followers
-        PostVisibility.DIRECT -> R.string.pref_mentioned
-    }
 
 private val Audience.label: Int
     @StringRes get() = when (this) {

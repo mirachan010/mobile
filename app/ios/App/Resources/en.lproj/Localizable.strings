@@ -2,3 +2,5 @@
 "post.title" = "Post";
 "profile.following" = "Following";
 "push.new-notification" = "New notification";
+"visibility.local" = "Local";
+"visibility.private" = "Followers";

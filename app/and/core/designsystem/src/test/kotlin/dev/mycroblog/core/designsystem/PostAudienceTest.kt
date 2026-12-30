@@ -2,6 +2,8 @@ package dev.mycroblog.core.designsystem
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import dev.mycroblog.core.designsystem.post.PostItem
+import dev.mycroblog.core.designsystem.post.icon
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.PostContentParser
 import dev.mycroblog.core.model.PostCounts
@@ -84,6 +87,12 @@ class PostAudienceTest {
                 assertEquals(listOf(names.getValue(visibility)), icons("@bob"))
             }
         }
+    }
+
+    @Test
+    fun everyVisibilityHasItsOwnIconAndADirectPostTheLetterOfTheMessages() {
+        assertEquals(PostVisibility.entries.size, PostVisibility.entries.map { it.icon.name }.toSet().size)
+        assertEquals(Icons.Outlined.Mail.name, PostVisibility.DIRECT.icon.name)
     }
 
     @Test
