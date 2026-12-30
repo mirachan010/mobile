@@ -34,6 +34,10 @@
     <string name="post_media_video">Video</string>
     <string name="post_media_audio">Audio</string>
     <string name="post_media_unknown">Attachment</string>
+    <string name="post_audio_play">Play audio</string>
+    <string name="post_audio_pause">Pause audio</string>
+    <string name="post_audio_position">Playback position</string>
+    <string name="post_audio_failed">Could not play the audio</string>
     <!-- %1$s is the kind of medium (Image, Video), %2$s the description its author wrote. -->
     <string name="post_media_described">%1$s: %2$s</string>
     <plurals name="post_omitted_media">

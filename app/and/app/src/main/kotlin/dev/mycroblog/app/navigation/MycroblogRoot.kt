@@ -94,6 +94,7 @@ import dev.mycroblog.core.designsystem.R as DesignR
 import dev.mycroblog.core.designsystem.ReaderActions
 import dev.mycroblog.core.designsystem.RowDialogHost
 import dev.mycroblog.core.designsystem.UnreadBadge
+import dev.mycroblog.core.designsystem.post.LocalAudioPlayback
 import dev.mycroblog.core.model.LoginLink
 import dev.mycroblog.core.model.ServerAddress
 import dev.mycroblog.core.model.ShownContext
@@ -530,7 +531,16 @@ private fun ContextRoot(
             } else {
                 null
             }
-        CompositionLocalProvider(LocalReaderActions provides actions, LocalInCall provides (call != null)) {
+        val audio = viewModel.audio.playback
+        // The viewer has a player of its own, and a call is not talked over.
+        LaunchedEffect(top is MediaViewerKey, call != null) {
+            if (top is MediaViewerKey || call != null) audio.stop()
+        }
+        CompositionLocalProvider(
+            LocalReaderActions provides actions,
+            LocalInCall provides (call != null),
+            LocalAudioPlayback provides audio,
+        ) {
             RootLayout(state, immersive, unread, callBar, { under = it }) { display(shownEntries) }
         }
         if (switching) {

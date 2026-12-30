@@ -26,6 +26,10 @@
     <string name="post_media_video">Vídeo</string>
     <string name="post_media_audio">Áudio</string>
     <string name="post_media_unknown">Anexo</string>
+    <string name="post_audio_play">Reproduzir áudio</string>
+    <string name="post_audio_pause">Pausar áudio</string>
+    <string name="post_audio_position">Posição da reprodução</string>
+    <string name="post_audio_failed">Não foi possível reproduzir o áudio</string>
     <string name="post_media_described">%1$s: %2$s</string>
     <plurals name="post_omitted_media">
         <item quantity="one">Mais %1$d anexo não é mostrado</item>

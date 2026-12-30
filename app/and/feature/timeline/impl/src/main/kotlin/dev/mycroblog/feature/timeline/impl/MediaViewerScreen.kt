@@ -62,6 +62,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -105,6 +106,7 @@ import coil3.compose.AsyncImage
 import dev.mycroblog.core.designsystem.LocalInCall
 import dev.mycroblog.core.designsystem.LocalReduceMotion
 import dev.mycroblog.core.designsystem.imageModel
+import dev.mycroblog.core.designsystem.post.LocalAudioPlayback
 import dev.mycroblog.core.model.Media
 import dev.mycroblog.core.model.MediaType
 import kotlin.math.abs
@@ -118,9 +120,9 @@ internal fun MediaViewerRoute(viewModel: MediaViewerViewModel, onClose: () -> Un
 
 /**
  * The media of a post full screen, over a dark backdrop with the system bars hidden: swipe between them; zoom an image
- * with a pinch or a double tap and pan it; play a video or an audio file with the player's controls; an animation
- * loops muted, and waits on a still frame with a play button when the system removes animations. The description of
- * the medium shown reads at the bottom. A close button, back, and a swipe down dismiss it ([onClose]).
+ * with a pinch or a double tap and pan it; a video or an audio file plays at once, with the player's controls; an
+ * animation loops muted, and waits on a still frame with a play button when the system removes animations. The
+ * description of the medium shown reads at the bottom. A close button, back, and a swipe down dismiss it ([onClose]).
  */
 @Composable
 fun MediaViewerScreen(uiState: MediaViewerUiState, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -363,32 +365,40 @@ private fun Animation(medium: Media, active: Boolean) {
 }
 
 /**
- * A player of [url]: a video or an audio file with the player's controls, taking the audio focus so that a call or
- * another app pauses it; or, with [loop], an animation that loops muted, without controls or audio focus. It pauses
- * when the app goes to the background, and is released when it leaves.
+ * A player of [url]: a video or an audio file that plays at once, an audio file from where it was left in its post,
+ * with the player's controls, taking the audio focus so that a call or another app pauses it; or, with [loop], an
+ * animation that loops muted, without controls or audio focus. It pauses when the app goes to the background, and is
+ * released when it leaves.
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
 private fun PlayerPage(url: String, loop: Boolean) {
     val context = LocalContext.current
+    val audio = LocalAudioPlayback.current
+    val inCall = LocalInCall.current
+    // Where a player that the turn of the device replaces goes on, and whether it played.
+    var start by rememberSaveable(url) { mutableLongStateOf(audio?.positionOf(url) ?: 0) }
+    var play by rememberSaveable(url) { mutableStateOf(true) }
     val player = remember(url, loop) {
         ExoPlayer.Builder(context).build().apply {
             if (loop) {
                 repeatMode = MediaPlayer.REPEAT_MODE_ONE
                 volume = 0f
                 playWhenReady = true
+                setMediaItem(MediaItem.fromUri(url))
             } else {
                 setHandleAudioBecomingNoisy(true)
+                setAudioAttributes(Sound, !inCall)
+                playWhenReady = play
+                setMediaItem(MediaItem.fromUri(url), start)
             }
-            setMediaItem(MediaItem.fromUri(url))
             prepare()
         }
     }
-    val inCall = LocalInCall.current
     if (!loop) {
         // A player that asks for the audio focus would pause the call; it plays beside it instead.
         LaunchedEffect(player, inCall) {
-            player.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).build(), !inCall)
+            player.setAudioAttributes(Sound, !inCall)
         }
     }
     var failed by remember(player) { mutableStateOf(false) }
@@ -403,7 +413,11 @@ private fun PlayerPage(url: String, loop: Boolean) {
     }
     LifecycleStartEffect(player) {
         if (loop) player.play()
-        onStopOrDispose { player.pause() }
+        onStopOrDispose {
+            start = player.currentPosition
+            play = player.playWhenReady && context.findActivity()?.isChangingConfigurations == true
+            player.pause()
+        }
     }
     if (failed) {
         // Preparing again clears the error and goes on where the player stopped.
@@ -490,6 +504,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+private val Sound = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).build()
 
 /** The viewer is dark in both themes, as photos read best on it. */
 private val Backdrop = Color.Black
