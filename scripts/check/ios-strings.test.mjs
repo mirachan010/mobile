@@ -58,6 +58,14 @@ test('both apps speak the same languages', () => {
   assert.deepEqual(languages.toSorted(), android.toSorted());
 });
 
+test('both apps give the visibilities the Japanese names of the web', () => {
+  const names = { Public: '公開', 'visibility.local': 'ご近所', Unlisted: 'ひっそり公開', 'visibility.private': 'フォロワーのみ', Direct: 'ダイレクト' };
+  assert.deepEqual(Object.keys(names).map((key) => all.get(key)), Object.values(names));
+  const android = readFileSync(new URL('../../app/and/core/designsystem/src/main/res/values-ja/strings.xml', import.meta.url), 'utf8');
+  const found = ['public', 'local', 'unlisted', 'private', 'direct'].map((name) => android.match(`<string name="post_${name}">(.*)</string>`)?.[1]);
+  assert.deepEqual(found, Object.values(names));
+});
+
 for (const language of languages) {
   test(`${language} has every text, with the values of the English one`, () => {
     const texts = strings(language, 'Localizable.strings');

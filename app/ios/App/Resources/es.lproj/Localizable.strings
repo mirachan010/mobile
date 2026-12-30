@@ -1250,6 +1250,8 @@
 "post.title" = "Publicación";
 "profile.following" = "Siguiendo";
 "push.new-notification" = "Notificación nueva";
+"visibility.local" = "Local";
+"visibility.private" = "Seguidores";
 "Enter your server address or paste a sign-in link. You can also browse public timelines as a guest." = "Escribe la dirección de tu servidor o pega un enlace de inicio de sesión. También puedes explorar las cronologías públicas sin cuenta.";
 "Suggested username" = "Nombre de usuario sugerido";
 "Confirm server" = "Confirmar servidor";

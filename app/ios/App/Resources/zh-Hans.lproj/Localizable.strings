@@ -1278,6 +1278,8 @@
 "post.title" = "帖子";
 "profile.following" = "关注";
 "push.new-notification" = "新通知";
+"visibility.local" = "本站";
+"visibility.private" = "关注者";
 "Enter your server address or paste a sign-in link. You can also browse public timelines as a guest." = "输入服务器地址或粘贴登录链接。你也能以访客身份浏览公共时间线。";
 "Suggested username" = "建议的用户名";
 "Confirm server" = "确认服务器";

@@ -27,6 +27,10 @@ struct PostAudienceTests {
         }
     }
 
+    @Test func aDirectPostBearsTheIconOfTheDirectMessages() {
+        #expect(PostVisibility.direct.symbol == TopLevelDestination.directMessages.systemImage)
+    }
+
     @Test func theBoardOfAnEventStandsForItsVisibility() {
         #expect(PostAudience(post(.direct, event: "event")) == .board)
     }
