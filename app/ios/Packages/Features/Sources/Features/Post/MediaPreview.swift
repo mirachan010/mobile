@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 /// The media of a post as previews in a grid, behind their blurhash while they are hidden, and the number of media
-/// the server left out. Video and gifv show their preview image only: nothing plays in a list. A tap on a shown
-/// medium opens the media viewer at it (#43).
+/// the server left out. Video and gifv show their preview image only, and a tap on a shown medium opens the media
+/// viewer at it (#43). An audio file plays in its place, once the reader starts it (#319).
 struct MediaGrid: View {
     let media: [MediaAttachment]
     let omittedCount: Int
@@ -19,17 +19,20 @@ struct MediaGrid: View {
     /// Opens the post's thread, which a tap on hidden media does as a tap on the post does; nil when the post is the
     /// one open. The media stay hidden there until the reader shows them.
     var openPost: (() -> Void)?
+    /// Names the post for what plays in it.
+    var player = UUID()
 
     /// The height of what the reader sees of the list, which no medium is taller than.
     @Environment(\.visibleHeight) private var visibleHeight
     @Environment(\.pictureSize) private var pictureSize
+    @Environment(\.audioPlayback) private var audio
     @ScaledMetric(relativeTo: .body) private var minimumHitTarget: CGFloat = 44
     /// The width of the grid, which sets the height of its tiles.
     @State private var gridWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if tiled.isEmpty {
+            if tiled.isEmpty, sounds.isEmpty {
                 ZStack(alignment: .topLeading) {
                     grid
                     if isHidden {
@@ -59,9 +62,11 @@ struct MediaGrid: View {
                     }
                 }
             } else {
-                tiles
+                if !tiled.isEmpty { tiles }
                 if !rest.isEmpty { grid }
-                // Over a tile, a button would take its place. Below them it stays where it is as it is tapped.
+                sounding
+                // Over a tile or a player, a button would take its place. Below them it stays where it is as it is
+                // tapped.
                 if isHidden || canHide {
                     Button(action: toggle) {
                         Label(isHidden ? "Show Media" : "Hide Media", systemImage: isHidden ? "eye" : "eye.slash")
@@ -141,13 +146,35 @@ struct MediaGrid: View {
         }
     }
 
+    /// The players of the audio files.
+    @ViewBuilder private var sounding: some View {
+        if let audio {
+            ForEach(sounds) { attachment in
+                if let url = attachment.url {
+                    let index = media.firstIndex(of: attachment) ?? 0
+                    AudioCard(
+                        attachment: attachment, url: url, audio: audio, post: player,
+                        open: open.map { open in { open(index) } }
+                    )
+                    .matchedTransitionSource(id: index, in: previews)
+                }
+            }
+        }
+    }
+
     private static let across = 4
+
+    /// What plays in its place: the audio files that are shown and have a file.
+    private var sounds: [MediaAttachment] { audio == nil || isHidden ? [] : media.filter(\.isPlayable) }
 
     /// What is drawn as small tiles: the pictures, where the reader chose them small. Sounds and files never are.
     var tiled: [MediaAttachment] { pictureSize == .small ? media.filter(\.isPicture) : [] }
 
     /// What is drawn as wide as the post.
-    var rest: [MediaAttachment] { pictureSize == .small ? media.filter { !$0.isPicture } : media }
+    var rest: [MediaAttachment] {
+        let sounds = sounds
+        return media.filter { !sounds.contains($0) && !(pictureSize == .small && $0.isPicture) }
+    }
 
     @ViewBuilder private func tile(_ attachment: MediaAttachment, pixels: Int = 1000) -> some View {
         if !isHidden, let open, let index = media.firstIndex(of: attachment) {
@@ -308,6 +335,9 @@ extension EnvironmentValues {
 }
 
 extension MediaAttachment {
+    /// Whether it plays in its post.
+    var isPlayable: Bool { kind == .audio && url != nil }
+
     fileprivate var isPicture: Bool {
         switch kind {
         case .image, .gifv, .video: true

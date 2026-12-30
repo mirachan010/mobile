@@ -18,8 +18,8 @@ How iOS, iPadOS, iPhone Duo behave.
 | `concurrency-and-build.md` | Swift concurrency, SwiftPM and Xcode pitfalls |
 | `scene-restoration.md` | SceneStorage, scene session restoration, Tab accessibility |
 | `tabs-launch-plist.md` | TabView and sidebarAdaptable, simctl launch and bootstatus, Info.plist keys |
-| `swift-openapi-generator.md` | Generator, runtime: versions, config, limits |
-| `urlsession-transport.md` | urlsession 1.4.0: streaming, backpressure, timeouts |
+| `swift-openapi-generator.md` | Versions, config, limits |
+| `urlsession-transport.md` | 1.4.0: streaming, timeouts |
 | `layout-check-apis.md` | Idiom, orientation, screen size APIs; alternatives; swift-format |
 | `testing-and-tooling.md` | Snapshots, xcresulttool, test flags, ATS |
 | `hig-sheets-forms.md` | HIG sheets, fields; SubmitLabel, announcements |
@@ -29,7 +29,8 @@ How iOS, iPadOS, iPhone Duo behave.
 | `scroll-grdb-api.md` | onScrollGeometryChange, onGeometryChange, GRDB API, AsyncImage cache |
 | `lazy-stacks.md` | LazyVStack, prefetch, ScrollPosition, performance |
 | `split-view-and-media.md` | Split view, zoom and pan, AVKit, audio session |
-| `viewer-uikit-audio-hig.md` | UIScrollView zoom, AVPlayerLayer, audio, HIG modality |
+| `viewer-uikit-audio-hig.md` | Zoom, AVPlayerLayer, audio, modality |
+| `media-playback.md` | AVPlayer state, session, Slider |
 | `swiftui-update-faults.md` | "Multiple times per frame" faults |
 
 ## Rules for a line

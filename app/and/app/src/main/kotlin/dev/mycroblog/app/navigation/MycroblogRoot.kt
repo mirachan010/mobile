@@ -99,6 +99,7 @@ import dev.mycroblog.core.designsystem.R as DesignR
 import dev.mycroblog.core.designsystem.ReaderActions
 import dev.mycroblog.core.designsystem.RowDialogHost
 import dev.mycroblog.core.designsystem.UnreadBadge
+import dev.mycroblog.core.designsystem.post.LocalAudioPlayback
 import dev.mycroblog.core.model.CommunityDetails
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
@@ -585,9 +586,15 @@ private fun ContextRoot(
             } else {
                 null
             }
+        val audio = viewModel.audio.playback
+        // The viewer has a player of its own, and a call is not talked over.
+        LaunchedEffect(top is MediaViewerKey, call != null) {
+            if (top is MediaViewerKey || call != null) audio.stop()
+        }
         CompositionLocalProvider(
             LocalReaderActions provides actions,
             LocalInCall provides (call != null),
+            LocalAudioPlayback provides audio,
             dev.mycroblog.feature.profile.impl.LocalListNavigationPins provides
                 reader?.let { dev.mycroblog.feature.profile.impl.ListNavigationPins(it, pinnedIds, changePin) },
         ) {

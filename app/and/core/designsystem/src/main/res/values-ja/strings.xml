@@ -25,6 +25,10 @@
     <string name="post_media_video">動画</string>
     <string name="post_media_audio">音声</string>
     <string name="post_media_unknown">添付ファイル</string>
+    <string name="post_audio_play">音声を再生</string>
+    <string name="post_audio_pause">音声を一時停止</string>
+    <string name="post_audio_position">再生位置</string>
+    <string name="post_audio_failed">音声を再生できませんでした</string>
     <string name="post_media_described">%1$s：%2$s</string>
     <plurals name="post_omitted_media">
         <item quantity="other">ほかに%d件の添付ファイルが表示されていません</item>

@@ -711,6 +711,8 @@
 "Password" = "密碼";
 "Past" = "過去";
 "Pause Animation" = "暫停動畫";
+"Pause Audio %lld" = "暫停音訊 %lld";
+"Pause Audio" = "暫停音訊";
 "Payment overdue" = "付款逾期";
 "People I do not follow" = "我沒有跟隨的人";
 "People who do not follow me" = "沒有跟隨我的人";
@@ -722,6 +724,8 @@
 "Pinned" = "已釘選";
 "Places" = "地點";
 "Play Animation" = "播放動畫";
+"Play Audio %lld" = "播放音訊 %lld";
+"Play Audio" = "播放音訊";
 "PNG, GIF or WebP, up to 1,024 pixels on each side and %@." = "PNG、GIF 或 WebP，每邊最多 1,024 像素，檔案最大 %@。";
 "PNG, GIF or WebP, up to 1,024 pixels on each side. The server also limits the size of the file." = "PNG、GIF 或 WebP，每邊最多 1,024 像素。伺服器也會限制檔案大小。";
 "Poll closed" = "投票已結束";

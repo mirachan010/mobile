@@ -10,6 +10,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
+    // The player of the audio file of a post, which the app makes.
+    api(libs.androidx.media3.common)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     // What a row opened is saved with its screen.
     api(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity.compose)

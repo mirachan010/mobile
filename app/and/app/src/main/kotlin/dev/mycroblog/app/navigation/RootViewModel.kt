@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.mycroblog.app.PendingPush
+import dev.mycroblog.app.PostAudio
 import dev.mycroblog.app.PushTap
 import dev.mycroblog.core.data.AccountRepository
 import dev.mycroblog.core.data.NotificationRepository
@@ -58,6 +59,7 @@ class RootViewModel @Inject constructor(
     shares: ShareRepository,
     private val pending: PendingPush,
     val voice: ActiveVoice,
+    val audio: PostAudio,
     private val notifications: NotificationRepository,
     private val saved: SavedStateHandle,
 ) : ViewModel() {

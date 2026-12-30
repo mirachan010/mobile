@@ -24,6 +24,10 @@
     <string name="post_media_video">视频</string>
     <string name="post_media_audio">音频</string>
     <string name="post_media_unknown">附件</string>
+    <string name="post_audio_play">播放音频</string>
+    <string name="post_audio_pause">暂停音频</string>
+    <string name="post_audio_position">播放位置</string>
+    <string name="post_audio_failed">无法播放音频</string>
     <string name="post_media_described">%1$s：%2$s</string>
     <plurals name="post_omitted_media">
         <item quantity="other">还有 %1$d 个附件未显示</item>

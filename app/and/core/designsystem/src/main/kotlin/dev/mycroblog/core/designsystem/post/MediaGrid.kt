@@ -61,7 +61,8 @@ import kotlin.math.roundToInt
  * shape makes them, but never higher than fits a window with the post. While [covered], each shows only its BlurHash,
  * and one button shows them all ([onToggle]); once shown, [sensitive] media have a button that hides them again. A tap
  * on a medium shown opens it full screen ([onOpen], with its index). Where the reader chose small pictures (#262), each
- * image, GIF and video is a small tile instead, and the button stands below them.
+ * image, GIF and video is a small tile instead, and the button stands below them. An audio file shown plays in its place
+ * (#319).
  */
 @Composable
 internal fun MediaGrid(
@@ -90,13 +91,21 @@ internal fun MediaGrid(
     }
     val small = LocalDeviceDisplay.current?.pictureSize == PictureSize.SMALL
     // Sounds and files are never small.
-    val (tiles, rest) = media.withIndex().partition { small && it.value.type in Pictures }
+    val audio = LocalAudioPlayback.current
+    val (sounds, still) = media.withIndex().partition {
+        audio != null && !covered && it.value.type == MediaType.AUDIO && it.value.url != null
+    }
+    val (tiles, rest) = still.partition { small && it.value.type in Pictures }
     val hide = stringResource(R.string.post_hide_media)
-    if (tiles.isNotEmpty()) {
+    if (tiles.isNotEmpty() || sounds.isNotEmpty()) {
         Column(coveredSemantics, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SmallTiles(tiles, covered, open)
             if (rest.isNotEmpty()) LargePreviews(rest, covered, open)
-            // Over a tile, a button would take its place. Below them it stays where it is as it is tapped.
+            sounds.forEach { (index, item) ->
+                val url = item.url
+                if (audio != null && url != null) AudioCard(item, url, audio, open?.let { { it(index) } })
+            }
+            // Over a tile or a player, a button would take its place. Below them it stays where it is as it is tapped.
             if (covered || sensitive) TextButton(onToggle) { Text(if (covered) showLabel else hide) }
         }
         return

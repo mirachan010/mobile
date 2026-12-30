@@ -41,13 +41,14 @@ extension EnvironmentValues {
 }
 
 /// The media of a post full screen (#43), one at a time, swiped between: an image zooms with a pinch or a double tap
-/// and pans; a video and an audio file play with the system's controls; a gifv loops muted, and waits for a tap when
-/// the system reduces motion. The description reads at the bottom. It closes with its close button and with a swipe
-/// down.
+/// and pans; a video and an audio file start at once, with the system's controls; a gifv loops muted, and
+/// waits for a tap when the system reduces motion. The description reads at the bottom. It closes with its close button
+/// and with a swipe down.
 struct MediaViewer: View {
     let media: [MediaAttachment]
     @Binding var index: Int
     let calls: VoiceCalls
+    let audio: AudioPlayback
     let close: () -> Void
 
     /// Whether a tap on an image hid the close button and the description.
@@ -66,7 +67,10 @@ struct MediaViewer: View {
             ForEach(media.indices, id: \.self) { position in
                 MediaPage(
                     attachment: media[position],
-                    isCurrent: position == page,
+                    // Not the first page while the pager is on its way to the one asked for.
+                    isCurrent: isReady && position == page,
+                    audio: audio,
+                    prepareSound: updateAudioSession,
                     close: close,
                     imageLoaded: { loadedImages.insert(position) },
                     toggleChrome: { withAnimation(.easeInOut(duration: 0.2)) { isChromeHidden.toggle() } }
@@ -125,8 +129,8 @@ struct MediaViewer: View {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { page = index }
-            isReady = true
             updateAudioSession()
+            isReady = true
         }
         .onChange(of: page) {
             guard isReady else { return }
@@ -136,7 +140,7 @@ struct MediaViewer: View {
         .onChange(of: calls.current == nil) {
             if calls.current == nil { updateAudioSession() }
         }
-        .onDisappear { if calls.current == nil { Self.setAudioCategory(.ambient) } }
+        .onDisappear { if calls.current == nil { MediaSound.release() } }
     }
 
     private var isShowingImage: Bool {
@@ -167,16 +171,7 @@ struct MediaViewer: View {
     private func updateAudioSession() {
         guard calls.current == nil else { return }
         guard media.indices.contains(page) else { return }
-        switch media[page].kind {
-        case .video, .audio: Self.setAudioCategory(.playback)
-        case .image, .gifv, .unknown: Self.setAudioCategory(.ambient)
-        }
-    }
-
-    private static func setAudioCategory(_ category: AVAudioSession.Category) {
-        let session = AVAudioSession.sharedInstance()
-        guard session.category != category else { return }
-        try? session.setCategory(category, mode: category == .playback ? .moviePlayback : .default)
+        MediaSound.prepare(for: media[page].kind)
     }
 }
 
@@ -206,6 +201,8 @@ private struct DescriptionView: View {
 private struct MediaPage: View {
     let attachment: MediaAttachment
     let isCurrent: Bool
+    let audio: AudioPlayback
+    let prepareSound: () -> Void
     let close: () -> Void
     let imageLoaded: () -> Void
     let toggleChrome: () -> Void
@@ -219,7 +216,9 @@ private struct MediaPage: View {
                     toggleChrome: toggleChrome)
             case .video, .audio:
                 if let url = attachment.url {
-                    PlayerPage(attachment: attachment, url: url, isCurrent: isCurrent)
+                    PlayerPage(
+                        attachment: attachment, url: url, isCurrent: isCurrent, start: audio.position(of: url),
+                        prepareSound: prepareSound)
                 } else {
                     UnavailablePage(attachment: attachment)
                 }
@@ -321,11 +320,15 @@ private struct MediaPlaceholder: View {
     }
 }
 
-/// A video or an audio file with the system's player and its controls. It pauses when the reader swipes away.
+/// A video or an audio file with the system's player and its controls. It plays as soon as it is the one shown, and
+/// pauses when the reader swipes away.
 private struct PlayerPage: View {
     let attachment: MediaAttachment
     let url: URL
     let isCurrent: Bool
+    /// Where an audio file was left in its post, in seconds.
+    let start: Double
+    let prepareSound: () -> Void
 
     @State private var player: AVPlayer?
     @State private var didFail = false
@@ -351,15 +354,28 @@ private struct PlayerPage: View {
             }
         }
         .task(id: attempt) {
-            let current = player ?? AVPlayer(url: url)
+            let current = player ?? makePlayer()
             player = current
+            if isCurrent { play() }
             guard let item = current.currentItem else { return }
             for await status in item.publisher(for: \.status).values where status == .failed { didFail = true }
         }
         .onChange(of: isCurrent) { _, isCurrent in
-            if !isCurrent { player?.pause() }
+            if isCurrent { play() } else { player?.pause() }
         }
         .onDisappear { player?.pause() }
+    }
+
+    private func makePlayer() -> AVPlayer {
+        let player = AVPlayer(url: url)
+        if start > 0 { player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
+        return player
+    }
+
+    private func play() {
+        guard let player else { return }
+        prepareSound()
+        player.play()
     }
 }
 

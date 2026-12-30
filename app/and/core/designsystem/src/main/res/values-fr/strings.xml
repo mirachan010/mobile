@@ -26,6 +26,10 @@
     <string name="post_media_video">Vidéo</string>
     <string name="post_media_audio">Audio</string>
     <string name="post_media_unknown">Pièce jointe</string>
+    <string name="post_audio_play">Lire l’audio</string>
+    <string name="post_audio_pause">Mettre l’audio en pause</string>
+    <string name="post_audio_position">Position de lecture</string>
+    <string name="post_audio_failed">Impossible de lire l’audio</string>
     <string name="post_media_described">%1$s : %2$s</string>
     <plurals name="post_omitted_media">
         <item quantity="one">%1$d autre pièce jointe n’est pas affichée</item>
