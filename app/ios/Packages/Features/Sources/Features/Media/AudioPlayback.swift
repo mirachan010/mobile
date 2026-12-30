@@ -142,6 +142,7 @@ struct AudioCard: View {
     /// Where the reader's finger holds the slider.
     @State private var held: Double?
     @ScaledMetric(relativeTo: .body) private var buttonSize: CGFloat = 48
+    @ScaledMetric(relativeTo: .body) private var hitTarget: CGFloat = 44
 
     private var isCurrent: Bool { audio.url == url }
     private var isPlaying: Bool { isCurrent && audio.isPlaying }
@@ -186,7 +187,7 @@ struct AudioCard: View {
                 Button(action: open) {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: hitTarget, minHeight: hitTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
