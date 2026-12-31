@@ -1187,6 +1187,10 @@
 "Your timeline languages hide the posts loaded so far." = "Deine Timeline-Sprachen blenden die bisher geladenen Beiträge aus.";
 "Current Period Ends" = "Aktueller Zeitraum endet";
 "In effect from" = "Gültig ab";
+"Register This Device Again" = "Dieses Gerät neu registrieren";
+"Try this when notifications do not arrive." = "Hilft, wenn Benachrichtigungen nicht ankommen.";
+"Registered. New notifications will arrive on this device." = "Registriert. Neue Benachrichtigungen kommen auf diesem Gerät an.";
+"Could not register. Check the connection and try again." = "Registrierung fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.";
 "Next Plan" = "Nächster Plan";
 "Pay By" = "Zahlbar bis";
 "Posts That Stay" = "Beiträge, die bleiben";

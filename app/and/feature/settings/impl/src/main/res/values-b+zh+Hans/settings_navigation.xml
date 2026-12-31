@@ -19,6 +19,7 @@
     <string name="account_filters">关键词过滤器</string>
     <string name="account_mutes">已静音的账号</string>
     <string name="account_blocks">已屏蔽的账号</string>
+    <string name="account_on_server">服务器上</string>
     <string name="account_requests">请求</string>
     <string name="account_follows">关注请求</string>
     <string name="account_interactions">互动请求</string>

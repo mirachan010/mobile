@@ -8,4 +8,14 @@
     <string name="push_events">Events</string>
     <string name="push_voice">Sprachchat</string>
     <string name="push_other">Sonstiges</string>
+    <string name="push_device">Auf diesem Gerät</string>
+    <string name="push_on">Benachrichtigungen sind an</string>
+    <string name="push_off">Benachrichtigungen sind aus</string>
+    <string name="push_turn_on">Benachrichtigungen aktivieren</string>
+    <string name="push_open_settings">Systemeinstellungen öffnen</string>
+    <string name="push_register">Dieses Gerät neu registrieren</string>
+    <string name="push_register_help">Hilft, wenn Benachrichtigungen nicht ankommen</string>
+    <string name="push_registering">Wird registriert …</string>
+    <string name="push_registered">Registriert. Neue Benachrichtigungen kommen auf diesem Gerät an.</string>
+    <string name="push_register_failed">Registrierung fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.</string>
 </resources>

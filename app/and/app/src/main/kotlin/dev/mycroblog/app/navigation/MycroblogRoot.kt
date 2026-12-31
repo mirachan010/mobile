@@ -140,6 +140,8 @@ import kotlinx.coroutines.launch
  * stacks as they were, and the stacks of an account that signed out, or of a context that no longer exists after the
  * process ended, are dropped.
  *
+ * [device] is what the settings tell of the notifications of this device, or null in a build that receives none.
+ *
  * [start] opens a screen once the navigation of the server is known.
  */
 @Composable
@@ -147,6 +149,7 @@ fun MycroblogRoot(
     requestPush: (() -> Unit)?,
     onSignIn: (ServerAddress) -> Unit,
     viewModel: RootViewModel = hiltViewModel(),
+    device: DeviceNotifications? = null,
     start: (RootNavigationState) -> Unit = {},
 ) {
     val current by viewModel.shown.collectAsStateWithLifecycle()
@@ -193,6 +196,7 @@ fun MycroblogRoot(
                 }
                 ContextRoot(
                     requestPush = requestPush,
+                    device = device,
                     key = key,
                     shown = shown,
                     onSignIn = { address -> viewModel.askTerms(address) { signIn(address) } },
@@ -235,6 +239,7 @@ private class ContextViewModelStoreOwner(
 @Composable
 private fun ContextRoot(
     requestPush: (() -> Unit)?,
+    device: DeviceNotifications?,
     key: String,
     shown: ShownContext,
     onSignIn: (ServerAddress) -> Unit,
@@ -438,6 +443,7 @@ private fun ContextRoot(
             signIn = onSignIn,
             onNavigation = { state.navigate(NavigationEditorKey) },
             appIconSetting = { AppIconSetting() },
+            deviceNotifications = device?.let { { DeviceNotificationSettings(it) } },
             context = reader,
             shownContext = shown.context,
         )

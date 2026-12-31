@@ -1210,6 +1210,10 @@
 "^[%lld day](inflect: true)" = "%lld 天";
 "Current Period Ends" = "本期結束日";
 "In effect from" = "生效日期";
+"Register This Device Again" = "重新註冊這部裝置";
+"Try this when notifications do not arrive." = "收不到通知時可以試試。";
+"Registered. New notifications will arrive on this device." = "已註冊。新通知會傳送到這部裝置。";
+"Could not register. Check the connection and try again." = "無法註冊。請檢查連線後再試一次。";
 "Next Plan" = "下一個方案";
 "Pay By" = "付款期限";
 "Posts That Stay" = "要保留的貼文";

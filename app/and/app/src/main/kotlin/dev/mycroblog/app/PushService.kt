@@ -56,6 +56,24 @@ class PushService : FirebaseMessagingService() {
     }
 }
 
+/** FCM answers with the token that it keeps, also one that it refuses to send to, unless that is deleted first. */
+private suspend fun replaceToken(): String = withContext(Dispatchers.IO) {
+    val messaging = FirebaseMessaging.getInstance()
+    Tasks.await(messaging.deleteToken(), 30, TimeUnit.SECONDS)
+    Tasks.await(messaging.token, 30, TimeUnit.SECONDS)
+}
+
+/** Registers the device anew, for a person whose notifications do not arrive. */
+class PushRegistrar @Inject constructor(private val push: PushRepository) {
+    suspend fun renew(): Boolean = try {
+        push.renew(replaceToken())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
+}
+
 @HiltWorker
 class PushSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
@@ -71,7 +89,7 @@ class PushSyncWorker @AssistedInject constructor(
             messaging.isAutoInitEnabled = active
             if (active) Tasks.await(messaging.token, 30, TimeUnit.SECONDS) else null
         }
-        if (push.synchronize(token)) Result.success() else Result.retry()
+        if (push.synchronize(token, ::replaceToken)) Result.success() else Result.retry()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {

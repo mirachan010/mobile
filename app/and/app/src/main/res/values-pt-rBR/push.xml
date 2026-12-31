@@ -8,4 +8,14 @@
     <string name="push_events">Eventos</string>
     <string name="push_voice">Chat de voz</string>
     <string name="push_other">Outro</string>
+    <string name="push_device">Neste dispositivo</string>
+    <string name="push_on">As notificações estão ativadas</string>
+    <string name="push_off">As notificações estão desativadas</string>
+    <string name="push_turn_on">Ativar notificações</string>
+    <string name="push_open_settings">Abrir as configurações do sistema</string>
+    <string name="push_register">Registrar este dispositivo novamente</string>
+    <string name="push_register_help">Tente isto se as notificações não chegarem</string>
+    <string name="push_registering">Registrando…</string>
+    <string name="push_registered">Registrado. As novas notificações chegarão a este dispositivo.</string>
+    <string name="push_register_failed">Não foi possível registrar. Verifique a conexão e tente novamente.</string>
 </resources>

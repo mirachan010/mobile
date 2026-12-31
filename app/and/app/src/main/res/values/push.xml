@@ -9,4 +9,14 @@
     <string name="push_events">Events</string>
     <string name="push_voice">Voice chat</string>
     <string name="push_other">Other</string>
+    <string name="push_device">On this device</string>
+    <string name="push_on">Notifications are on</string>
+    <string name="push_off">Notifications are off</string>
+    <string name="push_turn_on">Turn on notifications</string>
+    <string name="push_open_settings">Open the system’s settings</string>
+    <string name="push_register">Register this device again</string>
+    <string name="push_register_help">Try this when notifications do not arrive</string>
+    <string name="push_registering">Registering…</string>
+    <string name="push_registered">Registered. New notifications will arrive on this device.</string>
+    <string name="push_register_failed">Could not register. Check the connection and try again.</string>
 </resources>

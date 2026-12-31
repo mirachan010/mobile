@@ -21,6 +21,7 @@ public actor PushSubscriptions {
     private var worker: Task<Void, Never>?
     private var needsCheck = false
     private var needsServerCheck = false
+    private var failed = false
 
     public init(
         accounts: AccountManager, registry: PushRegistry = PushRegistry(), relay: PushRelay = PushRelay(),
@@ -76,6 +77,23 @@ public actor PushSubscriptions {
         await reconcile(checkServer: true)
     }
 
+    /// Makes the registration of every account anew, for a person whose notifications do not arrive, and tells whether
+    /// that worked. What failed is made on the next return to the app.
+    public func renew() async -> Bool {
+        for _ in 0..<10 where token == nil { try? await Task.sleep(for: .seconds(1)) }
+        // A pass under way would subscribe with the registration that is taken away here.
+        while let worker { await worker.value }
+        guard enabled, token != nil else { return false }
+        failed = false
+        do {
+            for account in accounts.accounts() { try retire(account) }
+        } catch {
+            return false
+        }
+        await reconcile(checkServer: true)
+        return !failed
+    }
+
     public func registered(_ deviceToken: Data) async {
         guard !deviceToken.isEmpty else { return }
         let value = deviceToken.map { String(format: "%02x", $0) }.joined()
@@ -120,6 +138,7 @@ public actor PushSubscriptions {
                     }
                 } catch {
                     // Keep the same endpoint and keys for the next foreground reconciliation.
+                    failed = true
                     continue
                 }
             }

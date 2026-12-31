@@ -14,10 +14,12 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.await
 import androidx.work.workDataOf
@@ -43,6 +45,7 @@ import dev.mycroblog.core.social.noticeText
 import dev.mycroblog.core.social.plain
 import dev.mycroblog.core.social.preview
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -71,6 +74,12 @@ class PushNotifications @Inject constructor(@param:ApplicationContext private va
             .setConstraints(online)
             .build()
         work.enqueueUniqueWork("push-sync", ExistingWorkPolicy.REPLACE, request)
+        // A registration can end while the app is closed, and nothing arrives then that would tell.
+        val daily = PeriodicWorkRequestBuilder<PushSyncWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(1, TimeUnit.DAYS)
+            .setConstraints(online)
+            .build()
+        work.enqueueUniquePeriodicWork("push-daily", ExistingPeriodicWorkPolicy.KEEP, daily)
     }
 
     override fun cancel(registrationId: String) {

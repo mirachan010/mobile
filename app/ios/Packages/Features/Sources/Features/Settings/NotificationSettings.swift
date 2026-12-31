@@ -8,6 +8,8 @@ struct NotificationSettings: View {
     let model: SocialModel
     let session: ReaderSession
     @Environment(\.openURL) private var openURL
+    @State private var registering = false
+    @State private var registered: Bool?
 
     var body: some View {
         AlignedList {
@@ -34,6 +36,26 @@ struct NotificationSettings: View {
             case .allowed:
                 NavigationLink("Kinds of Notifications") { PushTopicsScreen(session: session) }.menuRowSeparator()
                 Button("Notification Options in iOS Settings", action: openSettings)
+                if let register = session.registerPush {
+                    Button {
+                        registering = true
+                        Task {
+                            let done = await register()
+                            registering = false
+                            registered = done
+                            AccessibilityNotification.Announcement(Self.outcome(done)).post()
+                        }
+                    } label: {
+                        HStack {
+                            Text("Register This Device Again")
+                            if registering {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(registering)
+                }
             case .denied:
                 Label("Notifications are turned off for this app.", systemImage: "bell.slash")
                 Button("Turn On in iOS Settings", action: openSettings)
@@ -49,8 +71,20 @@ struct NotificationSettings: View {
         } footer: {
             if permission == .denied {
                 Text("New notifications appear only while you read them in the app.")
+            } else if permission == .allowed {
+                if let registered, !registering {
+                    Text(Self.outcome(registered))
+                } else {
+                    Text("Try this when notifications do not arrive.")
+                }
             }
         }
+    }
+
+    private static func outcome(_ registered: Bool) -> String {
+        registered
+            ? String(localized: "Registered. New notifications will arrive on this device.")
+            : String(localized: "Could not register. Check the connection and try again.")
     }
 
     private func openSettings() {

@@ -163,15 +163,17 @@ class PushRepositoryTest {
     }
 
     @Test
-    fun separateKeysAndEndpointsTokenRotationOnlyContactsRelay() = runBlocking {
+    fun separateKeysAndEndpointsAndANewTokenLeavesTheSubscriptionAsItIs() = runBlocking {
         assertTrue(push.synchronize("device-token"))
         val first = state.subscriptions.getValue(alice.context.key)
         val second = state.subscriptions.getValue(bob.context.key)
         assertNotEquals(first.relay.endpoint, second.relay.endpoint)
         assertFalse(first.keys.privateKey.contentEquals(second.keys.privateKey))
         calls.clear()
+        subscribed = alerts.map { it.value }
         assertTrue(push.synchronize("rotated"))
-        assertEquals(listOf("PATCH /push/registrations/reg1", "PATCH /push/registrations/reg2"), calls)
+        val look = "GET /api/v1/push/subscription"
+        assertEquals(listOf("PATCH /push/registrations/reg1", look, "PATCH /push/registrations/reg2", look), calls)
         assertEquals(List(2) { """{"token":"rotated"}""" }, patches)
         assertTrue(state.subscriptions.values.all { it.token == "rotated" })
         assertEquals(first.relay, state.subscriptions.getValue(alice.context.key).relay)
@@ -250,6 +252,62 @@ class PushRepositoryTest {
         assertTrue(push.synchronize("device-token"))
         assertEquals("reg3", push.registration(alice.context))
         assertEquals("reg2", push.registration(bob.context))
+    }
+
+    @Test
+    fun aTokenThatFcmRefusesIsReplacedOnceAndTheSubscriptionIsMadeWithTheNewOne() = runBlocking {
+        var replaced = 0
+        val replace: suspend () -> String = { "fresh-token${++replaced}" }
+        assertTrue(push.synchronize("device-token", replace))
+        assertEquals(0, replaced)
+
+        // The server dropped the subscription, as it does when the relay says that the token is gone.
+        calls.clear()
+        patches.clear()
+        assertTrue(push.synchronize("device-token", replace))
+        assertEquals(1, replaced)
+        assertEquals("""{"token":"fresh-token1"}""", patches.last())
+        assertEquals(2, calls.count { it == "PUT /api/v1/push/subscription" })
+        assertTrue(state.subscriptions.values.all { it.token == "fresh-token1" })
+        assertEquals(2, registrations)
+    }
+
+    @Test
+    fun aRefusedTokenThatCannotBeReplacedNowIsTriedAgain() = runBlocking {
+        assertTrue(push.synchronize("device-token"))
+        assertFalse(push.synchronize("device-token") { error("offline") })
+        assertTrue(push.synchronize("device-token") { "fresh-token" })
+        assertTrue(state.subscriptions.values.all { it.token == "fresh-token" })
+    }
+
+    @Test
+    fun aNewTokenAlsoMakesASubscriptionThatTheServerLostAnew() = runBlocking {
+        assertTrue(push.synchronize("device-token"))
+        calls.clear()
+        assertTrue(push.synchronize("rotated") { error("The token is new already") })
+        assertEquals(2, calls.count { it == "PUT /api/v1/push/subscription" })
+        assertEquals(2, registrations)
+    }
+
+    @Test
+    fun renewingMakesEveryRegistrationAnewAndOneThatFailsIsMadeByTheNextCheck() = runBlocking {
+        assertTrue(push.synchronize("device-token"))
+        val keys = state.subscriptions.getValue(alice.context.key).keys
+        calls.clear()
+        assertTrue(push.renew("device-token"))
+        assertEquals("reg3", push.registration(alice.context))
+        assertEquals("reg4", push.registration(bob.context))
+        assertFalse(keys.privateKey.contentEquals(state.subscriptions.getValue(alice.context.key).keys.privateKey))
+        assertEquals(2, calls.count { it == "PUT /api/v1/push/subscription" })
+        assertTrue(calls.containsAll(listOf("DELETE /push/registrations/reg1", "DELETE /push/registrations/reg2")))
+        assertTrue(state.pendingDeletes.isEmpty())
+
+        offline = true
+        assertFalse(push.renew("device-token"))
+        offline = false
+        assertTrue(push.synchronize("device-token"))
+        assertTrue(state.pendingDeletes.isEmpty())
+        assertEquals(2, state.subscriptions.size)
     }
 
     @Test
