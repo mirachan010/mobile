@@ -46,7 +46,7 @@ export function createApp(deps: Dependencies): Hono {
   const clock = deps.clock ?? (() => Date.now());
   const seconds = () => Math.floor(clock() / 1000);
   const forwarders: Partial<Record<Platform, Forwarder>> = {};
-  if (config.apns) forwarders.apns = createApnsForwarder(config.apns, fetcher, clock);
+  if (config.apns) forwarders.apns = createApnsForwarder(config.apns, fetcher, clock, store);
   if (config.fcm) forwarders.fcm = createFcmForwarder(config.fcm, fetcher, clock);
 
   const app = new Hono();
@@ -151,8 +151,11 @@ export function createApp(deps: Dependencies): Hono {
         c.header("ttl", String(ttl));
         return c.body(null, 201);
       case "gone":
-        await store.end(registration.id, seconds());
-        return c.json({ error: "the subscription has ended" }, 410);
+        if (await store.end(registration.id, registration.token, seconds())) {
+          return c.json({ error: "the subscription has ended" }, 410);
+        }
+        // The answer was about a former token, so the message goes to the new one when it is sent again.
+        return c.json({ error: "the device has just changed its token; retry" }, 503);
       case "retry":
         if (result.retryAfter) c.header("retry-after", result.retryAfter);
         return c.json({ error: "the device's push service is unavailable; retry later" }, 503);

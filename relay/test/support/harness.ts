@@ -33,6 +33,8 @@ const keys = Promise.all([apnsKey(), serviceAccountKey()]);
 
 export interface Harness {
   app: ReturnType<typeof createApp>;
+  /** Another isolate of the Worker: the same database, clock and fakes, and a memory of its own. */
+  isolate(): Harness;
   db: TestDatabase;
   /** Epoch milliseconds the relay's clock answers; tests move it. */
   now: number;
@@ -84,6 +86,7 @@ export async function harness(options: Options = {}): Promise<Harness> {
   const requests: Recorded[] = [];
   const h: Harness = {
     app: undefined as unknown as Harness["app"],
+    isolate: () => Object.create(h, { app: { value: start() } }) as Harness,
     db,
     now: START,
     get nowSeconds() {
@@ -113,13 +116,15 @@ export async function harness(options: Options = {}): Promise<Harness> {
     if (recorded.url.href === OAUTH_TOKEN_URL) return h.oauth(recorded);
     throw new TypeError(`fetch failed: no fake answers ${request.url}`);
   };
-  h.app = createApp({
-    store: createSqlStore(db),
-    config: readConfig(vars),
-    fetch,
-    clock: () => h.now,
-    ...(options.mayRegister ? { mayRegister: options.mayRegister } : {}),
-  });
+  const start = () =>
+    createApp({
+      store: createSqlStore(db),
+      config: readConfig(vars),
+      fetch,
+      clock: () => h.now,
+      ...(options.mayRegister ? { mayRegister: options.mayRegister } : {}),
+    });
+  h.app = start();
   return h;
 }
 

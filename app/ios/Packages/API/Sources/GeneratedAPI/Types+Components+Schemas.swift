@@ -5979,6 +5979,9 @@ extension Components {
             /// - `translation`: the translation of statuses through this server (`translateStatus`).
             /// - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
             ///   notifications on another device (`PushSubscriptionRequest.notifications_read`).
+            /// - `web_push_every_type`: a Web Push subscription can ask for every notification type
+            ///   (`PushSubscriptionRequest.alerts_except`), and `alerts` can name types that the server does
+            ///   not know.
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/Instance/features`.
@@ -7991,7 +7994,8 @@ extension Components {
         /// file's `preview_url` is the poster it declared), `remote_url` its URL on the remote server,
         /// and `meta`, `blurhash`, and `type` what the remote server declared. An image declared
         /// without a blurhash gets one, and its undeclared width and height, once the instance has
-        /// read it in the background.
+        /// read it in the background. So does a `video` or `gifv` declared without a poster, with a
+        /// `preview_url`, on an instance that makes posters; elsewhere it stays without one.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/MediaAttachment`.
@@ -11072,21 +11076,31 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfileField/value`.
             package var value: Swift.String
+            /// Since when the value, one link, is verified: its page links back to the profile with `rel="me"`. It says that whoever controls the page names the
+            /// profile as theirs, nothing about who they are. Absent when the value is not verified, and always absent for the accounts of other servers.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfileField/verified_at`.
+            package var verifiedAt: Foundation.Date?
             /// Creates a new `ProfileField`.
             ///
             /// - Parameters:
             ///   - name: The field's name, as plain text.
             ///   - value: The field's value as sanitized HTML.
+            ///   - verifiedAt: Since when the value, one link, is verified: its page links back to the profile with `rel="me"`. It says that whoever controls the page names the
             package init(
                 name: Swift.String,
-                value: Swift.String
+                value: Swift.String,
+                verifiedAt: Foundation.Date? = nil
             ) {
                 self.name = name
                 self.value = value
+                self.verifiedAt = verifiedAt
             }
             package enum CodingKeys: String, CodingKey {
                 case name
                 case value
+                case verifiedAt = "verified_at"
             }
         }
         /// The Web Push subscription of a grant.
@@ -11099,10 +11113,19 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PushSubscription/endpoint`.
             package var endpoint: Swift.String
-            /// The notification types that are pushed, in a stable order.
+            /// The notification types that are pushed, in a stable order: those of the request without the
+            /// ones that the server does not know or the client does not get. With `alerts_except`, every
+            /// type that is pushed now.
+            ///
             ///
             /// - Remark: Generated from `#/components/schemas/PushSubscription/alerts`.
             package var alerts: [Components.Schemas.NotificationType]
+            /// The types that a subscription to every type leaves out, in a stable order, with those that the
+            /// server does not know; omitted when the subscription is to the types of `alerts` alone.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/PushSubscription/alerts_except`.
+            package var alertsExcept: [Swift.String]?
             /// Whether a message is pushed when the user reads notifications on another device.
             ///
             /// - Remark: Generated from `#/components/schemas/PushSubscription/notifications_read`.
@@ -11118,19 +11141,22 @@ extension Components {
             /// - Parameters:
             ///   - id:
             ///   - endpoint: The push service URL of the browser's subscription.
-            ///   - alerts: The notification types that are pushed, in a stable order.
+            ///   - alerts: The notification types that are pushed, in a stable order: those of the request without the
+            ///   - alertsExcept: The types that a subscription to every type leaves out, in a stable order, with those that the
             ///   - notificationsRead: Whether a message is pushed when the user reads notifications on another device.
             ///   - serverKey: The instance's VAPID public key now. When it differs from the key the browser
             package init(
                 id: Components.Schemas.Id,
                 endpoint: Swift.String,
                 alerts: [Components.Schemas.NotificationType],
+                alertsExcept: [Swift.String]? = nil,
                 notificationsRead: Swift.Bool? = nil,
                 serverKey: Swift.String
             ) {
                 self.id = id
                 self.endpoint = endpoint
                 self.alerts = alerts
+                self.alertsExcept = alertsExcept
                 self.notificationsRead = notificationsRead
                 self.serverKey = serverKey
             }
@@ -11138,6 +11164,7 @@ extension Components {
                 case id
                 case endpoint
                 case alerts
+                case alertsExcept = "alerts_except"
                 case notificationsRead = "notifications_read"
                 case serverKey = "server_key"
             }
@@ -11181,12 +11208,23 @@ extension Components {
             package var endpoint: Swift.String
             /// - Remark: Generated from `#/components/schemas/PushSubscriptionRequest/keys`.
             package var keys: Components.Schemas.PushSubscriptionKeys
-            /// The notification types to push, each at most once; empty pushes none. A third-party
-            /// client's subscription leaves out the moderator notification types.
+            /// The notification types to push, each at most once; empty pushes none. A type that the server
+            /// does not know is left out while `Instance.features` lists `web_push_every_type`; a server
+            /// without it refuses the request. A third-party client's subscription leaves out the moderator
+            /// notification types.
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/PushSubscriptionRequest/alerts`.
             package var alerts: [Components.Schemas.NotificationType]
+            /// Subscribes to every notification type but these, whatever `alerts` names: also to the types
+            /// that later versions of the server add, without subscribing again. Empty leaves out none;
+            /// omitted, `alerts` tells the types. A type that the server does not know is kept, and left out
+            /// once the server has it. The types that the client does not get are not pushed. Offered while
+            /// `Instance.features` lists `web_push_every_type`; a server without it ignores the member.
+            ///
+            ///
+            /// - Remark: Generated from `#/components/schemas/PushSubscriptionRequest/alerts_except`.
+            package var alertsExcept: [Swift.String]?
             /// Whether to push a message when the user reads notifications on another device, whatever
             /// `alerts` names; false when omitted, also when the subscription had it. The message tells the
             /// state that the stream event `notifications_read` tells, once for the reads of a few seconds
@@ -11201,23 +11239,27 @@ extension Components {
             /// - Parameters:
             ///   - endpoint: The push service URL (`PushSubscription.endpoint`), an `https` URL.
             ///   - keys:
-            ///   - alerts: The notification types to push, each at most once; empty pushes none. A third-party
+            ///   - alerts: The notification types to push, each at most once; empty pushes none. A type that the server
+            ///   - alertsExcept: Subscribes to every notification type but these, whatever `alerts` names: also to the types
             ///   - notificationsRead: Whether to push a message when the user reads notifications on another device, whatever
             package init(
                 endpoint: Swift.String,
                 keys: Components.Schemas.PushSubscriptionKeys,
                 alerts: [Components.Schemas.NotificationType],
+                alertsExcept: [Swift.String]? = nil,
                 notificationsRead: Swift.Bool? = nil
             ) {
                 self.endpoint = endpoint
                 self.keys = keys
                 self.alerts = alerts
+                self.alertsExcept = alertsExcept
                 self.notificationsRead = notificationsRead
             }
             package enum CodingKeys: String, CodingKey {
                 case endpoint
                 case keys
                 case alerts
+                case alertsExcept = "alerts_except"
                 case notificationsRead = "notifications_read"
             }
         }

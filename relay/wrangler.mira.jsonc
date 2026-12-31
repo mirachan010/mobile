@@ -4,10 +4,17 @@
   "compatibility_date": "2026-11-15",
   "workers_dev": true,
   "preview_urls": false,
-  "d1_databases": [{"binding":"DB","database_name":"mira-timeline-push","database_id":"d80db13c-9399-4328-ab81-d920ad96a862","migrations_dir":"migrations"}],
-  "ratelimits": [{"name":"REGISTRATION_LIMIT","namespace_id":"25117","simple":{"limit":60,"period":60}}],
-  "triggers": {"crons":["17 18 * * *"]},
-  "observability": {"enabled":false},
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mira-timeline-push",
+      "database_id": "d80db13c-9399-4328-ab81-d920ad96a862",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [{ "name": "REGISTRATION_LIMIT", "namespace_id": "25117", "simple": { "limit": 60, "period": 60 } }],
+  "triggers": { "crons": ["17 18 * * *"] },
+  "observability": { "enabled": false },
   "vars": {
     "ORIGIN": "https://mira-timeline-push.mirachan010.workers.dev",
     "FCM_ORIGIN": "https://fcm.googleapis.com",

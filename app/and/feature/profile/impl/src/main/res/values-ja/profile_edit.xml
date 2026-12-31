@@ -21,6 +21,7 @@
     <string name="profile_add_field">項目を追加</string>
     <string name="profile_remove_field">項目を削除</string>
     <string name="profile_joined">%1$sに登録</string>
+    <string name="profile_link_verified">リンク先にこのプロフィールへのリンクあり</string>
     <string name="profile_moved">\@%1$sに引っ越しました</string>
     <string name="profile_unavailable">このアカウントは利用できません</string>
     <string name="profile_upcoming">今後のイベント</string>

@@ -63,6 +63,20 @@ struct SocialTests {
         #expect(transport.sent.last?.request.path?.contains("acct=carol&resolve=false") == true)
     }
 
+    @Test func onlyAFieldThatTheServerVerifiedIsMarked() async throws {
+        let status = try JSONSerialization.jsonObject(with: SharedFixture.data("thread/status.json"))
+        var account = try #require((status as? [String: Any])?["account"] as? [String: Any])
+        account["fields"] = [
+            ["name": "Site", "value": "<p>one</p>", "verified_at": "2026-12-30T00:00:00Z"],
+            ["name": "Blog", "value": "<p>two</p>"],
+        ]
+        let body = try JSONSerialization.data(withJSONObject: account)
+        let transport = StubTransport(status: .ok, contentType: "application/json", body: body)
+        let fields = try await APIClient(origin: origin, transport: transport).profile("reader").details.fields
+        #expect(fields.map(\.name) == ["Site", "Blog"])
+        #expect(fields.map(\.verifiedAt) == [Date(timeIntervalSince1970: 1_798_588_800), nil])
+    }
+
     @Test func aSearchAmongTheFollowedNeverLooksAnAccountUp() async throws {
         let transport = StubTransport(status: .ok, contentType: "application/json", body: Data(#"{"items":[]}"#.utf8))
         let page = try await APIClient(origin: origin, transport: transport)

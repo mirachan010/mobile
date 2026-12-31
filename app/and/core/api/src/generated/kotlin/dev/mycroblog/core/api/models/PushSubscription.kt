@@ -27,10 +27,18 @@ public data class PushSubscription(
   @SerialName("endpoint")
   public val endpoint: URI,
   /**
-   * The notification types that are pushed, in a stable order.
+   * The notification types that are pushed, in a stable order: those of the request without the
+   * ones that the server does not know or the client does not get. With `alerts_except`, every
+   * type that is pushed now.
    */
   @SerialName("alerts")
   public val alerts: List<NotificationType>,
+  /**
+   * The types that a subscription to every type leaves out, in a stable order, with those that the
+   * server does not know; omitted when the subscription is to the types of `alerts` alone.
+   */
+  @SerialName("alerts_except")
+  public val alertsExcept: List<String>? = null,
   /**
    * Whether a message is pushed when the user reads notifications on another device.
    */

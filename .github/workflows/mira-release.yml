@@ -89,6 +89,7 @@ jobs:
             --tests dev.mycroblog.core.data.AccountSessionTest \
             --tests dev.mycroblog.core.data.AccountStorageTest \
             --tests dev.mycroblog.core.data.PostRepositoryTest \
+            --tests dev.mycroblog.core.data.SocialListsTest \
             --tests dev.mycroblog.core.data.OutboxDeliveryTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \

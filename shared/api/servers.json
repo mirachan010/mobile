@@ -1,7 +1,7 @@
 {
-  "commit": "00533376548cf4dc394922ab16284f45d7cf9c19",
+  "commit": "bc4527e4a1964559d27b57906d54dbe92033e219",
   "oldest": "0.1.0",
-  "newest": "0.5.0",
+  "newest": "0.5.4",
   "absent": {
     "CredentialAccount": [
       "attribution_domains"
@@ -25,6 +25,7 @@
     "NotificationType event_attendance_ended": "0.5.0",
     "NotificationType event_blocked_attendee": "0.5.0",
     "PushSubscriptionRequest.alerts maxItems 32": "0.4.1",
+    "PushSubscriptionRequest.alerts_except": "0.5.1",
     "PushSubscriptionRequest.notifications_read": "0.4.2",
     "UpdateCredentialsRequest.attribution_domains": "0.4.0",
     "VoiceSignal.candidates": "0.1.1",

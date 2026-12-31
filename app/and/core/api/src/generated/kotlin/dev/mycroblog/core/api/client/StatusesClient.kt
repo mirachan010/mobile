@@ -836,7 +836,7 @@ public class StatusesClient(
    * The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
    * server itself writes it to no log or trace, and the response is `private, no-store`.
    *
-   * Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+   * Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
    * the response is a 429 with `Retry-After`.
    *
    *
@@ -914,7 +914,7 @@ public class StatusesClient(
    *
    * Only signed-in users can look a status up (anonymous requests get the 401 of
    * `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-   * `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+   * `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
    * `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
    * other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
    * found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is

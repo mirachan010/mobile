@@ -51,10 +51,13 @@ public struct ProfileDraft: Sendable, Equatable {
 public struct ProfileField: Codable, Equatable, Sendable {
     public let name: String
     public let value: [ContentBlock]
+    /// Since when the page that the value links to is known to link back to the profile.
+    public let verifiedAt: Date?
 
-    public init(name: String, value: [ContentBlock]) {
+    public init(name: String, value: [ContentBlock], verifiedAt: Date? = nil) {
         self.name = name
         self.value = value
+        self.verifiedAt = verifiedAt
     }
 }
 

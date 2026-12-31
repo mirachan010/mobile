@@ -5,6 +5,7 @@ import dev.mycroblog.core.api.models.AccountFieldSource
 import dev.mycroblog.core.api.models.CredentialAccount
 import dev.mycroblog.core.api.models.Event
 import dev.mycroblog.core.api.models.FollowsVisibility
+import dev.mycroblog.core.api.models.ProfileField as ApiProfileField
 import dev.mycroblog.core.api.models.UpdateCredentialsRequest
 import dev.mycroblog.core.model.Account as AccountRecord
 import dev.mycroblog.core.model.CustomEmoji
@@ -41,8 +42,11 @@ internal fun CredentialAccount.applyTo(details: ProfileDetails, emojis: List<Cus
     header = (header?.animated?.medium ?: header?.large)?.url?.toString(),
     locked = locked,
     bot = bot,
-    fields = fields.map { ProfileField(it.name, PostContentParser.parseHtml(it.value, emojis)) },
+    fields = fields.map { it.toModel(emojis) },
 )
+
+private fun ApiProfileField.toModel(emojis: List<CustomEmoji>) =
+    ProfileField(name, PostContentParser.parseHtml(value, emojis), verifiedAt?.toString())
 
 /** What the server tells of the person themselves. What is asked for beside that stays as it is [known]. */
 internal fun Account.details(known: ProfileDetails): ProfileDetails {
@@ -50,7 +54,7 @@ internal fun Account.details(known: ProfileDetails): ProfileDetails {
     val present = unavailable != true && moved == null
     return ProfileDetails(
         (header?.animated?.medium ?: header?.large)?.url?.toString(), locked, bot, createdAt.toString(),
-        fields.map { ProfileField(it.name, PostContentParser.parseHtml(it.value, custom)) },
+        fields.map { it.toModel(custom) },
         badges.map { it.label }, moved?.id?.toString(), moved?.acct, unavailable == true,
         voiceRoom?.let { ProfileRoom(it.id.toString(), it.name, it.role.value, it.participantsCount) },
         if (present) known.events else emptyList(), known.posts, known.requests,

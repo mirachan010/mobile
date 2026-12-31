@@ -20,6 +20,7 @@
     <string name="profile_add_field">Añadir campo</string>
     <string name="profile_remove_field">Quitar campo</string>
     <string name="profile_joined">Se unió: %1$s</string>
+    <string name="profile_link_verified">La página enlaza a este perfil</string>
     <string name="profile_moved">Se trasladó a @%1$s</string>
     <string name="profile_unavailable">Cuenta no disponible</string>
     <string name="profile_upcoming">Próximos eventos</string>

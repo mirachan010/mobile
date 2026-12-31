@@ -13,6 +13,7 @@ import {
   FCM_CLIENT_EMAIL,
   FCM_PROJECT,
   FCM_TOKEN,
+  type Harness,
   harness,
   json,
   OAUTH_TOKEN_URL,
@@ -219,6 +220,40 @@ describe("APNs: the provider token", () => {
     expect(renewed).not.toBe(first);
     const again = await verifyJwt(renewed.slice("bearer ".length), h.apnsPublicKey, "ES256");
     expect(again.claims).toEqual({ iss: APNS_TEAM_ID, iat: h.nowSeconds });
+  });
+
+  const used = (h: Harness) => h.apnsRequests().map((request) => request.headers.get("authorization"));
+
+  test("is the same in every isolate, also when several need the first or a new one at once", async () => {
+    const h = await harness();
+    const { sender, registration } = await subscribed(h, "apns");
+    await Promise.all([h, h.isolate(), h.isolate()].map((isolate) => push(isolate, registration, { sender })));
+    h.now += 30 * 60_000;
+    await push(h.isolate(), registration, { sender });
+    expect(used(h)).toHaveLength(4);
+    expect(new Set(used(h)).size).toBe(1);
+
+    h.now += 30 * 60_000;
+    await Promise.all([h, h.isolate(), h.isolate()].map((isolate) => push(isolate, registration, { sender })));
+    expect(new Set(used(h).slice(4)).size).toBe(1);
+    expect(used(h)[4]).not.toBe(used(h)[0]);
+  });
+
+  test("is replaced once when APNs calls it expired, and the push goes out", async () => {
+    const h = await harness();
+    const { sender, registration } = await subscribed(h, "apns");
+    const other = h.isolate();
+    await push(h, registration, { sender });
+    await push(other, registration, { sender });
+    const [expired] = used(h);
+    h.apns = (request) =>
+      request.headers.get("authorization") === expired
+        ? Response.json({ reason: "ExpiredProviderToken" }, { status: 403 })
+        : new Response(null, { status: 200 });
+    h.now += 60_000;
+    const answers = await Promise.all([h, other].map((isolate) => push(isolate, registration, { sender })));
+    expect(answers.map(({ status }) => status)).toEqual([201, 201]);
+    expect(new Set(used(h)).size).toBe(2);
   });
 });
 
