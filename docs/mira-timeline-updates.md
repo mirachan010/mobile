@@ -1,6 +1,6 @@
-# Mira Timeline Android releases
+# mycroblog Append for Mira Android releases
 
-Mira Timeline is an unofficial Android client fork of [mycroblog/mobile](https://github.com/mycroblog/mobile).
+mycroblog Append for Mira (formerly Mira Timeline) is an unofficial Android client fork of [mycroblog/mobile](https://github.com/mycroblog/mobile).
 The original project is Apache-2.0 licensed; see the original README and LICENSE for artwork attribution.
 The modified launcher mark and app identity distinguish this client from the official app.
 

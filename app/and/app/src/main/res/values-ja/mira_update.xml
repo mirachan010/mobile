@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mira_update_title">Mira Timeline の更新</string>
+    <string name="mira_update_title">mycroblog Append for Mira の更新</string>
     <string name="mira_update_checking">更新を確認しています…</string>
     <string name="mira_update_latest">利用可能な最新版です。</string>
     <string name="mira_update_available">新しいビルド（%1$d）が利用できます。アカウントを引き継いで更新できます。</string>

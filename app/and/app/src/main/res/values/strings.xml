@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mira Timeline</string>
+    <string name="app_name">mycroblog Append for Mira</string>
 
     <!-- The top-level destinations, as the navigation bar and rail name them (ADR-0002 §6). -->
     <string name="destination_home">Home</string>

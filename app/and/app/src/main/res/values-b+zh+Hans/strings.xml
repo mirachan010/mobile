@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Mira Timeline</string>
+    <string name="app_name">mycroblog Append for Mira</string>
     <string name="destination_home">首页</string>
     <string name="destination_local">本站</string>
     <string name="destination_federated">跨站</string>

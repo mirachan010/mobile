@@ -26,6 +26,13 @@ class MiraUpdaterTest {
         assertEquals(4000, parsed.notes.length)
     }
 
+    @Test fun acceptsRebrandedReleaseWithoutChangingTheUpdateProtocol() {
+        val body = release().replace("\"assets\":", "\"name\":\"mycroblog Append for Mira 1.2.25\",\"assets\":")
+        val parsed = requireNotNull(parseMiraRelease(body, 3))
+        assertEquals("mycroblog Append for Mira 1.2.25", parsed.versionLabel)
+        assertEquals(url, parsed.url)
+    }
+
     @Test fun rejectsUnverifiedUrlsAndMissingDigest() {
         assertThrows(java.io.IOException::class.java) {
             parseMiraRelease(release("https://github.com.example/Mira-Timeline.apk"), 3)

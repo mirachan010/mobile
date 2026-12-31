@@ -181,6 +181,7 @@ jobs:
           grep -F "certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/mira-cert.txt"
           "$tools/aapt2" dump badging Mira-Timeline.apk > "$RUNNER_TEMP/mira-badging.txt"
           grep -F "package: name='net.mirachan.timeline' versionCode='$EXPECTED_VERSION'" "$RUNNER_TEMP/mira-badging.txt"
+          grep -Fx "application-label:'mycroblog Append for Mira'" "$RUNNER_TEMP/mira-badging.txt"
           "$tools/aapt2" dump xmltree Mira-Timeline.apk --file AndroidManifest.xml > "$RUNNER_TEMP/mira-manifest.txt"
           if grep -E 'DebugSignInActivity|debuggable.*true' "$RUNNER_TEMP/mira-manifest.txt"; then
             echo 'Debug features must not ship' >&2
@@ -207,7 +208,7 @@ jobs:
             exit 0
           fi
           gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
-            --title "Mira Timeline $VERSION_NAME" \
+            --title "mycroblog Append for Mira $VERSION_NAME" \
             --notes-file apk/release-notes.md \
             Mira-Timeline.apk Mira-Timeline.apk.sha256
           gh release edit "$tag" --repo "$repo" --draft=false --latest

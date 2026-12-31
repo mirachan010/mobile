@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="mira_update_title">Mira Timeline update</string>
+    <string name="mira_update_title">mycroblog Append for Mira update</string>
     <string name="mira_update_checking">Checking for an update…</string>
     <string name="mira_update_latest">You are using the latest available version.</string>
     <string name="mira_update_available">A new build (%1$d) is available. Download and install it without losing your saved account.</string>
