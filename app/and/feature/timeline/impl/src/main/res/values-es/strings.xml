@@ -23,8 +23,6 @@
     <string name="thread_gone">Esta publicación se eliminó o no tienes permiso para verla.</string>
     <string name="thread_back">Volver</string>
     <string name="thread_unexpected">Algo salió mal al cargar esta publicación.</string>
-    <string name="media_show_controls">Mostrar controles de reproducción</string>
-    <string name="media_hide_controls">Ocultar controles de reproducción</string>
     <string name="media_close">Cerrar</string>
     <string name="media_position">%1$d de %2$d</string>
     <string name="media_not_loaded">No se pudo mostrar este archivo adjunto.</string>

@@ -104,7 +104,6 @@ import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.material3.Player
-import androidx.media3.ui.compose.material3.PlayerDefaults
 import coil3.compose.AsyncImage
 import dev.mycroblog.core.designsystem.LocalInCall
 import dev.mycroblog.core.designsystem.LocalReduceMotion
@@ -302,13 +301,13 @@ private fun MediaPage(medium: Media, active: Boolean, onZoomed: (Boolean) -> Uni
                     Still(medium)
                 }
 
-                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, loop = false, video = true) else Still(medium)
+                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, video = true) else Still(medium)
 
                 MediaType.AUDIO -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Still(medium) }
                     if (active && url != null) {
                         Box(Modifier.fillMaxWidth().windowInsetsPadding(viewerInsets()).height(AudioControlsHeight)) {
-                            PlayerPage(url, loop = false)
+                            PlayerPage(url)
                         }
                     }
                 }
@@ -369,13 +368,14 @@ private fun Animation(medium: Media, active: Boolean) {
 
 /**
  * A player of [url]: a video or an audio file that plays at once, an audio file from where it was left in its post,
- * with the player's controls, taking the audio focus so that a call or another app pauses it; or, with [loop], an
+ * with the player's controls, which leave the picture of a [video] free while it plays, taking the audio focus so that a
+ * call or another app pauses it; or, with [loop], an
  * animation that loops muted, without controls or audio focus. It pauses when the app goes to the background, and is
  * released when it leaves.
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
-private fun PlayerPage(url: String, loop: Boolean, video: Boolean = false) {
+private fun PlayerPage(url: String, video: Boolean = false, loop: Boolean = false) {
     val context = LocalContext.current
     val audio = LocalAudioPlayback.current
     val inCall = LocalInCall.current
@@ -405,27 +405,14 @@ private fun PlayerPage(url: String, loop: Boolean, video: Boolean = false) {
         }
     }
     var failed by remember(player) { mutableStateOf(false) }
-    var playing by remember(player) { mutableStateOf(player.isPlaying) }
-    var ended by remember(player) { mutableStateOf(player.playbackState == MediaPlayer.STATE_ENDED) }
     DisposableEffect(player) {
         val listener = object : MediaPlayer.Listener {
             override fun onPlayerErrorChanged(error: PlaybackException?) {
                 failed = error != null
             }
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playing = isPlaying
-            }
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                ended = playbackState == MediaPlayer.STATE_ENDED
-            }
         }
         player.addListener(listener)
-        playing = player.isPlaying
-        ended = player.playbackState == MediaPlayer.STATE_ENDED
-        onDispose {
-            player.removeListener(listener)
-            player.release()
-        }
+        onDispose { player.release() }
     }
     LifecycleStartEffect(player) {
         if (loop) player.play()
@@ -457,23 +444,8 @@ private fun PlayerPage(url: String, loop: Boolean, video: Boolean = false) {
         MaterialTheme(colorScheme = playerColors) {
             CompositionLocalProvider(LocalContentColor provides OnBackdrop) {
                 if (video) {
-                    val insets = viewerInsets()
-                    VideoControlLayer(playing = playing, ended = ended) { visible ->
-                        Player(
-                            player = player,
-                            modifier = Modifier.fillMaxSize(),
-                            showControls = visible,
-                            bottomControls = { mediaPlayer, show ->
-                                PlayerDefaults.BottomControls(
-                                    mediaPlayer,
-                                    show,
-                                    Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
-                                )
-                            },
-                        )
-                    }
+                    VideoPlayer(player)
                 } else {
-                    // Audio has no moving picture to uncover; leave its controls available.
                     Player(player = player, modifier = Modifier.fillMaxSize(), showControls = true)
                 }
             }

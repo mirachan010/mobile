@@ -23,8 +23,6 @@
     <string name="thread_gone">Dieser Beitrag wurde gelöscht, oder du darfst ihn nicht sehen.</string>
     <string name="thread_back">Zurück</string>
     <string name="thread_unexpected">Beim Laden dieses Beitrags ist etwas schiefgelaufen.</string>
-    <string name="media_show_controls">Wiedergabesteuerung einblenden</string>
-    <string name="media_hide_controls">Wiedergabesteuerung ausblenden</string>
     <string name="media_close">Schließen</string>
     <string name="media_position">%1$d von %2$d</string>
     <string name="media_not_loaded">Dieser Anhang konnte nicht angezeigt werden.</string>
