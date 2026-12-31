@@ -93,8 +93,10 @@ class VideoControlLayerTest {
         compose.onNodeWithText("Play or pause").assertExists()
         tapPicture()
         compose.onNodeWithText("Play or pause").assertDoesNotExist()
+        // The playback callback is an external state change; settle its LaunchedEffect and recomposition.
+        compose.mainClock.autoAdvance = true
         compose.runOnIdle { ended.value = true }
-        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
         compose.onNodeWithText("Play or pause").assertExists()
     }
 }
