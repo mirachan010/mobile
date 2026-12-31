@@ -23,6 +23,8 @@
     <string name="thread_gone">此帖子已被删除，或你无权查看。</string>
     <string name="thread_back">返回</string>
     <string name="thread_unexpected">加载此帖子时出了点问题。</string>
+    <string name="media_show_controls">显示播放控件</string>
+    <string name="media_hide_controls">隐藏播放控件</string>
     <string name="media_close">关闭</string>
     <string name="media_position">%1$d / %2$d</string>
     <string name="media_not_loaded">无法显示此附件。</string>

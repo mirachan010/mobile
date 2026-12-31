@@ -54,10 +54,12 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,6 +104,7 @@ import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.material3.Player
+import androidx.media3.ui.compose.material3.PlayerDefaults
 import coil3.compose.AsyncImage
 import dev.mycroblog.core.designsystem.LocalInCall
 import dev.mycroblog.core.designsystem.LocalReduceMotion
@@ -299,7 +302,7 @@ private fun MediaPage(medium: Media, active: Boolean, onZoomed: (Boolean) -> Uni
                     Still(medium)
                 }
 
-                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, loop = false) else Still(medium)
+                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, loop = false, video = true) else Still(medium)
 
                 MediaType.AUDIO -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Still(medium) }
@@ -372,7 +375,7 @@ private fun Animation(medium: Media, active: Boolean) {
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
-private fun PlayerPage(url: String, loop: Boolean) {
+private fun PlayerPage(url: String, loop: Boolean, video: Boolean = false) {
     val context = LocalContext.current
     val audio = LocalAudioPlayback.current
     val inCall = LocalInCall.current
@@ -402,14 +405,27 @@ private fun PlayerPage(url: String, loop: Boolean) {
         }
     }
     var failed by remember(player) { mutableStateOf(false) }
+    var playing by remember(player) { mutableStateOf(player.isPlaying) }
+    var ended by remember(player) { mutableStateOf(player.playbackState == MediaPlayer.STATE_ENDED) }
     DisposableEffect(player) {
         val listener = object : MediaPlayer.Listener {
             override fun onPlayerErrorChanged(error: PlaybackException?) {
                 failed = error != null
             }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                ended = playbackState == MediaPlayer.STATE_ENDED
+            }
         }
         player.addListener(listener)
-        onDispose { player.release() }
+        playing = player.isPlaying
+        ended = player.playbackState == MediaPlayer.STATE_ENDED
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
     }
     LifecycleStartEffect(player) {
         if (loop) player.play()
@@ -425,7 +441,43 @@ private fun PlayerPage(url: String, loop: Boolean) {
     } else if (loop) {
         Player(player = player, modifier = Modifier.fillMaxSize())
     } else {
-        Player(player = player, modifier = Modifier.fillMaxSize(), showControls = true)
+        // The media viewer is always black, including when the rest of the app uses a light theme.
+        // Give both the buttons and time labels readable contrast on its dark backdrop.
+        val playerColors = MaterialTheme.colorScheme.copy(
+            background = Backdrop,
+            onBackground = OnBackdrop,
+            surface = Backdrop,
+            onSurface = OnBackdrop,
+            onSurfaceVariant = OnBackdrop,
+            secondaryContainer = Color(0xFF202020),
+            onSecondaryContainer = OnBackdrop,
+            primary = OnBackdrop,
+            onPrimary = Backdrop,
+        )
+        MaterialTheme(colorScheme = playerColors) {
+            CompositionLocalProvider(LocalContentColor provides OnBackdrop) {
+                if (video) {
+                    val insets = viewerInsets()
+                    VideoControlLayer(playing = playing, ended = ended) { visible ->
+                        Player(
+                            player = player,
+                            modifier = Modifier.fillMaxSize(),
+                            showControls = visible,
+                            bottomControls = { mediaPlayer, show ->
+                                PlayerDefaults.BottomControls(
+                                    mediaPlayer,
+                                    show,
+                                    Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    // Audio has no moving picture to uncover; leave its controls available.
+                    Player(player = player, modifier = Modifier.fillMaxSize(), showControls = true)
+                }
+            }
+        }
     }
 }
 
