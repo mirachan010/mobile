@@ -93,21 +93,32 @@ class PushRepository @Inject constructor(
 
     suspend fun registration(context: ReaderContext): String? = store.state().subscriptions[context.key]?.relay?.id
 
-    /** Null token means system notifications are off. A failed token lookup must retry instead. */
-    suspend fun synchronize(token: String?): Boolean = syncing.withLock {
+    /**
+     * Null token means system notifications are off. A failed token lookup must retry instead. [replace] gets another
+     * token from FCM, for one that it refuses: the relay ended the registration then, and the server its subscription.
+     */
+    suspend fun synchronize(token: String?, replace: (suspend () -> String)? = null): Boolean = syncing.withLock {
+        var refused = false
+        val complete = pass(token, replace?.let { { refused = true } })
+        if (replace == null || !refused) return@withLock complete
+        attempt { pass(replace(), null) }
+    }
+
+    /** One look at every account. Without [onRefused], a subscription that the server lost is made with [token]. */
+    private suspend fun pass(token: String?, onRefused: (() -> Unit)?): Boolean {
         val active = accounts.accounts.first().filterNot { it.needsSignIn }
         val stale = store.state().subscriptions.keys - active.map { it.context.key }.toSet()
         for (key in stale) store.retire(key)
         var complete = true
         apiClient(engine, RELAY, redirects = false).use { relay ->
             for (account in active) {
-                if (!attempt { syncAccount(relay, account, token) }) complete = false
+                if (!attempt { syncAccount(relay, account, token, onRefused) }) complete = false
             }
             for (registration in store.state().pendingDeletes) {
                 if (!attempt { remove(relay, registration) }) complete = false
             }
         }
-        complete
+        return complete
     }
 
     /** Makes the registration of every account anew, for a person whose notifications do not arrive. */
@@ -116,7 +127,12 @@ class PushRepository @Inject constructor(
         return synchronize(token)
     }
 
-    private suspend fun syncAccount(relay: HttpClient, account: SignedInAccount, token: String?): Boolean {
+    private suspend fun syncAccount(
+        relay: HttpClient,
+        account: SignedInAccount,
+        token: String?,
+        onRefused: (() -> Unit)?,
+    ): Boolean {
         val context = account.context
         val stored = store.state().subscriptions[context.key]
         val session = accounts.session(context) ?: return true
@@ -138,12 +154,19 @@ class PushRepository @Inject constructor(
         if (stored != null) {
             // The relay may have ended the registration, which only a token revives, also one that it knows.
             if (!change(relay, context, current, "token" to token)) return false
-            // Token rotation belongs only to the relay. The server's endpoint and Web Push keys stay unchanged.
-            if (token != current.token) return true
         }
+        val refused = onRefused.takeIf { current.subscribed && token == current.token }
+        var ended = false
+        // A new token changes nothing at the server, but a push to the former one can have ended the subscription.
         val key = authorizedClient(engine, session).use { server ->
-            subscribe(PushClient(server), current, stored != null)
-        } ?: return false
+            subscribe(PushClient(server), current, stored != null, refused?.let { { ended = true } })
+        }
+        if (ended) {
+            refused?.invoke()
+            return true
+        }
+        if (key == null) return false
+        update(context, current) { it.copy(subscribed = true) }
         return key == current.serverKey || change(relay, context, current, "vapidKey" to key)
     }
 
@@ -161,14 +184,17 @@ class PushRepository @Inject constructor(
         }
         if (response.status.value == 404) store.retire(context.key)
         if (!response.status.isSuccess()) return false
-        store.edit { state ->
-            if (state.subscriptions[context.key]?.relay != current.relay) return@edit state
-            val (name, value) = change
-            val updated = if (name == "token") current.copy(token = value) else current.copy(serverKey = value)
-            state.copy(subscriptions = state.subscriptions + (context.key to updated))
-        }
+        val (name, value) = change
+        update(context, current) { if (name == "token") it.copy(token = value) else it.copy(serverKey = value) }
         return true
     }
+
+    /** Changes what is stored of [current], unless another registration has taken its place. */
+    private suspend fun update(context: ReaderContext, current: Subscription, change: (Subscription) -> Subscription) =
+        store.edit { state ->
+            val held = state.subscriptions[context.key]?.takeIf { it.relay == current.relay } ?: return@edit state
+            state.copy(subscriptions = state.subscriptions + (context.key to change(held)))
+        }
 
     /** Keep the keys before giving the endpoint to my. Recover if the process stops between PUT and PATCH. */
     private suspend fun register(
@@ -197,10 +223,21 @@ class PushRepository @Inject constructor(
         return subscription.takeIf { saved }
     }
 
-    private suspend fun subscribe(server: PushClient, current: Subscription, check: Boolean): String? {
+    private suspend fun subscribe(
+        server: PushClient,
+        current: Subscription,
+        check: Boolean,
+        onMissing: (() -> Unit)?,
+    ): String? {
         if (check) {
             when (val existing = server.getPushSubscription()) {
-                is NetworkResult.Failure -> if (!existing.missing()) return null
+                is NetworkResult.Failure -> {
+                    if (!existing.missing()) return null
+                    if (onMissing != null) {
+                        onMissing()
+                        return null
+                    }
+                }
 
                 is NetworkResult.Success -> {
                     val same = existing.data.endpoint.toString() == current.relay.endpoint
