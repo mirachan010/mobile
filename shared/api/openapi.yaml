@@ -802,7 +802,7 @@ paths:
         actor's `Update` goes to the user's followers as a profile change does. An alias alone
         changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
         `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-        limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+        limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 
         A handle or URL that leads to no account, the URL of something that is not an actor, the
         instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -2769,8 +2769,8 @@ paths:
         from its server: a handle through WebFinger, a URL directly. Only accounts
         whose handle WebFinger confirms are returned; a handle or URL that does not lead to one
         is a 404. Resolving needs an access token (anonymous requests get the 401 of
-        `/api/v1/problems/unauthenticated`) and is limited to 30 fetches per account every
-        5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
+        `/api/v1/problems/unauthenticated`) and is limited by default to 30 fetches per
+        account every 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
         instance takes nothing in from other servers (`Instance.federation.mode` `off` or
         `outbound`), only the known accounts are found: resolving one that the instance does
         not know, or one that is a 404 as above, is a 403 `/api/v1/problems/federation-restricted`,
@@ -3802,9 +3802,10 @@ paths:
         medium, and large variants for its purpose, still and, for an animation, moving ones,
         and makes a blurhash. A video or audio file is not re-encoded: the server writes its
         streams again without metadata, and makes the variants and the blurhash of its
-        `thumbnail`, or of the cover image in the file. The answer is 202 with the file in its
-        current `state`, usually `processing`; poll `getMedia` until it is `ready` or
-        `failed`. A file used for another purpose later is processed again for it.
+        `thumbnail`, or of the cover image in the file, or of a frame of the video where the
+        server has a plugin that makes one. The answer is 202 with the file in its current
+        `state`, usually `processing`; poll `getMedia` until it is `ready` or `failed`. A file
+        used for another purpose later is processed again for it.
 
         The size limits of images and of video and audio files differ, and the limits of video
         and audio files are set by the operator (`media_max_av_bytes`,
@@ -4485,9 +4486,11 @@ paths:
         Registers the browser's push subscription (`PushSubscription.toJSON()`, subscribed with
         the instance's `push_server_key`) for the user's notifications of the `alerts` types,
         replacing the grant's earlier subscription and any subscription with the same endpoint.
-        Sending it again with other `alerts` changes the types. With `notifications_read`, the
+        Sending it again with other `alerts` changes the types. With `alerts_except`, it takes every
+        type but those, the ones that later versions add included. With `notifications_read`, the
         subscription is also told when the user reads notifications on another device. The endpoint must be an
-        `https` URL; an invalid endpoint, key, or type is a 422 that names the property. A 404
+        `https` URL; an invalid endpoint or key is a 422 that names the property; a type that the server
+        does not know is left out. A 404
         means that the instance sends no Web Push (`Instance.push_server_key` is omitted).
       tags:
         - push
@@ -4989,7 +4992,7 @@ paths:
         The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
         server itself writes it to no log or trace, and the response is `private, no-store`.
 
-        Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+        Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
         the response is a 429 with `Retry-After`.
       tags:
         - statuses
@@ -5028,7 +5031,7 @@ paths:
 
         Only signed-in users can look a status up (anonymous requests get the 401 of
         `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-        `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+        `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
         `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
         other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
         found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is
@@ -6317,7 +6320,7 @@ paths:
         exist or is the user's own (`account_id`), when a post is not the account's or the
         user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
         or the category is not `violation`, or when the comment is too long. Reports are
-        limited to 30 per hour per account (429 beyond).
+        limited by default to 30 per hour per account (429 beyond).
       tags:
         - reports
       security:
@@ -7700,7 +7703,7 @@ paths:
         without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
         also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
         a local, active user, is the host or the user, is in a block relation with the host or a
-        co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+        co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
         with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
       tags:
         - voice
@@ -8064,8 +8067,8 @@ paths:
         unrestricted user who may create events (the instance setting `event_creators`, or the
         `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
         place needs the voice chat on and a user who may host its rooms: a 422
-        `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-        (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+        `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+        an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
         the past are a 422.
       tags:
         - events
@@ -8466,8 +8469,8 @@ paths:
         `/api/v1/problems/event-already-invited`, also after a revocation). A 422
         `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
         the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-        not see (moderation hides the profile); nothing is stored then. An event sends at
-        most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+        not see (moderation hides the profile); nothing is stored then. By default an event sends
+        at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
       tags:
         - events
       security:
@@ -26297,6 +26300,9 @@ components:
             - `translation`: the translation of statuses through this server (`translateStatus`).
             - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
               notifications on another device (`PushSubscriptionRequest.notifications_read`).
+            - `web_push_every_type`: a Web Push subscription can ask for every notification type
+              (`PushSubscriptionRequest.alerts_except`), and `alerts` can name types that the server does
+              not know.
           type: array
           items:
             type: string
@@ -27684,7 +27690,8 @@ components:
         file's `preview_url` is the poster it declared), `remote_url` its URL on the remote server,
         and `meta`, `blurhash`, and `type` what the remote server declared. An image declared
         without a blurhash gets one, and its undeclared width and height, once the instance has
-        read it in the background.
+        read it in the background. So does a `video` or `gifv` declared without a poster, with a
+        `preview_url`, on an instance that makes posters; elsewhere it stays without one.
       type: object
       required:
         - id
@@ -30082,6 +30089,12 @@ components:
         value:
           description: The field's value as sanitized HTML.
           type: string
+        verified_at:
+          description: |
+            Since when the value, one link, is verified: its page links back to the profile with `rel="me"`. It says that whoever controls the page names the
+            profile as theirs, nothing about who they are. Absent when the value is not verified, and always absent for the accounts of other servers.
+          type: string
+          format: date-time
     PushSubscription:
       description: The Web Push subscription of a grant.
       type: object
@@ -30099,10 +30112,23 @@ components:
           type: string
           format: uri
         alerts:
-          description: The notification types that are pushed, in a stable order.
+          description: |
+            The notification types that are pushed, in a stable order: those of the request without the
+            ones that the server does not know or the client does not get. With `alerts_except`, every
+            type that is pushed now.
           type: array
           items:
             $ref: '#/components/schemas/NotificationType'
+        alerts_except:
+          description: |
+            The types that a subscription to every type leaves out, in a stable order, with those that the
+            server does not know; omitted when the subscription is to the types of `alerts` alone.
+          type: array
+          items:
+            description: The name of a notification type, as `NotificationType` lists those of this version.
+            type: string
+            pattern: ^[a-z][a-z0-9_]*$
+            maxLength: 64
         notifications_read:
           description: Whether a message is pushed when the user reads notifications on another device.
           type: boolean
@@ -30142,12 +30168,28 @@ components:
           $ref: '#/components/schemas/PushSubscriptionKeys'
         alerts:
           description: |
-            The notification types to push, each at most once; empty pushes none. A third-party
-            client's subscription leaves out the moderator notification types.
+            The notification types to push, each at most once; empty pushes none. A type that the server
+            does not know is left out while `Instance.features` lists `web_push_every_type`; a server
+            without it refuses the request. A third-party client's subscription leaves out the moderator
+            notification types.
           type: array
           maxItems: 128
           items:
             $ref: '#/components/schemas/NotificationType'
+        alerts_except:
+          description: |
+            Subscribes to every notification type but these, whatever `alerts` names: also to the types
+            that later versions of the server add, without subscribing again. Empty leaves out none;
+            omitted, `alerts` tells the types. A type that the server does not know is kept, and left out
+            once the server has it. The types that the client does not get are not pushed. Offered while
+            `Instance.features` lists `web_push_every_type`; a server without it ignores the member.
+          type: array
+          maxItems: 128
+          items:
+            description: The name of a notification type, as `NotificationType` lists those of this version.
+            type: string
+            pattern: ^[a-z][a-z0-9_]*$
+            maxLength: 64
         notifications_read:
           description: |
             Whether to push a message when the user reads notifications on another device, whatever

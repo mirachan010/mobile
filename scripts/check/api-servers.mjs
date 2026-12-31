@@ -21,6 +21,7 @@ export const without = {
   'NotificationType event_attendance_ended': 'A refused subscription is made again without the types of `newest`.',
   'NotificationType event_blocked_attendee': 'A refused subscription is made again without the types of `newest`.',
   'PushSubscriptionRequest.alerts maxItems 32': 'A refused subscription is made again without the types of `later`.',
+  'PushSubscriptionRequest.alerts_except': 'The apps do not send it.',
   'PushSubscriptionRequest.notifications_read': 'The server ignores it, and alerts read elsewhere stay until the app opens.',
   'EventCreate.attendee_approval': 'The server ignores it, and the event is read back with what the server took.',
   'EventUpdate.attendee_approval': 'The server ignores it, and the event is read back with what the server took.',

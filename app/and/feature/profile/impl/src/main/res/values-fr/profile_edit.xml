@@ -20,6 +20,7 @@
     <string name="profile_add_field">Ajouter un champ</string>
     <string name="profile_remove_field">Supprimer le champ</string>
     <string name="profile_joined">Inscription : %1$s</string>
+    <string name="profile_link_verified">La page renvoie vers ce profil</string>
     <string name="profile_moved">Compte transféré vers @%1$s</string>
     <string name="profile_unavailable">Compte indisponible</string>
     <string name="profile_upcoming">Événements à venir</string>

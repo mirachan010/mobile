@@ -130,8 +130,8 @@ public class EventsClient(
    * unrestricted user who may create events (the instance setting `event_creators`, or the
    * `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
    * place needs the voice chat on and a user who may host its rooms: a 422
-   * `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-   * (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+   * `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+   * an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
    * the past are a 422.
    *
    *
@@ -949,8 +949,8 @@ public class EventsClient(
    * `/api/v1/problems/event-already-invited`, also after a revocation). A 422
    * `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
    * the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-   * not see (moderation hides the profile); nothing is stored then. An event sends at
-   * most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+   * not see (moderation hides the profile); nothing is stored then. By default an event sends
+   * at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
    *
    *
    * Parameters:

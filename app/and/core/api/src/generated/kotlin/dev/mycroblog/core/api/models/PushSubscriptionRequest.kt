@@ -22,11 +22,22 @@ public data class PushSubscriptionRequest(
   @SerialName("keys")
   public val keys: PushSubscriptionKeys,
   /**
-   * The notification types to push, each at most once; empty pushes none. A third-party
-   * client's subscription leaves out the moderator notification types.
+   * The notification types to push, each at most once; empty pushes none. A type that the server
+   * does not know is left out while `Instance.features` lists `web_push_every_type`; a server
+   * without it refuses the request. A third-party client's subscription leaves out the moderator
+   * notification types.
    */
   @SerialName("alerts")
   public val alerts: List<NotificationType>,
+  /**
+   * Subscribes to every notification type but these, whatever `alerts` names: also to the types
+   * that later versions of the server add, without subscribing again. Empty leaves out none;
+   * omitted, `alerts` tells the types. A type that the server does not know is kept, and left out
+   * once the server has it. The types that the client does not get are not pushed. Offered while
+   * `Instance.features` lists `web_push_every_type`; a server without it ignores the member.
+   */
+  @SerialName("alerts_except")
+  public val alertsExcept: List<String>? = null,
   /**
    * Whether to push a message when the user reads notifications on another device, whatever
    * `alerts` names; false when omitted, also when the subscription had it. The message tells the

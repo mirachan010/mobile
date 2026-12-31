@@ -20,6 +20,7 @@
     <string name="profile_add_field">Feld hinzufügen</string>
     <string name="profile_remove_field">Feld entfernen</string>
     <string name="profile_joined">Dabei seit %1$s</string>
+    <string name="profile_link_verified">Seite verlinkt auf dieses Profil</string>
     <string name="profile_moved">Umgezogen zu @%1$s</string>
     <string name="profile_unavailable">Konto nicht verfügbar</string>
     <string name="profile_upcoming">Anstehende Events</string>

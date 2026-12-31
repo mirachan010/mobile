@@ -9,6 +9,7 @@ import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.CommunityAction
 import dev.mycroblog.core.model.CommunityDetails
 import dev.mycroblog.core.model.ProfileDraft
+import dev.mycroblog.core.model.ProfileField
 import dev.mycroblog.core.model.ProfileScope
 import dev.mycroblog.core.model.RefusalDraft
 import dev.mycroblog.core.model.SignedInAccount
@@ -53,6 +54,7 @@ class SocialListsTest {
     private val profile = SocialFeed(SocialKind.ACCOUNT, FakeMy.id(20))
     private var blocked = listOf(1, 2, 3, 4)
     private var failing = emptySet<String>()
+    private var fields = "[]"
     private val held = mutableMapOf<String, CompletableDeferred<Unit>>()
     private var slow: CompletableDeferred<Unit>? = null
     private val asked = mutableListOf<List<String>>()
@@ -67,6 +69,7 @@ class SocialListsTest {
             "id" to JsonPrimitive(FakeMy.id(n)),
             "acct" to JsonPrimitive("person$n"),
             "display_name" to JsonPrimitive("Person $n"),
+            "fields" to storeJson().parseToJsonElement(fields),
         ),
     )
 
@@ -238,6 +241,26 @@ class SocialListsTest {
         assertEquals("New name", shown.name)
         assertEquals("New bio", shown.source)
         assertEquals(listOf("accounts/update_credentials"), requests.drop(before))
+    }
+
+    @Test
+    fun onlyAFieldThatTheServerVerifiedIsMarkedAlsoAfterAnEdit() = runBlocking {
+        fields = """[{"name":"Site","value":"<p>one</p>","verified_at":"2026-12-30T00:00:00Z"},
+            {"name":"Blog","value":"<p>two</p>"}]"""
+        suspend fun marks() = repository.observe(context, profile).first().profile?.details?.fields
+            ?.associate { it.name to it.verifiedAt }
+        val expected = mapOf("Site" to "2026-12-30T00:00:00Z", "Blog" to null)
+        assertEquals(TimelineLoad.Loaded, repository.load(context, profile))
+        assertEquals(expected, marks())
+        val draft = checkNotNull(repository.observe(context, profile).first().profile?.editor)
+        repository.updateProfile(context, draft, draft.copy(name = "New name"), null, null)
+        assertEquals(expected, marks())
+    }
+
+    @Test
+    fun aFieldStoredByAnEarlierVersionOpensUnmarked() {
+        val stored = storeJson().decodeFromString<ProfileField>("""{"name":"Site","value":[]}""")
+        assertEquals(ProfileField("Site", emptyList()), stored)
     }
 
     @Test

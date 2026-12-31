@@ -203,7 +203,10 @@ struct SocialFeedsTests {
         let store = try TimelineStore.inMemory()
         var profile = AccountProfile(
             account: actor, bio: [], followers: 3, following: 0, locked: true, sourceName: "Bob", sourceBio: "Hi")
-        profile.details.fields = [ProfileField(name: "Site", value: [])]
+        profile.details.fields = [
+            ProfileField(name: "Site", value: [], verifiedAt: Date(timeIntervalSince1970: 100_000)),
+            ProfileField(name: "Blog", value: []),
+        ]
         profile.details.room = ProfileRoom(id: "room", name: "Chat", role: "host", participants: 2)
         profile.editor = ProfileDraft()
         let record = SocialRecord(id: actor.id, value: profile)
@@ -213,6 +216,11 @@ struct SocialFeedsTests {
         }
         profile.editor = nil
         #expect(stored.map(\.value) == [profile])
+    }
+
+    @Test func aFieldStoredByAnEarlierVersionOpensUnmarked() throws {
+        let stored = Data(#"{"name":"Site","value":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(ProfileField.self, from: stored) == ProfileField(name: "Site", value: []))
     }
 
     @Test func eventsAreStoredAndBoardPostsAreTheCanonicalRecords() async throws {

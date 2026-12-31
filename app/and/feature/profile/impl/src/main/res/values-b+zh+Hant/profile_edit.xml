@@ -20,6 +20,7 @@
     <string name="profile_add_field">新增欄位</string>
     <string name="profile_remove_field">移除欄位</string>
     <string name="profile_joined">加入於 %1$s</string>
+    <string name="profile_link_verified">該網頁包含指向此個人檔案的連結</string>
     <string name="profile_moved">已搬家至 @%1$s</string>
     <string name="profile_unavailable">帳號無法使用</string>
     <string name="profile_upcoming">即將舉行的活動</string>

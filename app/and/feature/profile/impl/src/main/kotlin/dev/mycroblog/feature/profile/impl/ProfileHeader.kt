@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Headphones
@@ -272,12 +273,17 @@ private fun Fields(profile: SocialProfile) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge.merge(Sentence),
                 )
-                BlocksText(
-                    field.value,
-                    profile.account.emojis,
-                    Modifier.weight(1f - NAME_WEIGHT),
-                    MaterialTheme.typography.bodyMedium,
-                )
+                Row(Modifier.weight(1f - NAME_WEIGHT), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (field.verifiedAt != null) {
+                        Icon(
+                            Icons.Outlined.CheckCircle,
+                            stringResource(R.string.profile_link_verified),
+                            Modifier.padding(top = 2.dp).size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    BlocksText(field.value, profile.account.emojis, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }

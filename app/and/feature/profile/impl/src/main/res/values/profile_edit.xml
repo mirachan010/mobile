@@ -20,6 +20,7 @@
     <string name="profile_add_field">Add field</string>
     <string name="profile_remove_field">Remove field</string>
     <string name="profile_joined">Joined %1$s</string>
+    <string name="profile_link_verified">Page links to this profile</string>
     <string name="profile_moved">Moved to @%1$s</string>
     <string name="profile_unavailable">Account unavailable</string>
     <string name="profile_upcoming">Upcoming events</string>

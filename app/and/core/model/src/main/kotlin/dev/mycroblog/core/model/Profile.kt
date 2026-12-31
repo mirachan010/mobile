@@ -30,7 +30,12 @@ data class ProfileDraft(
 }
 
 @Serializable
-data class ProfileField(val name: String, val value: List<ContentBlock>)
+data class ProfileField(
+    val name: String,
+    val value: List<ContentBlock>,
+    /** Since when the page that [value] links to is known to link back to the profile. */
+    val verifiedAt: String? = null,
+)
 
 @Serializable
 data class ProfileRoom(val id: String, val name: String, val role: String, val participants: Int)
