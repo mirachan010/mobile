@@ -1,8 +1,8 @@
 package dev.mycroblog.feature.timeline.impl
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -17,6 +17,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 
 internal const val VideoControlsTimeoutMillis = 3_000L
@@ -69,11 +71,16 @@ internal fun VideoControlLayer(
                     }
                 }
             }
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                onClickLabel = label,
-            ) { visible = !visible },
+            .pointerInput(Unit) {
+                // A tap on the empty picture is separate from the player's buttons and seek bar.
+                detectTapGestures { visible = !visible }
+            }
+            .semantics {
+                onClick(label = label) {
+                    visible = !visible
+                    true
+                }
+            },
     ) {
         content(visible)
     }
