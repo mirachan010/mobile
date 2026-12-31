@@ -110,6 +110,12 @@ class PushRepository @Inject constructor(
         complete
     }
 
+    /** Makes the registration of every account anew, for a person whose notifications do not arrive. */
+    suspend fun renew(token: String): Boolean {
+        syncing.withLock { for (key in store.state().subscriptions.keys) store.retire(key) }
+        return synchronize(token)
+    }
+
     private suspend fun syncAccount(relay: HttpClient, account: SignedInAccount, token: String?): Boolean {
         val context = account.context
         val stored = store.state().subscriptions[context.key]

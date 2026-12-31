@@ -56,6 +56,23 @@ class PushService : FirebaseMessagingService() {
     }
 }
 
+/** Registers the device anew, for a person whose notifications do not arrive. */
+class PushRegistrar @Inject constructor(private val push: PushRepository) {
+    /** FCM answers with the token that it keeps, also one that it refuses to send to, unless that is deleted first. */
+    suspend fun renew(): Boolean = try {
+        val token = withContext(Dispatchers.IO) {
+            val messaging = FirebaseMessaging.getInstance()
+            Tasks.await(messaging.deleteToken(), 30, TimeUnit.SECONDS)
+            Tasks.await(messaging.token, 30, TimeUnit.SECONDS)
+        }
+        push.renew(token)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
+}
+
 @HiltWorker
 class PushSyncWorker @AssistedInject constructor(
     @Assisted context: Context,

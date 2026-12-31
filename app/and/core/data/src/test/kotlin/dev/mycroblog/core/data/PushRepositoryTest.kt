@@ -253,6 +253,27 @@ class PushRepositoryTest {
     }
 
     @Test
+    fun renewingMakesEveryRegistrationAnewAndOneThatFailsIsMadeByTheNextCheck() = runBlocking {
+        assertTrue(push.synchronize("device-token"))
+        val keys = state.subscriptions.getValue(alice.context.key).keys
+        calls.clear()
+        assertTrue(push.renew("device-token"))
+        assertEquals("reg3", push.registration(alice.context))
+        assertEquals("reg4", push.registration(bob.context))
+        assertFalse(keys.privateKey.contentEquals(state.subscriptions.getValue(alice.context.key).keys.privateKey))
+        assertEquals(2, calls.count { it == "PUT /api/v1/push/subscription" })
+        assertTrue(calls.containsAll(listOf("DELETE /push/registrations/reg1", "DELETE /push/registrations/reg2")))
+        assertTrue(state.pendingDeletes.isEmpty())
+
+        offline = true
+        assertFalse(push.renew("device-token"))
+        offline = false
+        assertTrue(push.synchronize("device-token"))
+        assertTrue(state.pendingDeletes.isEmpty())
+        assertEquals(2, state.subscriptions.size)
+    }
+
+    @Test
     fun aSubscriptionThatIsNotToldOfReadsElsewhereIsReplacedWhereTheServerCan() = runBlocking {
         assertTrue(push.synchronize("device-token"))
         subscribed = alerts.map { it.value }

@@ -19,6 +19,7 @@
     <string name="account_filters">キーワードフィルター</string>
     <string name="account_mutes">ミュート中のアカウント</string>
     <string name="account_blocks">ブロック中のアカウント</string>
+    <string name="account_on_server">サーバー側の設定</string>
     <string name="account_requests">リクエスト</string>
     <string name="account_follows">フォローリクエスト</string>
     <string name="account_interactions">承認リクエスト</string>

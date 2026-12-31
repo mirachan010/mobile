@@ -1210,6 +1210,10 @@
 "^[%lld day](inflect: true)" = "%lld 天";
 "Current Period Ends" = "当前周期结束";
 "In effect from" = "生效日期";
+"Register This Device Again" = "重新注册此设备";
+"Try this when notifications do not arrive." = "收不到通知时可以试试。";
+"Registered. New notifications will arrive on this device." = "已注册。新通知将送达此设备。";
+"Could not register. Check the connection and try again." = "无法注册。请检查网络连接后重试。";
 "Next Plan" = "下一个方案";
 "Pay By" = "付款截止";
 "Posts That Stay" = "保留的帖子";

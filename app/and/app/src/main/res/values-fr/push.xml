@@ -8,4 +8,14 @@
     <string name="push_events">Événements</string>
     <string name="push_voice">Chat vocal</string>
     <string name="push_other">Autre</string>
+    <string name="push_device">Sur cet appareil</string>
+    <string name="push_on">Les notifications sont activées</string>
+    <string name="push_off">Les notifications sont désactivées</string>
+    <string name="push_turn_on">Activer les notifications</string>
+    <string name="push_open_settings">Ouvrir les réglages du système</string>
+    <string name="push_register">Enregistrer à nouveau cet appareil</string>
+    <string name="push_register_help">À essayer si les notifications n’arrivent pas</string>
+    <string name="push_registering">Enregistrement…</string>
+    <string name="push_registered">Appareil enregistré. Les nouvelles notifications y arriveront.</string>
+    <string name="push_register_failed">Enregistrement impossible. Vérifiez la connexion et réessayez.</string>
 </resources>

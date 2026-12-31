@@ -1210,6 +1210,10 @@
 "^[%lld day](inflect: true)" = "%lld日";
 "Current Period Ends" = "現在の期間の終了日";
 "In effect from" = "適用開始日";
+"Register This Device Again" = "このデバイスを登録し直す";
+"Try this when notifications do not arrive." = "通知が届かないときにお試しください。";
+"Registered. New notifications will arrive on this device." = "登録しました。新しい通知がこのデバイスに届きます。";
+"Could not register. Check the connection and try again." = "登録できませんでした。接続を確認して、もう一度お試しください。";
 "Next Plan" = "次のプラン";
 "Pay By" = "支払期限";
 "Posts That Stay" = "残す投稿";

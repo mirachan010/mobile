@@ -9,4 +9,14 @@
     <string name="push_events">イベント</string>
     <string name="push_voice">ボイスチャット</string>
     <string name="push_other">その他</string>
+    <string name="push_device">このデバイス</string>
+    <string name="push_on">通知はオンです</string>
+    <string name="push_off">通知はオフです</string>
+    <string name="push_turn_on">通知をオンにする</string>
+    <string name="push_open_settings">システムの設定を開く</string>
+    <string name="push_register">このデバイスを登録し直す</string>
+    <string name="push_register_help">通知が届かないときにお試しください</string>
+    <string name="push_registering">登録しています…</string>
+    <string name="push_registered">登録しました。新しい通知がこのデバイスに届きます。</string>
+    <string name="push_register_failed">登録できませんでした。接続を確認して、もう一度お試しください。</string>
 </resources>

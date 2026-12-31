@@ -18,7 +18,8 @@ import dev.mycroblog.feature.settings.api.SettingsKey
  * The destinations of the settings feature, for the app's NavDisplay. [navigateUp] says what the Up button
  * of the screen of a key does, or null when it has none, [navigate] opens a key over the shown destination,
  * [context] is the shown account that is signed in, [shownContext] also a server read without one,
- * [readServer] makes a server the one the reader reads without an account, and [signIn] signs in to a server.
+ * [readServer] makes a server the one the reader reads without an account, [signIn] signs in to a server, and
+ * [deviceNotifications] are the settings of the notifications of this device, or null where it receives none.
  */
 fun EntryProviderScope<NavKey>.settingsEntries(
     navigateUp: (NavKey) -> (() -> Unit)?,
@@ -30,6 +31,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     context: ReaderContext?,
     shownContext: ReaderContext?,
     signIn: (ServerAddress) -> Unit = {},
+    deviceNotifications: (@Composable () -> Unit)? = null,
 ) {
     entry<SettingsKey> { key ->
         AccountSettingsScreen(context, null, navigate, navigateUp(key))
@@ -51,6 +53,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             },
             navigate,
             navigateUp(key),
+            deviceNotifications,
         )
     }
     entry<AccountSectionKey> { key ->
