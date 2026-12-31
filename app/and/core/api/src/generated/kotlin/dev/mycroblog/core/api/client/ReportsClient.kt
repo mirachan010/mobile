@@ -100,7 +100,7 @@ public class ReportsClient(
    * exist or is the user's own (`account_id`), when a post is not the account's or the
    * user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
    * or the category is not `violation`, or when the comment is too long. Reports are
-   * limited to 30 per hour per account (429 beyond).
+   * limited by default to 30 per hour per account (429 beyond).
    *
    *
    * Parameters:
