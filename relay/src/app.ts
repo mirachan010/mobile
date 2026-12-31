@@ -6,9 +6,10 @@
 // - DELETE /push/registrations/{id}  Bearer secret -> 204
 // - POST   /push/send/{id}           a Web Push message (RFC 8030 §5) with VAPID (RFC 8292) -> 201, forwarded
 //
-// It keeps no message body and logs none (ADR-0005 §2).
+// It keeps no message body and logs none (ADR-0005 §2). Each push leaves one line in the log: the platform, whether it
+// shows something, what became of it, and the registration ID.
 
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { createApnsForwarder } from "./apns";
 import type { Config } from "./config";
 import { base64urlDecode, base64urlEncode, randomId, sha256 } from "./encoding";
@@ -103,7 +104,25 @@ export function createApp(deps: Dependencies): Hono {
   });
 
   app.post("/push/send/:id", async (c) => {
-    const registration = await store.get(c.req.param("id"));
+    const id = c.req.param("id");
+    const about: { platform?: Platform; detail?: string } = {};
+    let outcome = "error";
+    try {
+      const response = await send(c, id, about);
+      outcome = response.ok ? "sent" : `${response.status} ${about.detail ?? (await refusal(response))}`;
+      return response;
+    } finally {
+      const kind = isQuiet(c.req.header("urgency")) ? "quiet" : "alert";
+      // Anyone can ask for any ID, so one that is not the relay's own stays out of the log.
+      const line = `push ${about.platform ?? "unknown"} ${kind} ${outcome} ${about.platform ? id : ""}`.trim();
+      if (outcome === "sent") console.log(line);
+      else console.warn(line);
+    }
+  });
+
+  async function send(c: Context, id: string, about: { platform?: Platform; detail?: string }): Promise<Response> {
+    const registration = await store.get(id);
+    if (registration) about.platform = registration.platform;
     if (!registration) return c.json({ error: "no such subscription" }, 404);
     if (registration.endedAt !== null) return c.json({ error: "the subscription has ended" }, 410);
 
@@ -145,6 +164,7 @@ export function createApp(deps: Dependencies): Hono {
       cryptoKey: cryptoKeyForDevice(c.req.header("crypto-key") ?? null),
     };
     const result = await forwarder.forward(message);
+    if (result.detail) about.detail = `${result.kind}: ${result.detail}`;
     switch (result.kind) {
       case "sent":
         c.header("location", `${config.origin}/push/messages/${randomId(16)}`);
@@ -162,9 +182,15 @@ export function createApp(deps: Dependencies): Hono {
       case "failed":
         return c.json({ error: "the device's push service refused the message" }, 502);
     }
-  });
+  }
 
   return app;
+}
+
+/** Why the relay itself refused a push. */
+async function refusal(response: Response): Promise<string> {
+  const { error } = (await response.clone().json()) as { error: string };
+  return error;
 }
 
 /** RFC 8030 §5.3: a missing or unknown Urgency is normal. */

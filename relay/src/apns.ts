@@ -66,9 +66,7 @@ export function createApnsForwarder(
           body: payload,
         });
         if (response.ok) return { response, reason: null };
-        const reason = await readReason(response);
-        console.warn(`apns: ${response.status} ${reason ?? ""} for ${message.registrationId}`);
-        return { response, reason };
+        return { response, reason: await readReason(response) };
       };
       const provider = await providerToken();
       let answer: Awaited<ReturnType<typeof send>>;
@@ -78,20 +76,21 @@ export function createApnsForwarder(
           answer = await send(await providerToken(provider));
         }
       } catch {
-        console.warn(`apns: no answer for ${message.registrationId}`);
-        return { kind: "retry", retryAfter: null };
+        return { kind: "retry", retryAfter: null, detail: "no answer" };
       }
       const { response, reason } = answer;
       if (response.ok) return { kind: "sent" };
 
+      const detail = `${response.status} ${reason ?? ""}`.trim();
       if (response.status === 410 || (response.status === 400 && reason && GONE_REASONS.has(reason))) {
-        return { kind: "gone" };
+        return { kind: "gone", detail };
       }
-      if (response.status === 403 && reason === "ExpiredProviderToken") return { kind: "retry", retryAfter: null };
+      if (response.status === 403 && reason === "ExpiredProviderToken")
+        return { kind: "retry", retryAfter: null, detail };
       if (response.status === 429 || response.status >= 500) {
-        return { kind: "retry", retryAfter: response.headers.get("retry-after") };
+        return { kind: "retry", retryAfter: response.headers.get("retry-after"), detail };
       }
-      return { kind: "failed" };
+      return { kind: "failed", detail };
     },
   };
 }
