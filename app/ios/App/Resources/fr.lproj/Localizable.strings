@@ -1186,6 +1186,10 @@
 "Your timeline languages hide the posts loaded so far." = "Les langues de vos fils masquent les publications chargées jusqu’ici.";
 "Current Period Ends" = "Fin de la période en cours";
 "In effect from" = "En vigueur à partir du";
+"Register This Device Again" = "Enregistrer à nouveau cet appareil";
+"Try this when notifications do not arrive." = "À essayer si les notifications n’arrivent pas.";
+"Registered. New notifications will arrive on this device." = "Appareil enregistré. Les nouvelles notifications y arriveront.";
+"Could not register. Check the connection and try again." = "Enregistrement impossible. Vérifiez la connexion et réessayez.";
 "Next Plan" = "Prochaine formule";
 "Pay By" = "À payer avant le";
 "Posts That Stay" = "Publications conservées";

@@ -19,6 +19,7 @@
     <string name="account_filters">Keyword filters</string>
     <string name="account_mutes">Muted accounts</string>
     <string name="account_blocks">Blocked accounts</string>
+    <string name="account_on_server">On the server</string>
     <string name="account_requests">Requests</string>
     <string name="account_follows">Follow requests</string>
     <string name="account_interactions">Interaction requests</string>

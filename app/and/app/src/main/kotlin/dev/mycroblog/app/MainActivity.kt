@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import dev.mycroblog.app.navigation.DeviceNotifications
 import dev.mycroblog.app.navigation.MycroblogRoot
 import dev.mycroblog.app.navigation.RootViewModel
 import dev.mycroblog.core.data.SignInRepository
@@ -53,6 +54,8 @@ class MainActivity : DisplayActivity() {
 
     @Inject lateinit var push: PushNotifications
 
+    @Inject lateinit var registrar: PushRegistrar
+
     @Inject lateinit var reads: PushReads
 
     @Inject lateinit var emoji: EmojiLibrary
@@ -60,6 +63,9 @@ class MainActivity : DisplayActivity() {
     private val root by viewModels<RootViewModel>()
     private val updater by viewModels<MiraUpdateViewModel>()
     private val requestPush = mutableStateOf<(() -> Unit)?>(null)
+    private val device by lazy {
+        DeviceNotifications(::enableNotifications, ::openNotificationSettings, registrar::renew)
+    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         updateNotifications()
     }
@@ -71,6 +77,7 @@ class MainActivity : DisplayActivity() {
 
     private fun updateNotifications() {
         push.synchronize()
+        device.enabled = push.enabled
         requestPush.value = if (push.configured && !push.enabled) ::enableNotifications else null
     }
 
@@ -85,11 +92,13 @@ class MainActivity : DisplayActivity() {
             getPreferences(MODE_PRIVATE).edit { putBoolean("askedForNotifications", true) }
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-            )
+            openNotificationSettings()
         }
     }
+
+    private fun openNotificationSettings() = startActivity(
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+    )
 
     private val authTab = AuthTabIntent.registerActivityResultLauncher(this) { result ->
         when (result.resultCode) {
@@ -117,7 +126,12 @@ class MainActivity : DisplayActivity() {
                     LocalUriHandler provides uriHandler,
                     LocalMiraUpdateCheck provides { updater.check(manual = true) },
                 ) {
-                    MycroblogRoot(onSignIn = ::startSignIn, requestPush = requestPush.value, viewModel = root)
+                    MycroblogRoot(
+                        onSignIn = ::startSignIn,
+                        requestPush = requestPush.value,
+                        viewModel = root,
+                        device = device.takeIf { push.configured },
+                    )
                     LaunchedEffect(updater) { updater.check(manual = false) }
                     MiraUpdateDialog(updater)
                 }

@@ -1,0 +1,94 @@
+package dev.mycroblog.feature.timeline.impl
+
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class VideoControlLayerTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val playing = mutableStateOf(false)
+    private val ended = mutableStateOf(false)
+    private var clicks = 0
+
+    private fun show() {
+        compose.setContent {
+            MaterialTheme {
+                VideoControlLayer(playing.value, ended.value, Modifier.testTag("video")) { visible ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (visible) TextButton(onClick = { clicks++ }) { Text("Play or pause") }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Play or pause").assertExists()
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun tapPicture() {
+        compose.onNodeWithTag("video").performTouchInput {
+            click(Offset(width / 2f, height / 5f))
+        }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun tappingThePictureHidesAndShowsControlsAlsoWhenPaused() {
+        show()
+        tapPicture()
+        compose.onNodeWithText("Play or pause").assertDoesNotExist()
+        tapPicture()
+        compose.onNodeWithText("Play or pause").assertExists()
+        compose.mainClock.advanceTimeBy(VideoControlsTimeoutMillis + 500)
+        compose.onNodeWithText("Play or pause").assertExists()
+    }
+
+    @Test
+    fun playingHidesControlsAndTappingRestartsTheirTimeout() {
+        playing.value = true
+        show()
+        compose.mainClock.advanceTimeBy(VideoControlsTimeoutMillis + 500)
+        compose.onNodeWithText("Play or pause").assertDoesNotExist()
+        tapPicture()
+        compose.onNodeWithText("Play or pause").assertExists()
+        compose.mainClock.advanceTimeBy(VideoControlsTimeoutMillis + 500)
+        compose.onNodeWithText("Play or pause").assertDoesNotExist()
+    }
+
+    @Test
+    fun controlsReceiveTheirOwnTapsAndAnEndedVideoRestoresTheControls() {
+        show()
+        compose.onNodeWithText("Play or pause").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnIdle { assertEquals(1, clicks) }
+        compose.onNodeWithText("Play or pause").assertExists()
+        tapPicture()
+        compose.onNodeWithText("Play or pause").assertDoesNotExist()
+        compose.runOnIdle { ended.value = true }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Play or pause").assertExists()
+    }
+}

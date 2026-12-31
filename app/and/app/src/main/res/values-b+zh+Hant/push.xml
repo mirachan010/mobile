@@ -8,4 +8,14 @@
     <string name="push_events">活動</string>
     <string name="push_voice">語音聊天</string>
     <string name="push_other">其他</string>
+    <string name="push_device">這部裝置</string>
+    <string name="push_on">通知已開啟</string>
+    <string name="push_off">通知已關閉</string>
+    <string name="push_turn_on">開啟通知</string>
+    <string name="push_open_settings">開啟系統設定</string>
+    <string name="push_register">重新註冊這部裝置</string>
+    <string name="push_register_help">收不到通知時可以試試</string>
+    <string name="push_registering">正在註冊…</string>
+    <string name="push_registered">已註冊。新通知會傳送到這部裝置。</string>
+    <string name="push_register_failed">無法註冊。請檢查連線後再試一次。</string>
 </resources>

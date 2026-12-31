@@ -83,6 +83,7 @@ internal fun AccountSettingsScreen(
     group: AccountGroup?,
     navigate: (NavKey) -> Unit,
     up: (() -> Unit)?,
+    deviceNotifications: (@Composable () -> Unit)? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -152,6 +153,10 @@ internal fun AccountSettingsScreen(
                 }
 
                 AccountGroup.NOTIFICATIONS -> {
+                    if (deviceNotifications != null) {
+                        item { deviceNotifications() }
+                        header(R.string.account_on_server)
+                    }
                     section(R.string.tools_delivery, Icons.Outlined.Notifications, AccountSection.DELIVERY)
                     section(R.string.tools_requests, Icons.Outlined.Rule, AccountSection.REQUESTS)
                     section(

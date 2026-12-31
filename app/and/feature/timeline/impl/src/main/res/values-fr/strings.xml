@@ -23,6 +23,8 @@
     <string name="thread_gone">Cette publication a été supprimée ou vous n’avez pas le droit de la voir.</string>
     <string name="thread_back">Retour</string>
     <string name="thread_unexpected">Un problème est survenu lors du chargement de cette publication.</string>
+    <string name="media_show_controls">Afficher les commandes de lecture</string>
+    <string name="media_hide_controls">Masquer les commandes de lecture</string>
     <string name="media_close">Fermer</string>
     <string name="media_position">%1$d sur %2$d</string>
     <string name="media_not_loaded">Impossible d’afficher cette pièce jointe.</string>

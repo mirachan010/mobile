@@ -61,30 +61,29 @@ export function createFcmForwarder(config: FcmConfig, fetcher: Fetch, now: () =>
       let response: Response;
       try {
         const token = await accessToken();
-        if (!token) return { kind: "retry", retryAfter: null };
+        if (!token) return { kind: "retry", retryAfter: null, detail: "no access token" };
         response = await fetcher(`${config.origin}/v1/projects/${config.projectId}/messages:send`, {
           method: "POST",
           headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
           body: JSON.stringify({ message: { token: message.token, data, android } }),
         });
       } catch {
-        console.warn(`fcm: no answer for ${message.registrationId}`);
-        return { kind: "retry", retryAfter: null };
+        return { kind: "retry", retryAfter: null, detail: "no answer" };
       }
       if (response.ok) return { kind: "sent" };
 
       const code = await readErrorCode(response);
-      console.warn(`fcm: ${response.status} ${code ?? ""} for ${message.registrationId}`);
+      const detail = `${response.status} ${code ?? ""}`.trim();
       // Only the FcmError code, not a bare 404, which a wrong project ID would also give for every token.
-      if (code === "UNREGISTERED") return { kind: "gone" };
+      if (code === "UNREGISTERED") return { kind: "gone", detail };
       if (response.status === 401) {
         access = null;
-        return { kind: "retry", retryAfter: null };
+        return { kind: "retry", retryAfter: null, detail };
       }
       if (response.status === 429 || response.status >= 500) {
-        return { kind: "retry", retryAfter: response.headers.get("retry-after") };
+        return { kind: "retry", retryAfter: response.headers.get("retry-after"), detail };
       }
-      return { kind: "failed" };
+      return { kind: "failed", detail };
     },
   };
 }

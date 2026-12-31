@@ -19,7 +19,12 @@ export interface PushMessage {
   cryptoKey: string | null;
 }
 
-export type ForwardResult =
+export type ForwardResult = ForwardOutcome & {
+  /** What the service said, for the log. */
+  detail?: string;
+};
+
+type ForwardOutcome =
   | { kind: "sent" }
   /** The token is gone for good; the registration ends. */
   | { kind: "gone" }

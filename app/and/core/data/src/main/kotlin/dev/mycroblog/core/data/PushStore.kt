@@ -19,6 +19,8 @@ internal data class Subscription(
     val token: String,
     val keys: WebPushKeys,
     val serverKey: String,
+    /** Whether the server has had this subscription. When it is gone then, FCM has refused [token]. */
+    val subscribed: Boolean = false,
 )
 
 @Serializable

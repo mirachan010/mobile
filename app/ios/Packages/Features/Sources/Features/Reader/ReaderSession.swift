@@ -119,6 +119,8 @@ public final class ReaderSession {
     public var requestPush: (() -> Void)?
     /// Applies the topics of push notifications that this device chose.
     public var pushTopicsChanged: (() -> Void)?
+    /// Registers this device for notifications anew, and tells whether that worked.
+    public var registerPush: (() async -> Bool)?
     /// Shows how many notifications of the accounts on the screen wait to be read, outside the app.
     public var showUnread: (([ReaderContext: Int]) -> Void)?
     /// How many notifications of each signed-in account are unread, as far as they were counted.

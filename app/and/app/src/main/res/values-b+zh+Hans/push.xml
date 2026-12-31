@@ -8,4 +8,14 @@
     <string name="push_events">活动</string>
     <string name="push_voice">语音聊天</string>
     <string name="push_other">其他</string>
+    <string name="push_device">此设备</string>
+    <string name="push_on">通知已开启</string>
+    <string name="push_off">通知已关闭</string>
+    <string name="push_turn_on">开启通知</string>
+    <string name="push_open_settings">打开系统设置</string>
+    <string name="push_register">重新注册此设备</string>
+    <string name="push_register_help">收不到通知时可以试试</string>
+    <string name="push_registering">正在注册…</string>
+    <string name="push_registered">已注册。新通知将送达此设备。</string>
+    <string name="push_register_failed">无法注册。请检查网络连接后重试。</string>
 </resources>

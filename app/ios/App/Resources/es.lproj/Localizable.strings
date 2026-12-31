@@ -1187,6 +1187,10 @@
 "Your timeline languages hide the posts loaded so far." = "Los idiomas de tu cronología ocultan las publicaciones cargadas hasta ahora.";
 "Current Period Ends" = "Fin del periodo actual";
 "In effect from" = "En vigor desde";
+"Register This Device Again" = "Volver a registrar este dispositivo";
+"Try this when notifications do not arrive." = "Pruébalo si no te llegan las notificaciones.";
+"Registered. New notifications will arrive on this device." = "Registrado. Las notificaciones nuevas llegarán a este dispositivo.";
+"Could not register. Check the connection and try again." = "No se pudo registrar. Comprueba la conexión e inténtalo de nuevo.";
 "Next Plan" = "Próximo plan";
 "Pay By" = "Pagar antes del";
 "Posts That Stay" = "Publicaciones que se conservan";

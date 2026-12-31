@@ -194,6 +194,11 @@ private final class TransferDelegate: NSObject, UIApplicationDelegate, UNUserNot
         #endif
         guard let session, subscriptions != nil else { return }
         session.pushTopicsChanged = { [weak self] in Task { await self?.checkAuthorization() } }
+        session.registerPush = { [weak self] in
+            // Without a token, iOS is asked for one again.
+            UIApplication.shared.registerForRemoteNotifications()
+            return await self?.subscriptions?.renew() ?? false
+        }
         let status = await Self.authorizationStatus()
         guard !Task.isCancelled else { return }
         session.pushPermission =

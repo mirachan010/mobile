@@ -55,6 +55,15 @@ final class PushRegistrationTests: XCTestCase {
         await push.registered(Data([3, 4]))
         XCTAssertEqual(PushRequests.take(), ["PATCH /push/registrations/one"])
         XCTAssertEqual(try registry.registration(for: account)?.keys.auth, original.keys.auth)
+        let renewed = await push.renew()
+        XCTAssertTrue(renewed)
+        XCTAssertEqual(
+            PushRequests.take(),
+            [
+                "GET /api/v1/instance", "POST /push/registrations", "PUT /api/v1/push/subscription",
+                "DELETE /push/registrations/one",
+            ])
+        XCTAssertNotEqual(try registry.registration(for: account)?.keys.auth, original.keys.auth)
         await push.refresh(enabled: false)
         XCTAssertEqual(PushRequests.take(), ["DELETE /api/v1/push/subscription", "DELETE /push/registrations/one"])
         XCTAssertNil(push.destination(for: "one"))
