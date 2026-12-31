@@ -3,19 +3,20 @@ package dev.mycroblog.feature.timeline.impl
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +38,7 @@ class VideoControlLayerTest {
             MaterialTheme {
                 VideoControlLayer(playing.value, ended.value, Modifier.testTag("video")) { visible ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.align(Alignment.TopCenter).size(80.dp).testTag("picture"))
                         if (visible) TextButton(onClick = { clicks++ }) { Text("Play or pause") }
                     }
                 }
@@ -47,8 +49,14 @@ class VideoControlLayerTest {
     }
 
     private fun tapPicture() {
-        compose.onNodeWithTag("video").performTouchInput {
-            click(Offset(width / 2f, height / 5f))
+        // Dispatch a real pointer tap at a deliberately empty, laid-out part of the picture.
+        // Let the Android event loop and Compose frame clock settle before asserting the result.
+        compose.mainClock.autoAdvance = true
+        try {
+            compose.onNodeWithTag("picture", useUnmergedTree = true).performTouchInput { click() }
+            compose.waitForIdle()
+        } finally {
+            compose.mainClock.autoAdvance = false
         }
         compose.mainClock.advanceTimeBy(100)
     }

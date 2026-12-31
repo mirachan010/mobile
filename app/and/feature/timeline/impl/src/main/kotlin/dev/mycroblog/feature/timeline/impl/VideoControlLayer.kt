@@ -2,7 +2,6 @@ package dev.mycroblog.feature.timeline.impl
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -57,23 +56,38 @@ internal fun VideoControlLayer(
     Box(
         modifier.fillMaxSize()
             .pointerInput(Unit) {
-                // Observe (do not consume) child gestures so an in-progress seek cannot time out.
+                // Observe child controls and pager gestures without taking their initial down event.
+                // At Final pass the Main-pass consumers have already had their chance to handle it.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     touching = true
                     try {
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                        } while (event.changes.any { it.pressed })
+                        var event = awaitPointerEvent(PointerEventPass.Final)
+                        var tap = true
+                        while (true) {
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) break
+                            if (event.changes.size != 1 || change.isConsumed ||
+                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                            ) {
+                                tap = false
+                            }
+                            if (!change.pressed) {
+                                if (tap && change.uptimeMillis - down.uptimeMillis <
+                                    viewConfiguration.longPressTimeoutMillis
+                                ) {
+                                    change.consume()
+                                    visible = !visible
+                                }
+                                break
+                            }
+                            event = awaitPointerEvent(PointerEventPass.Final)
+                        }
                     } finally {
                         touching = false
                         interaction++
                     }
                 }
-            }
-            .pointerInput(Unit) {
-                // A tap on the empty picture is separate from the player's buttons and seek bar.
-                detectTapGestures { visible = !visible }
             }
             .semantics {
                 onClick(label = label) {
