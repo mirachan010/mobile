@@ -299,13 +299,13 @@ private fun MediaPage(medium: Media, active: Boolean, onZoomed: (Boolean) -> Uni
                     Still(medium)
                 }
 
-                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, loop = false) else Still(medium)
+                MediaType.VIDEO -> if (active && url != null) PlayerPage(url, video = true) else Still(medium)
 
                 MediaType.AUDIO -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Still(medium) }
                     if (active && url != null) {
                         Box(Modifier.fillMaxWidth().windowInsetsPadding(viewerInsets()).height(AudioControlsHeight)) {
-                            PlayerPage(url, loop = false)
+                            PlayerPage(url)
                         }
                     }
                 }
@@ -366,13 +366,14 @@ private fun Animation(medium: Media, active: Boolean) {
 
 /**
  * A player of [url]: a video or an audio file that plays at once, an audio file from where it was left in its post,
- * with the player's controls, taking the audio focus so that a call or another app pauses it; or, with [loop], an
+ * with the player's controls, which leave the picture of a [video] free while it plays, taking the audio focus so that a
+ * call or another app pauses it; or, with [loop], an
  * animation that loops muted, without controls or audio focus. It pauses when the app goes to the background, and is
  * released when it leaves.
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
-private fun PlayerPage(url: String, loop: Boolean) {
+private fun PlayerPage(url: String, video: Boolean = false, loop: Boolean = false) {
     val context = LocalContext.current
     val audio = LocalAudioPlayback.current
     val inCall = LocalInCall.current
@@ -424,6 +425,8 @@ private fun PlayerPage(url: String, loop: Boolean) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { NotShown(player::prepare) }
     } else if (loop) {
         Player(player = player, modifier = Modifier.fillMaxSize())
+    } else if (video) {
+        VideoPlayer(player)
     } else {
         Player(player = player, modifier = Modifier.fillMaxSize(), showControls = true)
     }
