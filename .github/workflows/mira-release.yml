@@ -37,7 +37,9 @@ jobs:
         run: |
           code=$((1000 + GITHUB_RUN_NUMBER))
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "name=1.2.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          base=$(sed -nE 's/^[[:space:]]*versionName = "([0-9]+\.[0-9]+\.[0-9]+)"[[:space:]]*$/\1/p' mobile/app/and/app/build.gradle.kts)
+          [[ "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "name=${base}+2.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
       # Firebase client identifiers are embedded in the APK, not service-account credentials.
       # Never put FCM_SERVICE_ACCOUNT or the signing key in this build job.
       - name: Configure Mira Timeline Firebase client
@@ -162,6 +164,7 @@ jobs:
           MIRA_KEY_B64: ${{ secrets.MIRA_RELEASE_SIGNING_P12 }}
           MIRA_SIGNING_PASSWORD: ${{ secrets.MIRA_RELEASE_SIGNING_PASSWORD }}
           EXPECTED_VERSION: ${{ needs.build.outputs.code }}
+          EXPECTED_NAME: ${{ needs.build.outputs.name }}
           EXPECTED_CERT: e724c6d2261f0e280cdd93caf5e65af596f1fdba5ff9eb2d6f645721a14714ea
         shell: bash
         run: |
@@ -180,7 +183,7 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs Mira-Timeline.apk | tee "$RUNNER_TEMP/mira-cert.txt"
           grep -F "certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/mira-cert.txt"
           "$tools/aapt2" dump badging Mira-Timeline.apk > "$RUNNER_TEMP/mira-badging.txt"
-          grep -F "package: name='net.mirachan.timeline' versionCode='$EXPECTED_VERSION'" "$RUNNER_TEMP/mira-badging.txt"
+          grep -F "package: name='net.mirachan.timeline' versionCode='$EXPECTED_VERSION' versionName='$EXPECTED_NAME'" "$RUNNER_TEMP/mira-badging.txt"
           grep -Fx "application-label:'mycroblog Append for Mira'" "$RUNNER_TEMP/mira-badging.txt"
           "$tools/aapt2" dump xmltree Mira-Timeline.apk --file AndroidManifest.xml > "$RUNNER_TEMP/mira-manifest.txt"
           if grep -E 'DebugSignInActivity|debuggable.*true' "$RUNNER_TEMP/mira-manifest.txt"; then

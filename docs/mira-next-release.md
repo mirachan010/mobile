@@ -1,9 +1,9 @@
 ## 本家から取り込んだ変更
-- 今回は新規取り込みなし。本家のAndroid versionNameは1.0.0のまま。
+- 今回は新規取り込みなし。本家Android versionNameは1.0.0。
 
 ## 本家機能を改造版で動作させる修正
 - なし。
 
 ## mycroblog Append for Mira独自の新機能・改善
-- 非公式のAndroid派生版の表示名を「mycroblog Append for Mira」（旧Mira Timeline）へ変更。端末上のアプリ名、更新ダイアログ、通知データ案内、GitHubリリース名に反映。
-- 内部パッケージID、署名、既存の更新用APKファイル名・タグ・URL、ログイン・設定・機能は維持。
+- バージョン表記を本家Androidの番号+独自版の番号に統一。旧1.2.25は1.0.0+2.25に対応し、今後は1.0.0+2.xと表示します。
+- 過去版の対応表を追加。旧APKの内部表示名、タグ、署名、パッケージID、更新用versionCode、更新URLは変更しません。

@@ -17,3 +17,18 @@ download. It verifies the download's SHA-256, exact app ID, newer version, and s
 hands only that verified APK to Android's installer. Android requires the user to confirm installation.
 
 A first manually installed update-capable version is required. No Play Store or paid runner is required.
+
+## バージョン表記
+
+本家のAndroidの公開バージョン `x.y.z` に、独自版の番号 `m.n` を付けた
+`x.y.z+m.n` を使用します。これまでの独自版1.2.nは、本家1.0.0を基にした
+`1.0.0+2.n` として整理します。新しいAPKはこの表記をversionNameにも反映します。
+
+内部の更新用versionCodeは従来どおり独立した整数（1000 + CIの通し番号）。
+タグ、APK名・URL、署名、アプリIDは維持するため、表示名が変わっても旧版から更新できます。
+本家の配布用versionCode（BETA_BUILD_NUMBER）とは別管理です。
+親のversionNameはAndroidのbuild.gradle.ktsのリテラルを使い、本家が更新した時は
+同期時に確認し、独自番号の扱いは次の方針を決定するまで継続します。
+
+過去の版の対応は[バージョン対応表](mira-version-history.md)を参照してください。
+過去APKの埋め込みversionNameは当時のままです。タグやAPKを再生成しません。

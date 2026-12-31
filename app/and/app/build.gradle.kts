@@ -13,7 +13,9 @@ android {
     defaultConfig {
         applicationId = "net.mirachan.timeline"
         versionCode = providers.gradleProperty("betaVersionCode").orNull?.toInt() ?: 3
-        versionName = providers.gradleProperty("miraVersionName").orNull ?: "1.2.0"
+        // Keep the upstream marketing version literal mergeable; append the fork version separately.
+        versionName = "1.0.0"
+        versionName = providers.gradleProperty("miraVersionName").orNull ?: "${versionName}+2.0"
         // The UI-flow tests (ADR-0006 §1), in src/androidTest, on an emulator (task android:test-flow).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each test starts from a fresh app, whatever an earlier test, run or drive session left on the device.

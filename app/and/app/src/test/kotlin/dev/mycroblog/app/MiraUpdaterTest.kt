@@ -33,6 +33,17 @@ class MiraUpdaterTest {
         assertEquals(url, parsed.url)
     }
 
+    @Test fun acceptsParentPlusAppendVersionWithUnchangedUpdateCode() {
+        val nextUrl = url.replace("mira-1001", "mira-1026")
+        val body = release(nextUrl).replace("mira-1001", "mira-1026")
+            .replace("\"assets\":", "\"name\":\"mycroblog Append for Mira 1.0.0+2.26\",\"assets\":")
+        val parsed = requireNotNull(parseMiraRelease(body, 1025))
+        assertEquals("mycroblog Append for Mira 1.0.0+2.26", parsed.versionLabel)
+        assertEquals(1026L, parsed.code)
+        assertEquals(nextUrl, parsed.url)
+        assertNull(parseMiraRelease(body, 1026))
+    }
+
     @Test fun rejectsUnverifiedUrlsAndMissingDigest() {
         assertThrows(java.io.IOException::class.java) {
             parseMiraRelease(release("https://github.com.example/Mira-Timeline.apk"), 3)
