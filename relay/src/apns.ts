@@ -8,6 +8,7 @@
 import type { ApnsConfig } from "./config";
 import { importSigningKey, signJwt } from "./jwt";
 import { byteLength, type Fetch, type Forwarder, type ForwardResult, messageData, type PushMessage } from "./message";
+import type { ProviderToken, ProviderTokens } from "./store";
 
 /** The largest payload of a regular remote notification, in bytes. */
 export const APNS_MAX_PAYLOAD = 4096;
@@ -17,17 +18,31 @@ const TOKEN_LIFETIME_SECONDS = 50 * 60;
 /** 400 reasons that mean the token will never work for this app; 410 always does. */
 const GONE_REASONS = new Set(["BadDeviceToken", "DeviceTokenNotForTopic"]);
 
-export function createApnsForwarder(config: ApnsConfig, fetcher: Fetch, now: () => number): Forwarder {
+export function createApnsForwarder(
+  config: ApnsConfig,
+  fetcher: Fetch,
+  now: () => number,
+  tokens: ProviderTokens,
+): Forwarder {
+  const signer = `${config.teamId}/${config.keyId}`;
   let key: Promise<CryptoKey> | null = null;
-  let token: { value: string; issuedAt: number } | null = null;
+  let token: ProviderToken | null = null;
 
-  async function providerToken(): Promise<string> {
+  /** The token that all isolates share, and a new one once it is due or is the `refused` one. */
+  async function providerToken(refused?: ProviderToken): Promise<ProviderToken> {
     const seconds = Math.floor(now() / 1000);
-    if (token && seconds - token.issuedAt < TOKEN_LIFETIME_SECONDS) return token.value;
+    const usable = (known: ProviderToken) =>
+      known.value !== refused?.value && seconds - known.issuedAt < TOKEN_LIFETIME_SECONDS;
+    if (token && usable(token)) return token;
+    const shared = await tokens.current(signer);
+    if (shared && usable(shared)) {
+      token = shared;
+      return shared;
+    }
     key ??= importSigningKey(config.privateKey, "ES256");
     const value = await signJwt(await key, { alg: "ES256", kid: config.keyId }, { iss: config.teamId, iat: seconds });
-    token = { value, issuedAt: seconds };
-    return value;
+    token = await tokens.renew(signer, { value, issuedAt: seconds }, shared?.issuedAt ?? null);
+    return token;
   }
 
   return {
@@ -36,7 +51,6 @@ export function createApnsForwarder(config: ApnsConfig, fetcher: Fetch, now: () 
       if (byteLength(payload) > APNS_MAX_PAYLOAD) payload = JSON.stringify(apnsPayload(message, false));
 
       const headers: Record<string, string> = {
-        authorization: `bearer ${await providerToken()}`,
         "apns-topic": config.topic,
         "apns-push-type": message.quiet ? "background" : "alert",
         "apns-priority": message.quiet ? "5" : "10",
@@ -45,27 +59,35 @@ export function createApnsForwarder(config: ApnsConfig, fetcher: Fetch, now: () 
       };
       if (message.topic) headers["apns-collapse-id"] = message.topic;
 
-      let response: Response;
-      try {
-        response = await fetcher(`${config.origin}/3/device/${message.token}`, {
+      const send = async (provider: ProviderToken) => {
+        const response = await fetcher(`${config.origin}/3/device/${message.token}`, {
           method: "POST",
-          headers,
+          headers: { ...headers, authorization: `bearer ${provider.value}` },
           body: payload,
         });
+        if (response.ok) return { response, reason: null };
+        const reason = await readReason(response);
+        console.warn(`apns: ${response.status} ${reason ?? ""} for ${message.registrationId}`);
+        return { response, reason };
+      };
+      const provider = await providerToken();
+      let answer: Awaited<ReturnType<typeof send>>;
+      try {
+        answer = await send(provider);
+        if (answer.response.status === 403 && answer.reason === "ExpiredProviderToken") {
+          answer = await send(await providerToken(provider));
+        }
       } catch {
+        console.warn(`apns: no answer for ${message.registrationId}`);
         return { kind: "retry", retryAfter: null };
       }
+      const { response, reason } = answer;
       if (response.ok) return { kind: "sent" };
 
-      const reason = await readReason(response);
-      console.warn(`apns: ${response.status} ${reason ?? ""} for ${message.registrationId}`);
       if (response.status === 410 || (response.status === 400 && reason && GONE_REASONS.has(reason))) {
         return { kind: "gone" };
       }
-      if (response.status === 403 && reason === "ExpiredProviderToken") {
-        token = null;
-        return { kind: "retry", retryAfter: null };
-      }
+      if (response.status === 403 && reason === "ExpiredProviderToken") return { kind: "retry", retryAfter: null };
       if (response.status === 429 || response.status >= 500) {
         return { kind: "retry", retryAfter: response.headers.get("retry-after") };
       }

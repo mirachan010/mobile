@@ -14,8 +14,8 @@ export interface Env {
   [name: string]: unknown;
 }
 
-// One app per isolate and configuration, so the APNs provider token and the FCM access token are reused across
-// requests: APNs refuses provider tokens renewed more often than every 20 minutes.
+// One app per isolate and configuration, so the FCM access token is reused across requests, and the APNs provider token
+// is read from the database only once.
 let cached: { key: string; app: Hono } | null = null;
 
 export default {

@@ -68,6 +68,7 @@ export function createFcmForwarder(config: FcmConfig, fetcher: Fetch, now: () =>
           body: JSON.stringify({ message: { token: message.token, data, android } }),
         });
       } catch {
+        console.warn(`fcm: no answer for ${message.registrationId}`);
         return { kind: "retry", retryAfter: null };
       }
       if (response.ok) return { kind: "sent" };

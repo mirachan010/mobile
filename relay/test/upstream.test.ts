@@ -75,6 +75,25 @@ describe("a token reported gone", () => {
   });
 });
 
+describe("a token that changes while a push is under way", () => {
+  test.each([
+    ["apns", apnsError(410, "Unregistered"), hexToken()],
+    ["fcm", fcmError(404, "NOT_FOUND", "UNREGISTERED"), "fcm-token_2:APA91bNew"],
+  ] as const)("%s: the answer about the former one does not end the new one", async (platform, gone, token) => {
+    const h = await harness();
+    const { sender, registration } = await subscribed(h, platform);
+    h[platform] = async () => {
+      await patch(h, registration.id, registration.secret, { token });
+      return gone();
+    };
+    expect((await push(h, registration, { sender })).status).toBe(503);
+    expect(h.db.registrations()[0]).toMatchObject({ token, ended_at: null });
+    h.apns = () => new Response(null, { status: 200 });
+    h.fcm = () => Response.json({ name: "projects/x/messages/4" });
+    expect((await push(h, registration, { sender })).status).toBe(201);
+  });
+});
+
 describe("other failures do not end the registration", () => {
   test.each([
     ["APNs 400 BadCollapseId", "apns", 502, apnsError(400, "BadCollapseId")],
