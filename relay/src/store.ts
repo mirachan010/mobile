@@ -1,4 +1,4 @@
-// The registration store of the relay, over the SQL of migrations/0001_registrations.sql. SqlDatabase is the part of
+// The store of the relay, over the SQL of migrations/. SqlDatabase is the part of
 // Cloudflare D1's API the store uses, so D1 binds to it directly on Workers and bun:sqlite through an adapter locally.
 
 export type Platform = "apns" | "fcm";
@@ -16,7 +16,22 @@ export interface Registration {
   lastSender: string | null;
 }
 
-export interface Store {
+/** A signed token that names the relay to APNs. */
+export interface ProviderToken {
+  value: string;
+  issuedAt: number;
+}
+
+export interface ProviderTokens {
+  current(signer: string): Promise<ProviderToken | null>;
+  /**
+   * Puts `next` in the place of the token issued at `replaced`, or of none, and answers the one that is current then:
+   * that of another isolate, when it was faster.
+   */
+  renew(signer: string, next: ProviderToken, replaced: number | null): Promise<ProviderToken>;
+}
+
+export interface Store extends ProviderTokens {
   create(
     registration: Pick<Registration, "id" | "secretHash" | "platform" | "token" | "vapidKey" | "createdAt">,
   ): Promise<void>;
@@ -25,8 +40,11 @@ export interface Store {
   update(id: string, change: { token?: string; vapidKey?: string }): Promise<void>;
   delete(id: string): Promise<void>;
   recordPush(id: string, at: number, sender: string | null): Promise<void>;
-  /** Marks the token as reported gone by APNs or FCM. */
-  end(id: string, at: number): Promise<void>;
+  /**
+   * Marks `token` as reported gone by APNs or FCM, and answers whether the registration still has it: the device can
+   * have set a new one while the push was under way.
+   */
+  end(id: string, token: string, at: number): Promise<boolean>;
   /**
    * Removes what ended before endedBefore, and what was created before keylessBefore and still has no VAPID key. A
    * registration that merely gets no pushes stays: its device would not notice that it is gone.
@@ -59,7 +77,23 @@ interface Row {
 }
 
 export function createSqlStore(db: SqlDatabase): Store {
+  const current = (signer: string) =>
+    db
+      .prepare("SELECT value, issued_at AS issuedAt FROM provider_tokens WHERE signer = ?")
+      .bind(signer)
+      .first<ProviderToken>();
+
   return {
+    current,
+    async renew(signer, next, replaced) {
+      await db
+        .prepare(
+          "INSERT INTO provider_tokens (signer, value, issued_at) VALUES (?, ?, ?) ON CONFLICT (signer) DO UPDATE SET value = excluded.value, issued_at = excluded.issued_at WHERE issued_at = ?",
+        )
+        .bind(signer, next.value, next.issuedAt, replaced)
+        .run();
+      return (await current(signer)) ?? next;
+    },
     async create(r) {
       await db
         .prepare(
@@ -103,8 +137,12 @@ export function createSqlStore(db: SqlDatabase): Store {
         .bind(at, sender, id)
         .run();
     },
-    async end(id, at) {
-      await db.prepare("UPDATE registrations SET ended_at = ? WHERE id = ?").bind(at, id).run();
+    async end(id, token, at) {
+      const ended = await db
+        .prepare("UPDATE registrations SET ended_at = ? WHERE id = ? AND token = ? RETURNING id")
+        .bind(at, id, token)
+        .first();
+      return ended !== null;
     },
     async prune({ endedBefore, keylessBefore }) {
       await db
