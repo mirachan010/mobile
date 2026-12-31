@@ -246,7 +246,13 @@ struct ProfileScreen: View {
         ForEach(details.fields.indices, id: \.self) { index in
             VStack(alignment: .leading) {
                 EmojiText(details.fields[index].name).font(.subheadline.bold())
-                PostContentView(blocks: details.fields[index].value)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if details.fields[index].verifiedAt != nil {
+                        Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
+                            .accessibilityLabel("Page links to this profile")
+                    }
+                    PostContentView(blocks: details.fields[index].value)
+                }
             }
         }
     }

@@ -20,6 +20,7 @@
     <string name="profile_add_field">添加字段</string>
     <string name="profile_remove_field">移除字段</string>
     <string name="profile_joined">加入于 %1$s</string>
+    <string name="profile_link_verified">该网页包含指向此个人资料的链接</string>
     <string name="profile_moved">已迁移至 @%1$s</string>
     <string name="profile_unavailable">账号不可用</string>
     <string name="profile_upcoming">即将举行的活动</string>

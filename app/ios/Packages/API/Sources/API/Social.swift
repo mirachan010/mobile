@@ -507,7 +507,9 @@ extension AccountProfile {
         details.bot = value.bot
         details.badges = value.badges.map { $0.label }
         details.fields = value.fields.map {
-            ProfileField(name: $0.name, value: PostContentParser.blocks(html: $0.value, emojis: emojis))
+            ProfileField(
+                name: $0.name, value: PostContentParser.blocks(html: $0.value, emojis: emojis),
+                verifiedAt: $0.verifiedAt)
         }
         details.moved = value.moved.map { Account($0) }
         details.unavailable = value.unavailable == true
