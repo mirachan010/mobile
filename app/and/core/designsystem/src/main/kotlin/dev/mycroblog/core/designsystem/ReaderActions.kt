@@ -3,7 +3,6 @@ package dev.mycroblog.core.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,8 +23,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -95,18 +92,11 @@ fun ReaderControls() {
         if (unreadElsewhere) stringResource(R.string.reader_unread_elsewhere) else null,
     ).joinToString()
     IconButton(onClick = actions.switchAccount, modifier = Modifier.testTag("switch-account")) {
-        val avatar = account?.avatar
         Box {
-            if (avatar.isNullOrBlank()) {
+            if (account == null) {
                 Icon(Icons.Outlined.AccountCircle, label)
             } else {
-                MotionImage(
-                    model = avatar,
-                    contentDescription = label,
-                    modifier = Modifier.size(32.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.AccountCircle),
-                )
+                Avatar(account, size = 32.dp, contentDescription = label)
             }
             // No number: it would read as the count of the account that is shown. The ring sets it off from a picture.
             if (unreadElsewhere) {

@@ -336,7 +336,7 @@ private fun Header(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Avatar(author.avatar)
+            Avatar(author)
             Column(Modifier.weight(1f)) {
                 RunsText(
                     runs = author.displayName,

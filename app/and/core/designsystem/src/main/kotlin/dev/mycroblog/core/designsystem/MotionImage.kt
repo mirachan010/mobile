@@ -79,9 +79,19 @@ fun MotionImage(
     contentScale: ContentScale = ContentScale.Fit,
     error: Painter? = null,
     still: Any? = null,
+    /** Told true when the picture has loaded, and false when it does not load. */
+    onLoaded: (Boolean) -> Unit = {},
 ) {
     MotionRegion(model, modifier) { input ->
         val source = if (!playImages && still != null) still else model
-        AsyncImage(imageModel(source), contentDescription, input, contentScale = contentScale, error = error)
+        AsyncImage(
+            imageModel(source),
+            contentDescription,
+            input,
+            error = error,
+            onSuccess = { onLoaded(true) },
+            onError = { onLoaded(false) },
+            contentScale = contentScale,
+        )
     }
 }

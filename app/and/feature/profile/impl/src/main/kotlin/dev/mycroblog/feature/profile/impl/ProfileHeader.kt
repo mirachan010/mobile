@@ -117,7 +117,7 @@ private fun Pictures(profile: SocialProfile) {
             }
         }
         Avatar(
-            profile.account.avatar,
+            profile.account,
             Modifier.align(Alignment.BottomStart).padding(start = 12.dp)
                 .background(MaterialTheme.colorScheme.surface, CircleShape).padding(4.dp),
             size = 88.dp,

@@ -16,7 +16,7 @@ struct AccountSwitcherButton: View {
                 Group {
                     if let account {
                         let side = min(iconSize, 34)
-                        AccountAvatar(account: account).frame(width: side, height: side)
+                        Avatar(account).frame(width: side, height: side)
                     } else {
                         Image(systemName: "person.crop.circle").font(.title2)
                     }
@@ -164,7 +164,7 @@ struct AccountIdentity: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AccountAvatar(account: account).frame(width: avatarSize, height: avatarSize)
+            Avatar(account).frame(width: avatarSize, height: avatarSize)
             VStack(alignment: .leading, spacing: 3) {
                 EmojiText(account.displayName).font(.headline)
                 HandleText(address: account.address).font(.subheadline).foregroundStyle(.secondary)
@@ -189,24 +189,5 @@ struct AccountIdentity: View {
             }
         }
         .contentShape(Rectangle())
-    }
-}
-
-private struct AccountAvatar: View {
-    let account: SignedInAccount
-
-    var body: some View {
-        Group {
-            if let url = account.avatar {
-                Avatar(url: url)
-            } else {
-                Circle().fill(.tint.opacity(0.15)).overlay {
-                    Text(verbatim: String(account.username.prefix(1)).uppercased())
-                        .font(.headline).foregroundStyle(.tint)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

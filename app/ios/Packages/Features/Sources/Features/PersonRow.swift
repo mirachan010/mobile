@@ -35,7 +35,7 @@ struct PersonRow<Details: View, Accessory: View>: View {
 
     private var person: some View {
         HStack(spacing: spacing) {
-            Avatar(url: account.avatar).frame(width: avatarSize, height: avatarSize)
+            Avatar(account).frame(width: avatarSize, height: avatarSize)
             VStack(alignment: .leading, spacing: 2) {
                 Group {
                     RunsText(runs: account.displayName, textStyle: .headline)

@@ -232,7 +232,7 @@ private fun Face(account: Account?, type: String, profile: (String) -> Unit) {
             onClick = { profile(account.id) },
         ).semantics { contentDescription = label },
     ) {
-        Avatar(account.avatar)
+        Avatar(account)
         Box(
             Modifier.align(Alignment.BottomEnd).size(22.dp)
                 .background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)

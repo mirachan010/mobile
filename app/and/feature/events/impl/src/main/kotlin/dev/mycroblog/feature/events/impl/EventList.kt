@@ -146,7 +146,7 @@ private fun EventCard(event: EventInfo, host: Account?, open: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Avatar(host.avatar, size = 20.dp)
+                        Avatar(host, size = 20.dp)
                         RunsText(
                             host.displayName,
                             host.emojis,

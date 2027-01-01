@@ -369,7 +369,7 @@ internal fun AccountRow(
     var menu by remember { mutableStateOf(false) }
     ListItem(
         leadingContent = {
-            Avatar(account.avatar)
+            Avatar(account)
         },
         supportingContent = {
             Text(
