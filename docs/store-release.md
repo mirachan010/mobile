@@ -24,8 +24,7 @@ App Store と Google Play で公開し、更新する手順です。Google Play 
 `scripts/kit check` にも含まれます。App Store の著作権表示は `fastlane/metadata/copyright.txt` です。
 
 文言を送るコマンドは、審査には出しません。iOS の鍵は fastlane が Secret Manager から読み、Google へのログインが要るときはブラウザーを開きます。
-Android は、Google Play の権限がある認証情報の JSON の場所を `PLAY_CREDENTIALS_PATH` に入れておきます
-([CONTRIBUTING.md](../CONTRIBUTING.md) の「Distribute an internal beta」)。
+Android は、先に下の「Google Play へのログイン」をします。
 
 ```bash
 bundle exec fastlane ios listing
@@ -39,6 +38,34 @@ bundle exec fastlane android listing
   同じものを送ります。Google Play の説明は、管理画面に貼り付けます。
 - `review_information` フォルダーは作りません。fastlane がそこから送ると、
   パスワードがない場合に「ログインは不要」と上書きするためです。
+
+### Google Play へのログイン
+
+`android listing` と `android images` は、`PLAY_CREDENTIALS_PATH` が指す認証情報で Google Play に書き込みます。自分の Google アカウントで
+ログインし、その場かぎりの認証情報を作ります。ふだんの gcloud の設定と混ざらないように、専用のフォルダーに置きます。
+
+1. ログインする。ブラウザーでは、Play Console を使っているアカウントを選ぶ。
+
+   ```bash
+   mkdir -p -m 700 ~/.config/mycroblog-play
+   CLOUDSDK_CONFIG=~/.config/mycroblog-play gcloud auth application-default login \
+     --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/androidpublisher
+   export PLAY_CREDENTIALS_PATH=~/.config/mycroblog-play/application_default_credentials.json
+   ```
+
+2. API の割り当てを使うプロジェクトを書き足す。これがないと `requires a quota project` で失敗する。
+
+   ```bash
+   python3 -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p)); d["quota_project_id"] = "mycroblog-mobile-7316"; json.dump(d, open(p, "w"))' "$PLAY_CREDENTIALS_PATH"
+   ```
+
+3. 文言や画像を送る。その間は、Play Console で掲載情報を編集しない。
+4. 取り消して消す。この認証情報は、Google Play だけでなく Google Cloud も操作できるので、残さない。
+
+   ```bash
+   CLOUDSDK_CONFIG=~/.config/mycroblog-play gcloud auth application-default revoke
+   rm -r ~/.config/mycroblog-play
+   ```
 
 ## スクリーンショット
 
@@ -216,7 +243,8 @@ Google の「収集」は、[端末の外へ送ること](https://support.google
 | カレンダー | 集めない (OS のカレンダーを開くだけ) | — |
 | デバイスまたはその他の ID | プッシュトークン、Firebase のインストール ID | 任意 |
 
-「共有」は、利用者が自分で選んだサーバーに送る操作なので「なし」とする案です［要決定］。
+「共有」はすべて「なし」と答えます。Google は、[利用者の操作による転送と、サービス プロバイダへの転送](https://support.google.com/googleplay/android-developer/answer/10787469)を共有に含めません。
+投稿などは、利用者が自分の操作で、自分の選んだサーバーに送ります。プッシュ通知を届ける Cloudflare と Firebase は、mycroblog プロジェクトのためにデータを扱うサービス プロバイダです。
 
 ### フォアグラウンド サービス
 
