@@ -12,6 +12,7 @@
     <string name="destination_more">Mehr</string>
     <string name="sign_in_denied">Die Anmeldung wurde auf dem Server abgelehnt.</string>
     <string name="sign_in_no_browser">Die Anmeldeseite des Servers konnte nicht geöffnet werden. Installiere oder aktualisiere einen Browser wie Chrome und versuche es erneut.</string>
+    <string name="sign_in_unverified">Der Browser konnte nicht bestätigen, dass die Anmeldung zu dieser App zurückführt. Prüfe deine Verbindung und versuche es später erneut.</string>
     <string name="sign_in_mismatch">Die Antwort des Servers passt nicht zu dieser Anmeldung. Melde dich noch einmal an.</string>
     <string name="sign_in_no_answer">Der Server antwortet nicht. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="sign_in_refused">Der Server hat die Anmeldung abgelehnt. Versuche es später erneut.</string>

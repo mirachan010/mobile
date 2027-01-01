@@ -13,6 +13,7 @@
     <string name="destination_more">その他</string>
     <string name="sign_in_denied">サーバーでログインが拒否されました。</string>
     <string name="sign_in_no_browser">サーバーのログイン画面を開けませんでした。Chromeなどのブラウザをインストールまたは更新して、もう一度お試しください。</string>
+    <string name="sign_in_unverified">ブラウザがこのアプリを確認できなかったため、ログインを完了できませんでした。通信状況を確認し、しばらくしてからもう一度お試しください。</string>
     <string name="sign_in_mismatch">サーバーからの応答が今回のログインと一致しません。もう一度ログインしてください。</string>
     <string name="sign_in_no_answer">サーバーから応答がありません。通信状況を確認して、もう一度お試しください。</string>
     <string name="sign_in_refused">サーバーがログインを拒否しました。時間をおいてお試しください。</string>
