@@ -9,7 +9,9 @@ const APP_ID = "WWCT3WSFQR.dev.mycroblog.app";
 const PACKAGE = "dev.mycroblog.app";
 // The certificates whose builds a sign-in may return to.
 const ANDROID_SHA256 = [
-  // The app signing keys that Google Play holds, for the builds it delivers: the classical one and the post-quantum one.
+  // The app signing keys that Google Play holds, for the builds it delivers: first the one that Android 16 and older see,
+  // then the classical and the post-quantum one of the hybrid signing, which Android 17 and newer read.
+  "76:2D:FA:30:64:87:24:9E:54:8B:AE:0D:07:94:64:9C:A2:FE:83:F3:3E:8C:AE:2C:46:C3:79:E5:05:FC:87:65",
   "8C:35:35:A7:8D:79:4E:7F:C3:ED:1B:A2:37:6A:8C:81:69:69:1C:9D:43:D2:44:7F:B0:B8:B5:31:F7:DD:A2:90",
   "22:D0:ED:09:2F:52:E4:89:22:32:AE:F1:C7:71:EC:51:6C:E5:C4:13:A7:D1:30:64:98:43:76:2A:CE:77:73:66",
   // The release keystore: the environment beta-android of GitHub Actions signs with it.

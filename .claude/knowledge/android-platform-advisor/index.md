@@ -10,7 +10,7 @@ Android and Jetpack behavior. Read this file, then the files of the question.
 | `fcm-delivery.md` | FCM priority, ttl, collapse keys, AndroidConfigV2 |
 | `auth-app-links.md` | assetlinks.json, App Links, Auth Tab, Custom Tabs for OAuth |
 | `auth-testing-and-storage.md` | Auth Tab results, Play images, adb reverse, UI Automator on web, security-crypto |
-| `auth-tab-api.md` | AuthTabIntent 1.10.0, launchMode, dialogs |
+| `auth-tab-api.md`, `auth-tab-verification.md` | Auth Tab API and verification |
 | `keystore-and-backup.md` | Keystore AES-GCM, StrongBox, AtomicFile, dataExtractionRules exclusion |
 | `data-and-di.md` | Room, Paging, Hilt, DI |
 | `build-and-versions.md` | Versions, compileSdk DSL |
@@ -18,7 +18,7 @@ Android and Jetpack behavior. Read this file, then the files of the question.
 | `adaptive-and-system-ui.md` | NavigationSuiteScaffold, predictive back, edge-to-edge |
 | `nav-rail-and-bar.md` | NavigationRail, NavigationBarItem |
 | `test-layers.md` | Robolectric SDK support, Roborazzi setup and output dirs, dynamic color under Robolectric |
-| `test-instrumented-jvm.md` | androidTest, Compose, Hilt, androidx.test, Ktor JVM, Gradle Test inputs |
+| `test-instrumented-jvm.md` | androidTest, Hilt, Ktor JVM, Gradle inputs |
 | `lint-and-format.md` | ktlint, Android Lint DSL, lint on JVM |
 | `layout-by-window.md` | Window size classes, orientation lint, containerSize |
 | `network-and-text-input.md` | Ktor engines and timeouts, cleartext config, INTERNET, state-based TextField, UI state saving |
