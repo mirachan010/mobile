@@ -12,6 +12,7 @@
     <string name="destination_more">Plus</string>
     <string name="sign_in_denied">La connexion a été refusée sur le serveur.</string>
     <string name="sign_in_no_browser">Impossible d’ouvrir la page de connexion du serveur. Installez ou mettez à jour un navigateur tel que Chrome, puis réessayez.</string>
+    <string name="sign_in_unverified">Le navigateur n’a pas pu confirmer que la connexion revient à cette application. Vérifiez votre connexion, puis réessayez plus tard.</string>
     <string name="sign_in_mismatch">La réponse du serveur ne correspond pas à cette connexion. Essayez de vous reconnecter.</string>
     <string name="sign_in_no_answer">Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez.</string>
     <string name="sign_in_refused">Le serveur a refusé la connexion. Réessayez plus tard.</string>

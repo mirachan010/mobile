@@ -24,7 +24,7 @@ App Store と Google Play で公開し、更新する手順です。Google Play 
 `scripts/kit check` にも含まれます。App Store の著作権表示は `fastlane/metadata/copyright.txt` です。
 
 文言を送るコマンドは、審査には出しません。iOS の鍵は fastlane が Secret Manager から読み、Google へのログインが要るときはブラウザーを開きます。
-Android は、Google Play のサービスアカウントの JSON の場所を `PLAY_SERVICE_ACCOUNT_PATH` に入れておきます
+Android は、Google Play の権限がある認証情報の JSON の場所を `PLAY_CREDENTIALS_PATH` に入れておきます
 ([CONTRIBUTING.md](../CONTRIBUTING.md) の「Distribute an internal beta」)。
 
 ```bash
@@ -139,8 +139,10 @@ Firebase のテスターと内部テストは、この人数に入りません�
 1. Play Console でアプリ `mycroblog` を作る。既定の言語は英語 (アメリカ)、種類はアプリ、無料。
 2. **Beta** を `android`、`none` で実行し、できた AAB を内部テストに手で上げる。最初の 1 回だけ、API からは上げられない。
 3. Play App Signing の証明書の SHA-256 を `site/worker.mjs` の assetlinks に足し、`site/` をデプロイする。これがないと、
-   Google Play から入れたアプリでログインできない。
-4. サービスアカウントに権限を与える。以後の **Beta** は `store` を使える。
+   Google Play から入れたアプリでログインできない。証明書は 3 つあり、Android 16 以前が使うものは、ほかの 2 つと別である。
+   Google Play から入れた APK を `apksigner verify --print-certs` で調べると、3 つとも出る。
+4. Play Console の「ユーザーと権限」で `play-upload@mycroblog-mobile-7316.iam.gserviceaccount.com` を招待し、テスト版をリリースする
+   権限を付ける。以後の **Beta** は `store` を使える。
 5. 下の「Play Console で答えること」を埋め、`bundle exec fastlane android listing` で文言、`bundle exec fastlane android images` で画像を送る。
 6. クローズドテストのトラックに出す。最初のリリースは Play Console から作る。
 

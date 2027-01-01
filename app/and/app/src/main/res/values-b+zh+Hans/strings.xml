@@ -12,6 +12,7 @@
     <string name="destination_more">更多</string>
     <string name="sign_in_denied">服务器上的登录请求已被拒绝。</string>
     <string name="sign_in_no_browser">无法打开服务器的登录页面。请安装或更新 Chrome 等浏览器，然后重试。</string>
+    <string name="sign_in_unverified">浏览器无法确认登录结果会返回此应用。请检查网络连接，稍后重试。</string>
     <string name="sign_in_mismatch">服务器的响应与本次登录不符，请重新登录。</string>
     <string name="sign_in_no_answer">服务器没有响应。请检查网络连接，然后重试。</string>
     <string name="sign_in_refused">服务器拒绝了登录，请稍后重试。</string>

@@ -24,7 +24,7 @@ platform :android do
 
   desc "Distribute to the Google Play internal testing track only"
   lane :beta do
-    credentials = Beta.file("PLAY_SERVICE_ACCOUNT_PATH")
+    credentials = Beta.file("PLAY_CREDENTIALS_PATH")
     bundle = package_beta
     upload_to_play_store(
       package_name: Beta::APP_ID, json_key: credentials, aab: bundle,

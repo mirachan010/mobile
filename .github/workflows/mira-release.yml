@@ -74,6 +74,7 @@ jobs:
             --tests dev.mycroblog.app.navigation.NavigationLayoutTest \
             --tests dev.mycroblog.app.navigation.LauncherIconsTest \
             --tests dev.mycroblog.app.PushNotificationsTest \
+            --tests dev.mycroblog.app.SignInTabFailureTest \
             --tests dev.mycroblog.app.navigation.OpensAlertTest \
             :core:model:test \
             :core:data:testDebugUnitTest --tests dev.mycroblog.core.data.PushRepositoryTest \

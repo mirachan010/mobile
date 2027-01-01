@@ -12,6 +12,7 @@
     <string name="destination_more">Mais</string>
     <string name="sign_in_denied">O login foi recusado no servidor.</string>
     <string name="sign_in_no_browser">Não foi possível abrir a página de login do servidor. Instale ou atualize um navegador, como o Chrome, e tente novamente.</string>
+    <string name="sign_in_unverified">O navegador não conseguiu confirmar que o login volta para este app. Verifique sua conexão e tente novamente mais tarde.</string>
     <string name="sign_in_mismatch">A resposta do servidor não corresponde a este login. Tente entrar novamente.</string>
     <string name="sign_in_no_answer">O servidor não respondeu. Verifique sua conexão e tente novamente.</string>
     <string name="sign_in_refused">O servidor recusou o login. Tente novamente mais tarde.</string>

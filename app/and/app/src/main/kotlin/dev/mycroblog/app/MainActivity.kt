@@ -101,14 +101,10 @@ class MainActivity : DisplayActivity() {
     )
 
     private val authTab = AuthTabIntent.registerActivityResultLauncher(this) { result ->
-        when (result.resultCode) {
-            AuthTabIntent.RESULT_OK -> result.resultUri?.let { complete(it.toString()) }
-
-            // A Custom Tab of the fallback answers this when it closes, and its redirect may still come as an App Link,
-            // so the sign-in started is kept.
-            AuthTabIntent.RESULT_CANCELED -> signIn.fail(SignInFailure.Cancelled)
-
-            else -> signIn.fail(SignInFailure.NoBrowser)
+        if (result.resultCode == AuthTabIntent.RESULT_OK) {
+            result.resultUri?.let { complete(it.toString()) }
+        } else {
+            signIn.fail(signInTabFailure(result.resultCode))
         }
     }
 
@@ -187,6 +183,17 @@ class MainActivity : DisplayActivity() {
  */
 internal fun signInTab(browser: String): AuthTabIntent =
     AuthTabIntent.Builder().setEphemeralBrowsingEnabled(true).build().apply { intent.setPackage(browser) }
+
+/** Why a sign-in tab ended without a redirect, from its [resultCode]. */
+internal fun signInTabFailure(resultCode: Int): SignInFailure = when (resultCode) {
+    // A Custom Tab of the fallback answers this when it closes, and its redirect may still come as an App Link, so the
+    // sign-in started is kept.
+    AuthTabIntent.RESULT_CANCELED -> SignInFailure.Cancelled
+
+    AuthTabIntent.RESULT_VERIFICATION_FAILED, AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT -> SignInFailure.Unverified
+
+    else -> SignInFailure.NoBrowser
+}
 
 /** Opens the links that lead out of the app in a Custom Tab, the in-app browser. */
 private class CustomTabsUriHandler(private val context: Context) : UriHandler {

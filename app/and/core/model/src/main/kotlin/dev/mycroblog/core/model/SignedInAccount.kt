@@ -82,8 +82,11 @@ sealed interface SignInFailure {
     /** The user declined on the server's consent screen. */
     data object Denied : SignInFailure
 
-    /** No browser can open the server's sign-in page, or it could not confirm that the answer goes to this app. */
+    /** No browser can open the server's sign-in page. */
     data object NoBrowser : SignInFailure
+
+    /** The browser could not confirm, with assetlinks.json (ADR-0004 §4), that the answer goes to this app. */
+    data object Unverified : SignInFailure
 
     /**
      * The answer was not for the sign-in this app started: its state or its issuer (RFC 9207) did not match, or no

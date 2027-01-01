@@ -12,6 +12,7 @@
     <string name="destination_more">更多</string>
     <string name="sign_in_denied">登入要求在伺服器上遭到拒絕。</string>
     <string name="sign_in_no_browser">無法開啟伺服器的登入頁面。請安裝或更新 Chrome 等瀏覽器，然後再試一次。</string>
+    <string name="sign_in_unverified">瀏覽器無法確認登入結果會返回此 App。請檢查網路連線，稍後再試一次。</string>
     <string name="sign_in_mismatch">伺服器的回應與這次登入不符，請重新登入。</string>
     <string name="sign_in_no_answer">伺服器沒有回應。請檢查網路連線，然後再試一次。</string>
     <string name="sign_in_refused">伺服器拒絕了這次登入，請稍後再試。</string>
