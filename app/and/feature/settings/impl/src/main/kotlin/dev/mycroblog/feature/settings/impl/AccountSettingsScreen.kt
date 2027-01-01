@@ -116,7 +116,7 @@ internal fun AccountSettingsScreen(
             val server = account.navigation
             item {
                 ListItem(
-                    leadingContent = { Avatar(account.avatar) },
+                    leadingContent = { Avatar(account) },
                     supportingContent = { Text(stringResource(R.string.account_stored_at, account.host.isolated())) },
                 ) { HostText(account.handle) }
             }

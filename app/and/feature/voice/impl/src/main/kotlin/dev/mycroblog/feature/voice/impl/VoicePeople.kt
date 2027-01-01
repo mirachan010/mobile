@@ -88,7 +88,7 @@ internal fun Speaker(person: RoomMember, session: VoiceSession?, catalog: EmojiC
     ) {
         Box {
             val ring = if (talking) MaterialTheme.colorScheme.primary else Color.Transparent
-            Avatar(person.account.avatar, Modifier.border(3.dp, ring, CircleShape).padding(5.dp), size = 72.dp)
+            Avatar(person.account, Modifier.border(3.dp, ring, CircleShape).padding(5.dp), size = 72.dp)
             if (live != null) {
                 Surface(
                     Modifier.align(Alignment.BottomEnd),

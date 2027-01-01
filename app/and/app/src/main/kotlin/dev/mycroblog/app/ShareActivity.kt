@@ -182,7 +182,7 @@ private fun ShareScreen(model: ShareViewModel, onClose: () -> Unit) {
 private fun ShareAccount(account: SignedInAccount, choose: () -> Unit) {
     ListItem(
         onClick = choose,
-        leadingContent = { Avatar(account.avatar) },
+        leadingContent = { Avatar(account) },
         supportingContent = { Text(account.handle) },
         trailingContent = if (account.needsSignIn) {
             { Text(stringResource(R.string.share_sign_in_again), color = MaterialTheme.colorScheme.primary) }

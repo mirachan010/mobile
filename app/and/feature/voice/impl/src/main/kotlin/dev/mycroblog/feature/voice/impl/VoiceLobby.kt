@@ -204,7 +204,7 @@ private fun OpenRoom(room: RoomEntry, open: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Avatar(host.avatar, size = 24.dp)
+                            Avatar(host, size = 24.dp)
                             RunsText(
                                 host.displayName,
                                 host.emojis,

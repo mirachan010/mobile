@@ -138,13 +138,13 @@ private fun names(people: List<Account>): List<ContentRun>? {
 @Composable
 private fun Faces(people: List<Account>) {
     if (people.size == 1) {
-        Avatar(people.first().avatar)
+        Avatar(people.first())
         return
     }
     Box(Modifier.size(40.dp)) {
-        Avatar(people[1].avatar, Modifier.align(Alignment.TopEnd), size = 28.dp)
+        Avatar(people[1], Modifier.align(Alignment.TopEnd), size = 28.dp)
         Avatar(
-            people[0].avatar,
+            people[0],
             Modifier.align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surface, CircleShape)
                 .padding(2.dp),
             size = 26.dp,

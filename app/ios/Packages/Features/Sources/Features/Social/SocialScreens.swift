@@ -558,7 +558,7 @@ struct AccountLabel: View {
 
     var body: some View {
         HStack {
-            Avatar(url: account.avatar).frame(width: size, height: size)
+            Avatar(account).frame(width: size, height: size)
             VStack(alignment: .leading, spacing: 4) {
                 RunsText(runs: account.displayName, textStyle: .headline)
                 if let handle = account.handle {
@@ -653,17 +653,17 @@ struct ConversationSummary: View {
     @ViewBuilder private var avatars: some View {
         if people.count > 1 {
             ZStack {
-                Avatar(url: people[0].avatar)
+                Avatar(people[0])
                     .frame(width: avatarSize * 0.7, height: avatarSize * 0.7)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Avatar(url: people[1].avatar)
+                Avatar(people[1])
                     .frame(width: avatarSize * 0.7, height: avatarSize * 0.7)
                     .background(.background, in: Circle())
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
             .frame(width: avatarSize, height: avatarSize)
         } else {
-            Avatar(url: people[0].avatar).frame(width: avatarSize, height: avatarSize)
+            Avatar(people[0]).frame(width: avatarSize, height: avatarSize)
         }
     }
 }
