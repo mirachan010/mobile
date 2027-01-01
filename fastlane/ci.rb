@@ -15,9 +15,7 @@ files = case platform
           values
         when "android"
           abort "Only iOS goes to both at once" if lane == "both"
-          values = { "ANDROID_KEYSTORE" => "upload.keystore" }
-          values["PLAY_SERVICE_ACCOUNT"] = "play-service-account.json" if lane == "beta"
-          values
+          { "ANDROID_KEYSTORE" => "upload.keystore" }
         else
           abort "Invalid platform"
         end
