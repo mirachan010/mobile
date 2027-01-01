@@ -5,7 +5,7 @@ import { CONTACT } from "./texts.mjs";
 
 export const SAFETY = "ops@mycroblog.dev";
 /** The day of the last change to the texts. */
-const UPDATED = "2026-12-24";
+const UPDATED = "2027-01-02";
 
 /** Each section is a heading and its parts: a text is a paragraph, an array is a list. */
 const documents = {
@@ -54,9 +54,9 @@ const documents = {
               "whether you want to test on iPhone or iPad, on Android, or on both",
               "when you applied",
             ],
-            "We use them only to decide on your application and to invite you. If we accept it, we pass your email address to Apple (TestFlight) for iPhone and iPad, or to Google (Firebase App Distribution) for Android, which sends you the invitation. We delete the application once you are invited or when we reject it, and after 90 days if we have done neither.",
+            "We use them only to decide on your application and to invite you. If we accept it, we pass your email address to Apple (TestFlight) for iPhone and iPad, or to Google (Firebase App Distribution or Google Play) for Android. The invitation comes from them or, for Google Play, from us by email. We delete the application once you are invited or when we reject it, and after 90 days if we have done neither.",
             "If we invite you, your email address stays in our list of testers at Apple or Google. Depending on the service, we also see there how you test: your device and system version, the versions you installed and how often you used them, crashes, and the feedback that you send. Their privacy policies apply as well.",
-            "You can stop testing at any time in TestFlight or Firebase App Distribution. To have an application deleted or to be taken off the list of testers, write to us at {contact}.",
+            "You can stop testing at any time in TestFlight, Firebase App Distribution or Google Play. To have an application deleted or to be taken off the list of testers, write to us at {contact}.",
           ],
           ["Camera, microphone and photos",
             "The app asks before it uses these, and works without them:",
@@ -68,7 +68,7 @@ const documents = {
             ],
           ],
           ["Companies that take part",
-            "Cloudflare runs the relay and this website for us, and handles the IP addresses of their visitors to do so. Apple (Apple Push Notification service) and Google (Firebase Cloud Messaging) deliver notifications, and Apple (TestFlight) and Google (Firebase App Distribution) deliver the betas. They can process data in other countries, under their own privacy policies. We sell no data and give none to advertisers.",
+            "Cloudflare runs the relay and this website for us, and handles the IP addresses of their visitors to do so. Apple (Apple Push Notification service) and Google (Firebase Cloud Messaging) deliver notifications, and Apple (TestFlight) and Google (Firebase App Distribution and Google Play) deliver the betas. They can process data in other countries, under their own privacy policies. We sell no data and give none to advertisers.",
             "If you have agreed to it in the settings of your device, Apple or Google can show us crash reports and usage figures of the app that they collect themselves.",
           ],
           ["This website", "It sets no cookies, runs no scripts and keeps no record of who visits it. It stores only what you send in an application to test the betas, and uses your IP address for a moment to limit how many applications one network can make."],
@@ -191,9 +191,9 @@ const documents = {
               "iPhone・iPad と Android のうち、どれでテストするか（両方を含みます）",
               "申し込んだ時刻",
             ],
-            "これらは、申し込みを承認するかどうかの判断と招待にだけ使います。承認したときは、メールアドレスを、iPhone・iPad では Apple（TestFlight）に、Android では Google（Firebase App Distribution）に渡し、そこから招待が届きます。申し込みの記録は、招待が済んだときか、お断りしたときに削除します。どちらもしないまま 90 日たったときも削除します。",
+            "これらは、申し込みを承認するかどうかの判断と招待にだけ使います。承認したときは、メールアドレスを、iPhone・iPad では Apple（TestFlight）に、Android では Google（Firebase App Distribution または Google Play）に渡します。招待は、これらのサービスから届きます。Google Play の招待は、私たちからメールで送ります。申し込みの記録は、招待が済んだときか、お断りしたときに削除します。どちらもしないまま 90 日たったときも削除します。",
             "招待した方のメールアドレスは、Apple または Google にある私たちのテスターの一覧に残ります。サービスによっては、私たちはそこで、端末と OS のバージョン、入れたアプリのバージョンと使った回数、クラッシュ、送っていただいたフィードバックなど、テストの様子を見ることができます。これらの会社のプライバシーポリシーも適用されます。",
-            "テストは、TestFlight または Firebase App Distribution でいつでもやめられます。申し込みの削除や、テスターの一覧から外すことを希望するときは、{contact} までご連絡ください。",
+            "テストは、TestFlight、Firebase App Distribution、Google Play のどれでも、いつでもやめられます。申し込みの削除や、テスターの一覧から外すことを希望するときは、{contact} までご連絡ください。",
           ],
           ["カメラ、マイク、写真",
             "アプリは、使う前に許可を求めます。許可しなくても、アプリは使えます。",
@@ -205,7 +205,7 @@ const documents = {
             ],
           ],
           ["関係する会社",
-            "中継サーバーとこのウェブサイトは Cloudflare の上で動いており、Cloudflare は配信のために、アクセスした人の IP アドレスを扱います。通知は、Apple（Apple Push Notification service）と Google（Firebase Cloud Messaging）が届けます。ベータ版は、Apple（TestFlight）と Google（Firebase App Distribution）が届けます。これらの会社は、それぞれのプライバシーポリシーに従って、国外でデータを扱うことがあります。私たちがデータを売ることや、広告会社に渡すことはありません。",
+            "中継サーバーとこのウェブサイトは Cloudflare の上で動いており、Cloudflare は配信のために、アクセスした人の IP アドレスを扱います。通知は、Apple（Apple Push Notification service）と Google（Firebase Cloud Messaging）が届けます。ベータ版は、Apple（TestFlight）と Google（Firebase App Distribution と Google Play）が届けます。これらの会社は、それぞれのプライバシーポリシーに従って、国外でデータを扱うことがあります。私たちがデータを売ることや、広告会社に渡すことはありません。",
             "端末の設定で同意している場合は、Apple や Google が自ら集めた、アプリのクラッシュの記録や利用の統計を、私たちが見ることがあります。",
           ],
           ["このウェブサイト", "Cookie もスクリプトも使いません。誰がアクセスしたかの記録も残しません。保存するのは、ベータ版のテストの申し込みで送られた内容だけです。IP アドレスは、1 つのネットワークからの申し込みの数を制限するために、その場で使うだけです。"],
