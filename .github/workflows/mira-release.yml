@@ -101,6 +101,7 @@ jobs:
             --tests dev.mycroblog.feature.timeline.impl.ReplyAudienceTest \
             --tests dev.mycroblog.feature.timeline.impl.VideoPlayerTest \
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
+            --tests dev.mycroblog.core.designsystem.AvatarTest \
             --tests dev.mycroblog.core.designsystem.PictureSizeTest \
             --tests dev.mycroblog.core.designsystem.LinkedPageCardTest \
             --tests dev.mycroblog.core.designsystem.TransparentPictureTest \

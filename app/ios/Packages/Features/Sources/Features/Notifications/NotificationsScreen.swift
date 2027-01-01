@@ -313,7 +313,7 @@ struct NotificationSummary: View {
     }
 
     @ViewBuilder private func avatar(of account: Account) -> some View {
-        let picture = Avatar(url: account.avatar).frame(width: avatarSize, height: avatarSize)
+        let picture = Avatar(account).frame(width: avatarSize, height: avatarSize)
         if let openProfile {
             Button(action: openProfile) { picture.contentShape(Circle()) }.buttonStyle(.borderless)
         } else {

@@ -239,7 +239,7 @@ private struct RoomRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let host = entry.host { Avatar(url: host.avatar).frame(width: size, height: size) }
+            if let host = entry.host { Avatar(host).frame(width: size, height: size) }
             VStack(alignment: .leading, spacing: 4) {
                 RunsText(runs: entry.title, textStyle: .headline)
                 if let host = entry.host { RunsText(runs: host.displayName, textStyle: .subheadline) }

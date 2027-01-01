@@ -153,12 +153,12 @@ struct PostView: View {
                     Button {
                         openSocial.open(.profile(item.author.id))
                     } label: {
-                        Avatar(url: item.author.avatar).frame(width: avatarSize, height: avatarSize)
+                        Avatar(item.author).frame(width: avatarSize, height: avatarSize)
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("View Profile")
                 } else {
-                    Avatar(url: item.author.avatar).frame(width: avatarSize, height: avatarSize)
+                    Avatar(item.author).frame(width: avatarSize, height: avatarSize)
                 }
                 header
             }
@@ -508,14 +508,27 @@ private struct BoostedByLine: View {
     }
 }
 
-/// The avatar of an account, or a symbol when it has none or while it loads.
+/// The avatar of an account, or the initial of its display name when it has none, while it loads and when it does not
+/// load.
 struct Avatar: View {
-    let url: URL?
+    private let url: URL?
+    private let initial: String
+
+    init(_ account: Account) {
+        url = account.avatar
+        initial = Domain.initial(of: account.displayName.plainText)
+    }
+
+    init(_ account: SignedInAccount) {
+        url = account.avatar
+        initial = Domain.initial(of: account.displayName)
+    }
 
     var body: some View {
         Group {
             if let url {
-                MotionImage(url: url) { placeholder }
+                // Light in both appearances, so that a dark logo on transparency stays visible.
+                MotionImage(url: url) { placeholder }.background(Color(white: 0.95))
             } else {
                 placeholder
             }
@@ -525,9 +538,17 @@ struct Avatar: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: "person.crop.circle.fill")
-            .resizable()
-            .foregroundStyle(.tertiary)
+        Color(.systemGray5).overlay {
+            // It fills the circle at every text size.
+            GeometryReader { circle in
+                Text(verbatim: initial)
+                    .font(.system(size: circle.size.height * 0.45, weight: .medium))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
     }
 }
 

@@ -414,7 +414,7 @@ private class Rows(
     @Composable
     fun PendingNotification(info: CommunityDetails.PendingNotification) = Column {
         ListItem(
-            leadingContent = { Avatar(item.account?.avatar) },
+            leadingContent = item.account?.let { { Avatar(it) } },
             content = { RunsText(noticeText(info.type, item.account), item.account?.emojis.orEmpty()) },
             supportingContent = { Text(readerDate(info.time)) },
         )

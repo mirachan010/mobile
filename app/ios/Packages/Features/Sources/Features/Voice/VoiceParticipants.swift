@@ -31,7 +31,7 @@ private struct SpeakerTile: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Avatar(url: member.account.avatar)
+            Avatar(member.account)
                 .frame(width: size, height: size)
                 .modifier(TalkingRing(talking: model.talking.contains(member.id)))
                 .overlay(alignment: .bottomTrailing) {

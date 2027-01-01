@@ -113,7 +113,7 @@ private fun RoomText(room: LinkedPage.Room) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (room.speakers.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                room.speakers.forEach { Avatar(it.avatar, size = 22.dp) }
+                room.speakers.forEach { Avatar(it, size = 22.dp) }
             }
         }
         val count = room.count ?: 0
@@ -173,7 +173,7 @@ private fun PostText(post: LinkedPage.Post) {
 private fun ProfileText(profile: LinkedPage.Profile) {
     val account = profile.account
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(account.avatar, size = 44.dp)
+        Avatar(account, size = 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Kind(R.string.page_profile)
             RunsText(
@@ -234,7 +234,7 @@ private fun Hidden(text: String, style: TextStyle, color: Color) {
 @Composable
 private fun Person(account: Account) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(account.avatar, size = 18.dp)
+        Avatar(account, size = 18.dp)
         RunsText(
             account.displayName,
             account.emojis,

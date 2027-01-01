@@ -92,7 +92,7 @@ struct LinkedPageCard: View {
                 if !room.speakers.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(room.speakers) { speaker in
-                            Avatar(url: speaker.avatar).frame(width: speakerSize, height: speakerSize)
+                            Avatar(speaker).frame(width: speakerSize, height: speakerSize)
                         }
                     }
                 }
@@ -147,7 +147,7 @@ struct LinkedPageCard: View {
 
     @ViewBuilder private func profileText(_ profile: LinkedProfile) -> some View {
         HStack(spacing: 10) {
-            Avatar(url: profile.account.avatar).frame(width: profileSize, height: profileSize)
+            Avatar(profile.account).frame(width: profileSize, height: profileSize)
             VStack(alignment: .leading, spacing: 2) {
                 kind("Profile")
                 RunsText(runs: profile.account.displayName, textStyle: .headline).font(.headline).lineLimit(1)
@@ -172,7 +172,7 @@ struct LinkedPageCard: View {
 
     private func person(_ account: Account) -> some View {
         HStack(spacing: 6) {
-            Avatar(url: account.avatar).frame(width: authorSize, height: authorSize)
+            Avatar(account).frame(width: authorSize, height: authorSize)
             RunsText(runs: account.displayName, textStyle: .caption).font(.caption).lineLimit(1)
         }
         .foregroundStyle(.secondary)

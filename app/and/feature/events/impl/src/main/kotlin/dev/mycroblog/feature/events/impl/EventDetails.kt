@@ -419,7 +419,7 @@ private fun EventScreen.Sections(event: EventInfo) {
             Row {
                 people.forEachIndexed { index, person ->
                     Box(Modifier.offset(x = ((people.size - 1 - index) * 8).dp)) {
-                        Avatar(person.account.avatar, size = 32.dp)
+                        Avatar(person.account, size = 32.dp)
                     }
                 }
             }
