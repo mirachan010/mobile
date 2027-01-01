@@ -120,11 +120,11 @@ jobs:
             store-password:mycroblog/mobile-android-store-password
             key-password:mycroblog/mobile-android-key-password
       - id: google
-        if: contains(fromJSON('["firebase", "both"]'), inputs.destination) || inputs.platform == 'android' && inputs.destination == 'external'
+        if: contains(fromJSON('["firebase", "both"]'), inputs.destination) || inputs.platform == 'android' && contains(fromJSON('["external", "store"]'), inputs.destination)
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
+          service_account: ${{ inputs.platform == 'android' && inputs.destination == 'store' && vars.PLAY_SERVICE_ACCOUNT || vars.FIREBASE_SERVICE_ACCOUNT }}
       - name: Build for iOS
         if: inputs.platform == 'ios'
         env:
@@ -155,7 +155,7 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ steps.android-text.outputs.store-password }}
           ANDROID_KEY_PASSWORD: ${{ steps.android-text.outputs.key-password }}
           FIREBASE_CREDENTIALS_PATH: ${{ steps.google.outputs.credentials_file_path }}
-          PLAY_SERVICE_ACCOUNT_BASE64: ${{ inputs.destination == 'store' && secrets.PLAY_SERVICE_ACCOUNT_BASE64 || '' }}
+          PLAY_CREDENTIALS_PATH: ${{ steps.google.outputs.credentials_file_path }}
         run: ruby fastlane/ci.rb android "$BETA_LANE"
       - name: Save the bundle for manual Play setup
         if: inputs.platform == 'android' && inputs.destination == 'none'

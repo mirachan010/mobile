@@ -235,9 +235,9 @@ when there is none. To use another value, set the variable below: the absolute p
 | `beta-android` | `mobile-android-store-password` | `ANDROID_STORE_PASSWORD` |
 | `beta-android` | `mobile-android-key-password` | `ANDROID_KEY_PASSWORD` |
 
-The key of the service account for Google Play does not exist until the app is set up in the Play Console. The workflow
-reads it, only for `store`, from the secret `PLAY_SERVICE_ACCOUNT_BASE64` of `beta-android` in GitHub, made with
-`openssl base64 -A -in FILE`. A local build reads `PLAY_SERVICE_ACCOUNT_PATH`.
+Google Play takes no key either: for `store`, the workflow logs in as the service account of the variable
+`PLAY_SERVICE_ACCOUNT` of `beta-android`, which mycroblog/infra manages. A local lane reads the Google credentials file
+that `PLAY_CREDENTIALS_PATH` names.
 
 - **Firebase** takes no key: the workflow logs in with the same OIDC token. Both environments have the variables
   `FIREBASE_APP_ID`, `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` and `FIREBASE_SERVICE_ACCOUNT`; mycroblog/infra manages the
@@ -253,7 +253,7 @@ reads it, only for `store`, from the secret `PLAY_SERVICE_ACCOUNT_BASE64` of `be
   compliance question.
 - **Google Play** uses the upload keystore. Keep it for subsequent versions. Create the Play Console entry for
   `dev.mycroblog.app`, set up Play App Signing, upload the first signed AAB manually and configure internal
-  testers. Grant the service account access to testing releases and use its JSON key for later uploads.
+  testers. Invite the service account under **Users and permissions** and let it release to testing tracks.
   Compare the **Play app signing certificate** SHA-256 with
   [assetlinks.json](https://mobile.mycroblog.dev/.well-known/assetlinks.json) before testing sign-in.
   Include the Play fingerprint alongside existing fingerprints if it differs.

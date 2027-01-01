@@ -83,7 +83,7 @@ module Beta
   end
 
   def self.google_play
-    { package_name: APP_ID, json_key: file("PLAY_SERVICE_ACCOUNT_PATH"), track: "internal",
+    { package_name: APP_ID, json_key: file("PLAY_CREDENTIALS_PATH"), track: "internal",
       metadata_path: File.join(LISTING, "android"), skip_upload_apk: true, skip_upload_aab: true,
       skip_upload_images: true, skip_upload_screenshots: true }
   end
