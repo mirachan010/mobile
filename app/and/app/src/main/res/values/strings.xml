@@ -17,6 +17,7 @@
     <!-- Why a sign-in did not finish. -->
     <string name="sign_in_denied">Sign-in was declined on the server.</string>
     <string name="sign_in_no_browser">Could not open the server\'s sign-in page. Install or update a browser such as Chrome, then try again.</string>
+    <string name="sign_in_unverified">The browser could not confirm that the sign-in goes back to this app. Check your connection, then try again in a while.</string>
     <string name="sign_in_mismatch">The server\'s answer did not match this sign-in. Try signing in again.</string>
     <string name="sign_in_no_answer">The server did not answer. Check your connection, then try again.</string>
     <string name="sign_in_refused">The server refused the sign-in. Try again later.</string>

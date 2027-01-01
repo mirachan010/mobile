@@ -12,6 +12,7 @@
     <string name="destination_more">Más</string>
     <string name="sign_in_denied">El inicio de sesión se rechazó en el servidor.</string>
     <string name="sign_in_no_browser">No se pudo abrir la página de inicio de sesión del servidor. Instala o actualiza un navegador, como Chrome, e inténtalo de nuevo.</string>
+    <string name="sign_in_unverified">El navegador no pudo confirmar que el inicio de sesión vuelve a esta aplicación. Comprueba tu conexión e inténtalo de nuevo más tarde.</string>
     <string name="sign_in_mismatch">La respuesta del servidor no corresponde a este inicio de sesión. Intenta iniciar sesión de nuevo.</string>
     <string name="sign_in_no_answer">El servidor no respondió. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="sign_in_refused">El servidor rechazó el inicio de sesión. Inténtalo más tarde.</string>

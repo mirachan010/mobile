@@ -18,6 +18,8 @@ internal fun signInFailureMessage(failure: SignInFailure): String? = when (failu
 
     SignInFailure.NoBrowser -> stringResource(R.string.sign_in_no_browser)
 
+    SignInFailure.Unverified -> stringResource(R.string.sign_in_unverified)
+
     SignInFailure.Mismatch -> stringResource(R.string.sign_in_mismatch)
 
     SignInFailure.NoAnswer -> stringResource(R.string.sign_in_no_answer)
