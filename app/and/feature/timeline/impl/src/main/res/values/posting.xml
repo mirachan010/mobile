@@ -84,4 +84,6 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <string name="quote_remove_title">Remove the quote for good?</string>
+    <string name="quote_remove_message">Once you save, this post no longer quotes the other one, and the quote cannot be put back.</string>
 </resources>

@@ -87,4 +87,6 @@
         <item quantity="many">%1$d de minutos</item>
         <item quantity="other">%1$d minutos</item>
     </plurals>
+    <string name="quote_remove_title">Remover a citação de vez?</string>
+    <string name="quote_remove_message">Ao salvar, esta publicação deixa de citar a outra, e a citação não pode ser recuperada.</string>
 </resources>

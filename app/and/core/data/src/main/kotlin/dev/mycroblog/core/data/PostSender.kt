@@ -163,7 +163,14 @@ internal class PostSender(
             api.editArticle(body, id, post.id).accepted()
         } else {
             api.editStatus(
-                EditStatusRequest(draft.text, draft.spoilerText, draft.marksSensitive, language, media),
+                EditStatusRequest(
+                    draft.text,
+                    draft.spoilerText,
+                    draft.marksSensitive,
+                    language,
+                    media,
+                    removeQuote = true.takeIf { draft.removesQuote },
+                ),
                 id,
                 post.id,
             ).accepted()
@@ -223,9 +230,13 @@ internal class MediaUploader(
 ) {
     suspend fun updateFocus(id: UUID, media: DraftMedia) {
         val target = media.focus ?: return
-        if (target == media.storedFocus) return
+        if (media.attached || target == media.storedFocus) return
         val update = MediaUpdate(focus = MediaFocus(target.x, target.y))
-        MediaClient(client).updateMedia(update, id, "$key:focus:$id").attached()
+        val answer = MediaClient(client).updateMedia(update, id, "$key:focus:$id")
+        // A draft can hold a medium of a deleted post, whose focus is fixed for good. The post goes out without the move.
+        val refusal = (answer as? NetworkResult.Failure)?.error as? NetworkError.Http
+        if (refusal?.problem()?.type?.endsWith("/media-attached") == true) return
+        answer.attached()
     }
 
     suspend fun awaitReady(id: UUID, active: suspend () -> Boolean) {

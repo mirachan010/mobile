@@ -88,6 +88,7 @@ import dev.mycroblog.core.designsystem.post.QuotePreview
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.EventPoll
 import dev.mycroblog.core.model.PostDraft
+import dev.mycroblog.core.model.PostQuote
 import dev.mycroblog.core.model.PostVisibility
 import dev.mycroblog.core.social.EmojiDialog
 import dev.mycroblog.core.social.rememberEmojiCatalog
@@ -280,6 +281,7 @@ private fun ComposeFields(
     if (view.defaults.requiresAlt(draft)) Problem(stringResource(R.string.compose_alt_required))
     draft.poll?.let { poll -> PollEditor(poll, enabled) { view.edit(draft.copy(poll = it)) } }
     QuotedPost(view, draft, enabled)
+    draft.quote?.let { KeptQuote(it, enabled) { view.edit(draft.copy(quote = null)) } }
     if (view.autoSaved) Hint(stringResource(R.string.compose_autosaved))
 }
 
@@ -505,7 +507,7 @@ private fun Conflict(view: ComposeViewModel, draft: PostDraft, enabled: Boolean)
                 TextButton(view::reload, enabled = enabled && view.work == null) {
                     Text(stringResource(R.string.drafts_reload))
                 }
-                TextButton({ view.saveRemote(copy = true) }, enabled = enabled && draft.validQuote) {
+                TextButton({ view.saveRemote(copy = true) }, enabled = enabled && draft.asCopy().validQuote) {
                     Text(stringResource(R.string.drafts_copy))
                 }
             }
@@ -566,6 +568,29 @@ private fun QuotedPost(view: ComposeViewModel, draft: PostDraft, enabled: Boolea
         TextButton(enabled = enabled, onClick = {
             view.edit(draft.copy(quotedStatusId = null, quoteVisibility = null, quoteRemote = null))
         }) { Text(stringResource(R.string.drafts_unquote)) }
+    }
+}
+
+/** The quote of an edited post, which the edit keeps or takes away for good. */
+@Composable
+private fun KeptQuote(quote: PostQuote, enabled: Boolean, remove: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuotePreview(quote)
+        TextButton({ asking = true }, enabled = enabled) { Text(stringResource(R.string.drafts_unquote)) }
+    }
+    if (asking) {
+        ConfirmDialog(
+            title = stringResource(R.string.quote_remove_title),
+            message = stringResource(R.string.quote_remove_message),
+            confirm = stringResource(R.string.drafts_unquote),
+            destructive = true,
+            onConfirm = {
+                asking = false
+                remove()
+            },
+            onDismiss = { asking = false },
+        )
     }
 }
 

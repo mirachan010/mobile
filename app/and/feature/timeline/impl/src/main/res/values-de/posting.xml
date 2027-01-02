@@ -84,4 +84,6 @@
         <item quantity="one">%1$d Minute</item>
         <item quantity="other">%1$d Minuten</item>
     </plurals>
+    <string name="quote_remove_title">Zitat endgültig entfernen?</string>
+    <string name="quote_remove_message">Nach dem Speichern zitiert dieser Beitrag den anderen nicht mehr. Das Zitat lässt sich nicht wiederherstellen.</string>
 </resources>

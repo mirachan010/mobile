@@ -81,4 +81,6 @@
     <plurals name="poll_minutes">
         <item quantity="other">%1$d 分鐘</item>
     </plurals>
+    <string name="quote_remove_title">要永久移除引用嗎？</string>
+    <string name="quote_remove_message">儲存後，這則貼文將不再引用對方的貼文，且無法復原。</string>
 </resources>

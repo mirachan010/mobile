@@ -82,4 +82,6 @@
     <plurals name="poll_minutes">
         <item quantity="other">%1$d分</item>
     </plurals>
+    <string name="quote_remove_title">引用を取り消しますか？</string>
+    <string name="quote_remove_message">保存すると、この投稿から引用がなくなり、元に戻せません。</string>
 </resources>

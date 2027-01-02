@@ -727,18 +727,13 @@ class ComposeViewModel @AssistedInject constructor(
 
     /** Keeps the draft on the server, as a new one with [copy]. */
     fun saveRemote(copy: Boolean = false) {
-        if (draft?.validQuote != true) {
+        val next = if (copy) draft?.asCopy() else draft
+        if (next?.validQuote != true) {
             notice = DraftProblem.QUOTE.message
             return
         }
         if (copy) {
-            draft = draft?.copy(
-                serverDraftId = null,
-                serverVersion = null,
-                scheduledAt = null,
-                editedPostId = null,
-                editedFrom = null,
-            )
+            draft = next
             editing = false
         }
         deliver(Delivery(DeliveryKind.SAVE))
