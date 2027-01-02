@@ -98,12 +98,6 @@ struct OutboxScreen: View {
         } else if post.isUnsent {
             Button("Retry") { perform { try outbox.retry(post.id, in: account.context) } }
             Button("Edit as New") { perform { open(try outbox.recover(post.id, in: account.context)) } }
-            if post.decisionID != nil {
-                // The page has no address for the decision of the automated review.
-                Link(destination: account.statusPage()) {
-                    Label("Appeal", systemImage: "arrow.up.right.square").accessibilityHint("Open in Browser")
-                }
-            }
         } else {
             Button("Stop Sending") { perform { try outbox.cancel(post.id, in: account.context) } }
         }
