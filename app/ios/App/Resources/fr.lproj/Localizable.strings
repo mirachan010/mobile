@@ -117,6 +117,8 @@
 "Anyone can see this post. It stays off public timelines." = "Tout le monde peut voir cette publication. Elle n’apparaît pas dans les fils publics.";
 "App Language in iOS Settings" = "Langue de l’app dans les réglages iOS";
 "App Settings" = "Réglages de l’app";
+"Appeal" = "Contestation";
+"Appeal in the browser?" = "Contester dans le navigateur ?";
 "Appearance" = "Apparence";
 "Applies to every account on this device. The app itself still lists all notifications." = "S’applique à tous les comptes de cet appareil. L’app elle-même affiche toujours toutes les notifications.";
 "Apply To" = "Appliquer à";
@@ -228,6 +230,7 @@
 "Content warning" = "Avertissement de contenu";
 "Content warning: %@" = "Avertissement de contenu : %@";
 "Copy Link" = "Copier le lien";
+"Copy Text and Open" = "Copier le texte et ouvrir";
 "Could Not Capture Photo" = "Impossible de prendre la photo";
 "Could Not Complete Action" = "Impossible d’effectuer l’action";
 "Could Not Delete Filter" = "Impossible de supprimer le filtre";
@@ -671,6 +674,7 @@
 "Open Rooms" = "Salons ouverts";
 "Open Settings" = "Ouvrir Réglages";
 "Open Voice Room" = "Ouvrir le salon vocal";
+"Open Without Copying" = "Ouvrir sans copier";
 "Open in Browser" = "Ouvrir dans le navigateur";
 "Open mycroblog and sign in before sharing a post." = "Ouvrez mycroblog et connectez-vous avant de partager une publication.";
 "Open mycroblog to review the unsent post." = "Ouvrez mycroblog pour revoir la publication non envoyée.";
@@ -984,6 +988,7 @@
 "The server could not process an attachment." = "Le serveur n’a pas pu traiter une pièce jointe.";
 "The server decides the settings that you cannot change." = "Le serveur décide des réglages que vous ne pouvez pas modifier.";
 "The server did not confirm delivery. Check your timeline before retrying." = "Le serveur n’a pas confirmé l’envoi. Vérifiez votre fil avant de réessayer.";
+"The server does not keep refused posts, so the page asks for the text of this one." = "Le serveur ne conserve pas les publications refusées : la page demande donc le texte de celle-ci.";
 "The server is closing" = "Le serveur va fermer";
 "The server limits how long posts are kept" = "Le serveur limite la durée de conservation des publications";
 "The server recorded a new error" = "Le serveur a enregistré une nouvelle erreur";

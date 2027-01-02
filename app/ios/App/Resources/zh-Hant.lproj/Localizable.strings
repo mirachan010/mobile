@@ -135,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到這則貼文，但不會顯示在公開時間軸上。";
 "App Language in iOS Settings" = "在 iOS 設定中變更 App 語言";
 "App Settings" = "App 設定";
+"Appeal" = "申訴";
+"Appeal in the browser?" = "在瀏覽器中申訴？";
 "Appearance" = "外觀";
 "Applies to every account on this device. The app itself still lists all notifications." = "適用於這部裝置上的所有帳號。App 內仍會列出所有通知。";
 "Apply To" = "套用至";
@@ -246,6 +248,7 @@
 "Content warning" = "內容警告";
 "Content warning: %@" = "內容警告：%@";
 "Copy Link" = "拷貝連結";
+"Copy Text and Open" = "複製文字並開啟";
 "Could Not Capture Photo" = "無法拍攝照片";
 "Could Not Complete Action" = "無法完成操作";
 "Could Not Delete Filter" = "無法刪除過濾器";
@@ -689,6 +692,7 @@
 "Open Rooms" = "開放中的聊天室";
 "Open Settings" = "開啟設定";
 "Open Voice Room" = "開啟語音聊天室";
+"Open Without Copying" = "不複製直接開啟";
 "Open in Browser" = "在瀏覽器中開啟";
 "Open mycroblog and sign in before sharing a post." = "分享貼文前，請先開啟 mycroblog 並登入。";
 "Open mycroblog to review the unsent post." = "開啟 mycroblog 以檢查未傳送的貼文。";
@@ -1005,6 +1009,7 @@
 "The server could not process an attachment." = "伺服器無法處理附件。";
 "The server decides the settings that you cannot change." = "你無法變更的設定由伺服器決定。";
 "The server did not confirm delivery. Check your timeline before retrying." = "伺服器未確認是否已送達。重試前請先查看你的時間軸。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "伺服器不會保留被拒絕的貼文，因此該頁面會要求填寫這則貼文的文字。";
 "The server is closing" = "伺服器即將關閉";
 "The server limits how long posts are kept" = "伺服器限制了貼文的保留時間";
 "The server recorded a new error" = "伺服器記錄到新的錯誤";

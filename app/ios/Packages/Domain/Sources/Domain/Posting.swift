@@ -176,6 +176,21 @@ public struct QueuedPost: Sendable, Hashable, Identifiable {
         self.isUnsent = isUnsent
         self.reason = reason
     }
+
+    /// The decision that its author can appeal now, or nil when there is none.
+    public var appealableDecision: String? {
+        guard isUnsent, !editable, let decisionID, !decisionID.isEmpty else { return nil }
+        return decisionID
+    }
+}
+
+extension PostDraft {
+    /// What its author wrote, as plain text: the content warning and the text, or the title, the summary and the text of
+    /// an article. Empty when it holds only media.
+    public var plainText: String {
+        let parts = article.map { [$0.title, $0.summary, text] } ?? [spoilerText, text]
+        return parts.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.joined(separator: "\n\n")
+    }
 }
 
 public protocol PostOutbox: Sendable {

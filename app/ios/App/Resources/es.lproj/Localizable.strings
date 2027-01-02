@@ -118,6 +118,8 @@
 "Anyone can see this post. It stays off public timelines." = "Cualquiera puede ver esta publicación. No aparece en las cronologías públicas.";
 "App Language in iOS Settings" = "Idioma de la app en Ajustes de iOS";
 "App Settings" = "Ajustes de la app";
+"Appeal" = "Apelar";
+"Appeal in the browser?" = "¿Apelar en el navegador?";
 "Appearance" = "Apariencia";
 "Applies to every account on this device. The app itself still lists all notifications." = "Se aplica a todas las cuentas de este dispositivo. La app sigue mostrando todas las notificaciones en su lista.";
 "Apply To" = "Aplicar a";
@@ -229,6 +231,7 @@
 "Content warning" = "Advertencia de contenido";
 "Content warning: %@" = "Advertencia de contenido: %@";
 "Copy Link" = "Copiar enlace";
+"Copy Text and Open" = "Copiar el texto y abrir";
 "Could Not Capture Photo" = "No se pudo hacer la foto";
 "Could Not Complete Action" = "No se pudo completar la acción";
 "Could Not Delete Filter" = "No se pudo eliminar el filtro";
@@ -672,6 +675,7 @@
 "Open Rooms" = "Salas abiertas";
 "Open Settings" = "Abrir Ajustes";
 "Open Voice Room" = "Abrir sala de voz";
+"Open Without Copying" = "Abrir sin copiar";
 "Open in Browser" = "Abrir en el navegador";
 "Open mycroblog and sign in before sharing a post." = "Abre mycroblog e inicia sesión antes de compartir una publicación.";
 "Open mycroblog to review the unsent post." = "Abre mycroblog para revisar la publicación sin enviar.";
@@ -985,6 +989,7 @@
 "The server could not process an attachment." = "El servidor no pudo procesar un archivo adjunto.";
 "The server decides the settings that you cannot change." = "El servidor decide los ajustes que no puedes cambiar.";
 "The server did not confirm delivery. Check your timeline before retrying." = "El servidor no confirmó el envío. Revisa tu cronología antes de reintentar.";
+"The server does not keep refused posts, so the page asks for the text of this one." = "El servidor no guarda las publicaciones rechazadas, así que la página pide el texto de esta.";
 "The server is closing" = "El servidor va a cerrar";
 "The server limits how long posts are kept" = "El servidor limita cuánto tiempo se conservan las publicaciones";
 "The server recorded a new error" = "El servidor registró un error nuevo";

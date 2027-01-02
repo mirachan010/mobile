@@ -135,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "誰でも閲覧できます。公開タイムラインには表示されません。";
 "App Language in iOS Settings" = "iOSの設定でアプリの言語を変更";
 "App Settings" = "アプリ設定";
+"Appeal" = "異議申し立て";
+"Appeal in the browser?" = "ブラウザで異議を申し立てますか？";
 "Appearance" = "外観";
 "Applies to every account on this device. The app itself still lists all notifications." = "このデバイスのすべてのアカウントに適用されます。アプリ内の一覧にはすべての通知が表示されます。";
 "Apply To" = "適用先";
@@ -246,6 +248,7 @@
 "Content warning" = "閲覧注意";
 "Content warning: %@" = "閲覧注意：%@";
 "Copy Link" = "リンクをコピー";
+"Copy Text and Open" = "テキストをコピーして開く";
 "Could Not Capture Photo" = "写真を撮影できませんでした";
 "Could Not Complete Action" = "操作を完了できませんでした";
 "Could Not Delete Filter" = "フィルターを削除できませんでした";
@@ -689,6 +692,7 @@
 "Open Rooms" = "開催中のルーム";
 "Open Settings" = "設定を開く";
 "Open Voice Room" = "ボイスルームを開く";
+"Open Without Copying" = "コピーせずに開く";
 "Open in Browser" = "ブラウザで開く";
 "Open mycroblog and sign in before sharing a post." = "共有するにはmycroblogを開いてログインしてください。";
 "Open mycroblog to review the unsent post." = "mycroblogを開いて未送信の投稿を確認してください。";
@@ -1005,6 +1009,7 @@
 "The server could not process an attachment." = "サーバーが添付ファイルを処理できませんでした。";
 "The server decides the settings that you cannot change." = "変更できない項目はサーバーが決めています。";
 "The server did not confirm delivery. Check your timeline before retrying." = "サーバーから送信確認が届きませんでした。再試行の前にタイムラインを確認してください。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "サーバーは拒否した投稿を保存しないため、開いたページでこの投稿の本文の入力を求められます。";
 "The server is closing" = "サーバーが閉鎖されます";
 "The server limits how long posts are kept" = "サーバーで投稿の保存期間が制限されます";
 "The server recorded a new error" = "サーバーで新しいエラーが記録されました";

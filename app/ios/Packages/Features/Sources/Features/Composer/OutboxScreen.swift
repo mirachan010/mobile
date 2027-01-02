@@ -98,6 +98,9 @@ struct OutboxScreen: View {
         } else if post.isUnsent {
             Button("Retry") { perform { try outbox.retry(post.id, in: account.context) } }
             Button("Edit as New") { perform { open(try outbox.recover(post.id, in: account.context)) } }
+            if let decision = post.appealableDecision {
+                AppealButton(page: account.refusedPostPage(of: decision), text: post.draft.plainText)
+            }
         } else {
             Button("Stop Sending") { perform { try outbox.cancel(post.id, in: account.context) } }
         }
@@ -112,6 +115,32 @@ struct OutboxScreen: View {
 
     private func perform(_ action: () throws -> Void) {
         do { try action() } catch { failed = true }
+    }
+}
+
+/// Opens the page that takes the appeal of a refused post. It asks for the text of the post, which the server did not
+/// keep.
+private struct AppealButton: View {
+    let page: URL
+    let text: String
+    @State private var asking = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Appeal", systemImage: "arrow.up.right.square") { asking = true }
+            .accessibilityHint("Open in Browser")
+            .alert("Appeal in the browser?", isPresented: $asking) {
+                if !text.isEmpty {
+                    Button("Copy Text and Open") {
+                        UIPasteboard.general.string = text
+                        openURL(page)
+                    }
+                }
+                Button("Open Without Copying") { openURL(page) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The server does not keep refused posts, so the page asks for the text of this one.")
+            }
     }
 }
 

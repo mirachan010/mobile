@@ -135,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到此帖子，但它不会出现在公共时间线上。";
 "App Language in iOS Settings" = "在 iOS 设置中更改应用语言";
 "App Settings" = "应用设置";
+"Appeal" = "申诉";
+"Appeal in the browser?" = "在浏览器中申诉？";
 "Appearance" = "外观";
 "Applies to every account on this device. The app itself still lists all notifications." = "适用于此设备上的所有账号。应用内仍会列出全部通知。";
 "Apply To" = "应用范围";
@@ -246,6 +248,7 @@
 "Content warning" = "内容警告";
 "Content warning: %@" = "内容警告：%@";
 "Copy Link" = "复制链接";
+"Copy Text and Open" = "复制文本并打开";
 "Could Not Capture Photo" = "无法拍照";
 "Could Not Complete Action" = "无法完成操作";
 "Could Not Delete Filter" = "无法删除过滤器";
@@ -689,6 +692,7 @@
 "Open Rooms" = "进行中的房间";
 "Open Settings" = "打开设置";
 "Open Voice Room" = "打开语音房间";
+"Open Without Copying" = "不复制直接打开";
 "Open in Browser" = "在浏览器中打开";
 "Open mycroblog and sign in before sharing a post." = "分享帖子前，请打开 mycroblog 并登录。";
 "Open mycroblog to review the unsent post." = "打开 mycroblog 检查未发送的帖子。";
@@ -1005,6 +1009,7 @@
 "The server could not process an attachment." = "服务器无法处理某个附件。";
 "The server decides the settings that you cannot change." = "你无法更改的设置由服务器决定。";
 "The server did not confirm delivery. Check your timeline before retrying." = "服务器未确认是否送达。重试前，请先查看你的时间线。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "服务器不会保留被拒绝的帖子，因此该页面会要求填写此帖子的文本。";
 "The server is closing" = "服务器即将关闭";
 "The server limits how long posts are kept" = "服务器限制帖子的保留时长";
 "The server recorded a new error" = "服务器记录了新错误";

@@ -118,6 +118,8 @@
 "Anyone can see this post. It stays off public timelines." = "Alle können diesen Beitrag sehen. In öffentlichen Timelines erscheint er nicht.";
 "App Language in iOS Settings" = "App-Sprache in den iOS-Einstellungen";
 "App Settings" = "App-Einstellungen";
+"Appeal" = "Einspruch";
+"Appeal in the browser?" = "Im Browser Einspruch einlegen?";
 "Appearance" = "Darstellung";
 "Applies to every account on this device. The app itself still lists all notifications." = "Gilt für alle Konten auf diesem Gerät. In der App selbst werden weiterhin alle Benachrichtigungen aufgeführt.";
 "Apply To" = "Anwenden auf";
@@ -229,6 +231,7 @@
 "Content warning" = "Inhaltswarnung";
 "Content warning: %@" = "Inhaltswarnung: %@";
 "Copy Link" = "Link kopieren";
+"Copy Text and Open" = "Text kopieren und öffnen";
 "Could Not Capture Photo" = "Foto konnte nicht aufgenommen werden";
 "Could Not Complete Action" = "Aktion konnte nicht ausgeführt werden";
 "Could Not Delete Filter" = "Filter konnte nicht gelöscht werden";
@@ -672,6 +675,7 @@
 "Open Rooms" = "Offene Räume";
 "Open Settings" = "Einstellungen öffnen";
 "Open Voice Room" = "Sprachraum öffnen";
+"Open Without Copying" = "Ohne Kopieren öffnen";
 "Open in Browser" = "Im Browser öffnen";
 "Open mycroblog and sign in before sharing a post." = "Öffne mycroblog und melde dich an, bevor du einen Beitrag teilst.";
 "Open mycroblog to review the unsent post." = "Öffne mycroblog, um den nicht gesendeten Beitrag zu prüfen.";
@@ -985,6 +989,7 @@
 "The server could not process an attachment." = "Der Server konnte einen Anhang nicht verarbeiten.";
 "The server decides the settings that you cannot change." = "Einstellungen, die du nicht ändern kannst, legt der Server fest.";
 "The server did not confirm delivery. Check your timeline before retrying." = "Der Server hat die Zustellung nicht bestätigt. Prüfe deine Timeline, bevor du es erneut versuchst.";
+"The server does not keep refused posts, so the page asks for the text of this one." = "Der Server bewahrt abgelehnte Beiträge nicht auf. Deshalb fragt die Seite nach dem Text dieses Beitrags.";
 "The server is closing" = "Der Server wird geschlossen";
 "The server limits how long posts are kept" = "Der Server begrenzt, wie lange Beiträge aufbewahrt werden";
 "The server recorded a new error" = "Der Server hat einen neuen Fehler aufgezeichnet";

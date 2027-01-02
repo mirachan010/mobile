@@ -118,6 +118,8 @@
 "Anyone can see this post. It stays off public timelines." = "Qualquer pessoa pode ver este post. Ele não aparece nas linhas do tempo públicas.";
 "App Language in iOS Settings" = "Idioma do app nos Ajustes do iOS";
 "App Settings" = "Configurações do app";
+"Appeal" = "Recurso";
+"Appeal in the browser?" = "Recorrer no navegador?";
 "Appearance" = "Aparência";
 "Applies to every account on this device. The app itself still lists all notifications." = "Vale para todas as contas neste dispositivo. O app continua listando todas as notificações.";
 "Apply To" = "Aplicar a";
@@ -229,6 +231,7 @@
 "Content warning" = "Aviso de conteúdo";
 "Content warning: %@" = "Aviso de conteúdo: %@";
 "Copy Link" = "Copiar link";
+"Copy Text and Open" = "Copiar o texto e abrir";
 "Could Not Capture Photo" = "Não foi possível tirar a foto";
 "Could Not Complete Action" = "Não foi possível concluir a ação";
 "Could Not Delete Filter" = "Não foi possível excluir o filtro";
@@ -672,6 +675,7 @@
 "Open Rooms" = "Salas abertas";
 "Open Settings" = "Abrir Ajustes";
 "Open Voice Room" = "Abrir sala de voz";
+"Open Without Copying" = "Abrir sem copiar";
 "Open in Browser" = "Abrir no navegador";
 "Open mycroblog and sign in before sharing a post." = "Abra o mycroblog e entre na sua conta antes de compartilhar um post.";
 "Open mycroblog to review the unsent post." = "Abra o mycroblog para revisar o post não enviado.";
@@ -985,6 +989,7 @@
 "The server could not process an attachment." = "O servidor não conseguiu processar um anexo.";
 "The server decides the settings that you cannot change." = "O servidor decide as configurações que você não pode mudar.";
 "The server did not confirm delivery. Check your timeline before retrying." = "O servidor não confirmou o envio. Verifique sua linha do tempo antes de tentar novamente.";
+"The server does not keep refused posts, so the page asks for the text of this one." = "O servidor não guarda posts recusados, por isso a página pede o texto deste.";
 "The server is closing" = "O servidor vai encerrar as atividades";
 "The server limits how long posts are kept" = "O servidor limita por quanto tempo os posts são mantidos";
 "The server recorded a new error" = "O servidor registrou um novo erro";
