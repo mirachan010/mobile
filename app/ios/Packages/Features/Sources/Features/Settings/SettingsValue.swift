@@ -154,6 +154,11 @@ extension SignedInAccount {
         let page = origin.appending(path: "settings/account/status")
         return decision.map { page.appending(component: $0) } ?? page
     }
+
+    /// The page of the server where the author of a post that its automated review refused appeals that decision.
+    func refusedPostPage(of decision: String) -> URL {
+        origin.appending(path: "settings/account/status/refused-posts").appending(component: decision)
+    }
 }
 
 /// What a row of a list can be asked to do, after a confirmation.

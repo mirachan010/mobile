@@ -17,6 +17,7 @@ import dev.mycroblog.core.api.models.Relationship
 import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.api.models.StatusPage
 import dev.mycroblog.core.api.pathValue
+import dev.mycroblog.core.api.problem
 import dev.mycroblog.core.api.queryValue
 import dev.mycroblog.core.data.store.RelationshipEntity
 import dev.mycroblog.core.data.store.SocialEntity
@@ -389,8 +390,10 @@ class SocialRepository @Inject constructor(
     internal suspend fun pinned(context: ReaderContext) {
         val own = context.accountId ?: return
         for (scope in listOf(ProfileScope.POSTS, ProfileScope.REPLIES)) {
-            val feed = SocialFeed(SocialKind.PROFILE, own, scope)
-            if (dao.social(context.key, feed.key).isNotEmpty()) read(context, feed, Read.AGAIN)
+            for (withoutBoosts in listOf(false, true)) {
+                val feed = SocialFeed(SocialKind.PROFILE, own, scope, withoutBoosts = withoutBoosts)
+                if (dao.social(context.key, feed.key).isNotEmpty()) read(context, feed, Read.AGAIN)
+            }
         }
     }
 
@@ -817,6 +820,7 @@ class SocialRepository @Inject constructor(
                         val page = timelines.listAccountStatuses(
                             id,
                             excludeReplies = scope == ProfileScope.POSTS,
+                            excludeBoosts = true.takeIf { feed.withoutBoosts },
                             onlyMedia = scope == ProfileScope.MEDIA,
                             onlyLinks = scope == ProfileScope.LINKS,
                             articles = scope == ProfileScope.ARTICLES,
@@ -956,7 +960,18 @@ class SocialRepository @Inject constructor(
         action: CommunityAction,
         key: String,
     ): TimelineLoad = request(context) { client ->
-        val relation = client.manageCommunity(feed.kind, action, key)
+        val relation = try {
+            client.manageCommunity(feed.kind, action, key)
+        } catch (e: SocialFailure) {
+            val self = action is CommunityAction.Membership && action.add && action.account == context.accountId
+            val type = (e.error as? NetworkError.Http)?.problem()?.type
+            // Nobody follows themselves: a server that says so does not know this yet.
+            throw if (self && type?.endsWith("/not-followed") == true) {
+                SocialFailure(e.error, TimelineFailure.NotOwnMember)
+            } else {
+                e
+            }
+        }
         accounts.writeIfSignedIn(context) {
             relation?.let { relationship(context, it, null, (action as? CommunityAction.Subscribe)?.subscribe) }
             applyChange(context, feed, action)
@@ -1072,7 +1087,7 @@ class SocialRepository @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SocialFailure) {
-                TimelineLoad.Failed(e.error.toFailure(retry.value))
+                TimelineLoad.Failed(e.failure ?: e.error.toFailure(retry.value))
             } catch (_: Exception) {
                 TimelineLoad.Failed(TimelineFailure.Unexpected)
             }
@@ -1097,7 +1112,8 @@ class SocialRepository @Inject constructor(
 /** The entry of [SocialKind.NOTIFICATION_REQUESTS] that counts all of them. */
 internal const val REQUEST_SUMMARY = "summary"
 
-internal class SocialFailure(val error: NetworkError) : Exception()
+/** The server gave no usable answer. [failure] is what to tell of it, when the error alone does not say it. */
+internal class SocialFailure(val error: NetworkError, val failure: TimelineFailure? = null) : Exception()
 
 private fun <T> NetworkResult<T>.orNull(): T? = (this as? NetworkResult.Success)?.data
 

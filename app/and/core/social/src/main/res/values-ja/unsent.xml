@@ -8,4 +8,9 @@
     <string name="unsent_conflict">サーバー上の下書きが更新されています。編集内容をコピーとして保存するか、破棄して読み込み直してください。</string>
     <string name="unsent_gone">元の投稿または下書きはサーバーにありません。</string>
     <string name="unsent_schedule">予約した日時を過ぎたか、受け付けられない日時です。別の日時を選んでください。</string>
+    <string name="unsent_appeal">異議を申し立てる</string>
+    <string name="unsent_appeal_title">この投稿の拒否に異議を申し立てますか？</string>
+    <string name="unsent_appeal_message">サーバーのページで申し立てます。拒否された投稿はサーバーに残らないため、ページで本文の入力を求められます。</string>
+    <string name="unsent_appeal_copy">本文をコピーして開く</string>
+    <string name="unsent_appeal_open">開くだけ</string>
 </resources>

@@ -172,4 +172,5 @@
     <plurals name="event_weeks">
         <item quantity="other">%1$d週間前</item>
     </plurals>
+    <string name="event_show_ended">終了したイベント</string>
 </resources>

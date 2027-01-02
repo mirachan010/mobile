@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,18 +31,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mycroblog.core.designsystem.ConfirmDialog
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.MenuAction
 import dev.mycroblog.core.designsystem.OverflowMenu
 import dev.mycroblog.core.designsystem.RowDialog
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.rowDialogKind
 import dev.mycroblog.core.designsystem.rowDialogs
 import dev.mycroblog.core.model.EventFeed
 import dev.mycroblog.core.model.EventSection
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PostFailure
+import dev.mycroblog.core.social.AppealDialogs
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.SocialPost
+import dev.mycroblog.core.social.appealAction
 import dev.mycroblog.feature.timeline.api.ComposeKey
 import dev.mycroblog.feature.timeline.api.MediaViewerKey
 import dev.mycroblog.feature.timeline.api.ThreadKey
@@ -64,6 +65,7 @@ internal fun EventScreen.Board(id: String) {
         if (waiting.size < before) model.refresh(feed, pulled = false)
         before = waiting.size
     }
+    AppealDialogs(reader) { post -> waiting.find { it.id == post } }
     RowDialog(DiscardQuestion) { post, close ->
         ConfirmDialog(
             title = stringResource(R.string.event_discard_title),
@@ -92,12 +94,7 @@ internal fun EventScreen.Board(id: String) {
         R.string.event_board,
         button = {
             if (writes) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(R.string.event_post)) },
-                    icon = { Icon(Icons.Outlined.Edit, null) },
-                    onClick = { compose(null) },
-                )
+                FloatingAction(Icons.Outlined.Edit, stringResource(R.string.event_post), { compose(null) })
             }
         },
     ) {
@@ -149,7 +146,8 @@ private fun EventScreen.WaitingPost(post: OutgoingPost, edit: () -> Unit) {
             }
             if (failed) {
                 OverflowMenu(
-                    listOf(
+                    listOfNotNull(
+                        appealAction(post),
                         MenuAction(
                             stringResource(R.string.event_discard),
                             enabled = enabled,

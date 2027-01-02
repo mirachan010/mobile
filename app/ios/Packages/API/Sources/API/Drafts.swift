@@ -154,6 +154,23 @@ extension APIClient {
         }
     }
 
+    /// Does what the author of a shared post chose: posts it, or keeps it on the server as a draft, which may have a time
+    /// to be published at. `saved` hears of the draft before it is scheduled. Each request has the key that the outbox
+    /// of the app gives it, so that either of them can go on where the other stopped.
+    public func deliver(
+        _ draft: PostDraft, mediaIDs: [String], key: String, saved: @Sendable (String) -> Void = { _ in }
+    ) async throws {
+        switch draft.delivery {
+        case nil: _ = try await createStatus(draft, mediaIDs: mediaIDs, key: key)
+        case .publish: throw TimelineLoadError.invalidAnswer
+        case .save: saved(try await saveDraft(draft, mediaIDs: mediaIDs, key: key + ".draft"))
+        case .schedule(let date):
+            let id = try await saveDraft(draft, mediaIDs: mediaIDs, key: key + ".draft")
+            saved(id)
+            try await scheduleDraft(id, at: date, key: key)
+        }
+    }
+
     public func publishDraft(_ id: String, key: String) async throws -> PostPage {
         switch try await generated.publishDraft(path: .init(id: id), headers: .init(idempotencyKey: key)) {
         case .created(let response): return PostPage(status: try response.body.json)

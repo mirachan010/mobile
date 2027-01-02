@@ -4,9 +4,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,10 +18,11 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.mycroblog.core.designsystem.AccountAccess
 import dev.mycroblog.core.designsystem.ConfirmDialog
-import dev.mycroblog.core.designsystem.besideReading
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
+import dev.mycroblog.core.social.AppealDialogs
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.FeedRows
 import dev.mycroblog.core.social.SocialList
@@ -72,6 +70,7 @@ private fun Messages(
             onDismiss = { hiding = null },
         )
     }
+    AppealDialogs(reader) { id -> unsent.find { it.id == id } }
     DiscardQuestion { messages.discard(reader, it) }
     val label = stringResource(R.string.messages_new)
     SocialList(
@@ -101,12 +100,7 @@ private fun Messages(
             },
         ),
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                modifier = Modifier.besideReading(),
-                text = { Text(label) },
-                icon = { Icon(Icons.Outlined.Edit, null) },
-                onClick = compose,
-            )
+            FloatingAction(Icons.Outlined.Edit, label, compose)
         },
         header = if (unsent.isEmpty()) {
             null

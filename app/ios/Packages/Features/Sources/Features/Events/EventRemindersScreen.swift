@@ -9,6 +9,8 @@ struct EventRemindersScreen: View {
     @State private var loading = false
     @State private var asking = false
     @State private var failure: String?
+    /// The row whose time is set in days, hours and minutes.
+    @State private var choosingTime: Int?
 
     private var loaded: Bool { original != nil }
     private var changed: Bool { original.map { $0 != settings } ?? false }
@@ -42,16 +44,23 @@ struct EventRemindersScreen: View {
             if settings.defaults {
                 Text("One day and one hour before each event.")
             } else {
-                // The times differ from each other, so each one identifies its row.
-                ForEach(settings.minutes, id: \.self) { minutes in
-                    Picker("Before the Start", selection: choice(minutes)) {
-                        ForEach(options(for: minutes), id: \.self) { value in
-                            Text(verbatim: EventReminders.name(of: value)).tag(value)
-                        }
-                    }
+                // A row is known by its place: its time changes while the person chooses it.
+                ForEach(Array(settings.minutes.enumerated()), id: \.offset) { index, minutes in
+                    DurationPicker(
+                        title: "Before the Start", choices: .reminder,
+                        minutes: $settings.minutes.lasting(at: index, minutes),
+                        isCustom: Binding(
+                            get: { choosingTime == index }, set: { choosingTime = $0 ? index : nil }),
+                        taken: Set(settings.minutes).subtracting([minutes]))
                 }
-                .onDelete { settings.minutes.remove(atOffsets: $0) }
-                if settings.minutes.count < 3, let next = options(for: nil).first {
+                .onDelete {
+                    choosingTime = nil
+                    settings.minutes.remove(atOffsets: $0)
+                }
+                if Set(settings.minutes).count < settings.minutes.count {
+                    Text("Choose a different time for each reminder.").foregroundStyle(.secondary)
+                }
+                if let next = settings.next {
                     Button("Add Reminder", systemImage: "plus") { settings.minutes.append(next) }
                 }
                 if !settings.minutes.isEmpty {
@@ -61,22 +70,6 @@ struct EventRemindersScreen: View {
         } footer: {
             Text("For events you answer Going or Maybe. Choose up to three times, or none to turn reminders off.")
         }
-    }
-
-    private func choice(_ minutes: Int) -> Binding<Int> {
-        Binding(
-            get: { minutes },
-            set: { value in
-                guard let index = settings.minutes.firstIndex(of: minutes) else { return }
-                settings.minutes[index] = value
-            })
-    }
-
-    /// The times that no other row has, with the one this row has even when another client chose it.
-    private func options(for minutes: Int?) -> [Int] {
-        let taken = Set(settings.minutes).subtracting(minutes.map { [$0] } ?? [])
-        let all = Set(EventReminders.presets).union(minutes.map { [$0] } ?? [])
-        return all.subtracting(taken).sorted()
     }
 
     private func update(save: Bool) async {
@@ -94,11 +87,9 @@ struct EventRemindersScreen: View {
 }
 
 extension EventReminders {
-    static let presets = [5, 15, 30, 60, 180, 1440, 10080]
-
-    /// A duration such as "3 hours", in the largest units that hold it exactly.
-    static func name(of minutes: Int) -> String {
-        Duration.seconds(minutes * 60).formatted(
-            .units(allowed: [.weeks, .days, .hours, .minutes], width: .wide, maximumUnitCount: 2))
+    /// The time of one more reminder, or nil when there can be none.
+    var next: Int? {
+        guard !defaults, minutes.count < 3 else { return nil }
+        return DurationChoices.reminder.offered(with: nil, without: Set(minutes)).first
     }
 }

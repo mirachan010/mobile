@@ -1,5 +1,6 @@
 package dev.mycroblog.feature.profile.impl
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,7 @@ import dev.mycroblog.core.designsystem.FormDialog
 import dev.mycroblog.core.designsystem.HandleText
 import dev.mycroblog.core.designsystem.LoadOlderAtEnd
 import dev.mycroblog.core.designsystem.LoadingState
+import dev.mycroblog.core.designsystem.LocalReaderActions
 import dev.mycroblog.core.designsystem.PersonRow
 import dev.mycroblog.core.designsystem.ReadingList
 import dev.mycroblog.core.designsystem.StateMessage
@@ -52,13 +54,16 @@ import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.SocialPage
+import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.model.TimelineFailure
 import dev.mycroblog.core.social.SocialViewModel
+import dev.mycroblog.core.social.plain
 import kotlinx.coroutines.delay
 
 /**
- * Chooses the members of the list of [members] among the people the reader follows, the only ones the server takes. The
- * search of a server before 0.4.1 also finds others, which it explains. It stays open for several.
+ * Chooses the members of the list of [members] among the reader and the people they follow, the only ones the server
+ * takes. The reader comes first. The search of a server before 0.4.1 also finds others, which it explains. It stays
+ * open for several.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,8 +123,9 @@ internal fun MemberPicker(reader: ReaderContext, members: SocialFeed, model: Soc
                 } else {
                     SocialFeed(SocialKind.SEARCH_ACCOUNTS, query, followed = true)
                 }
+                val own = ownAccount(reader, model)?.takeIf { it.matches(query, reader) }
                 key(feed) {
-                    People(reader, feed, model) { account, followed ->
+                    People(reader, feed, model, own) { account, followed ->
                         val member = chosen.contains(account.id)
                         val enabled = !model.sending(reader, members.value to account.id)
                         MemberRow(account, member, followed || member, enabled) { change(account.id, it) }
@@ -128,6 +134,26 @@ internal fun MemberPicker(reader: ReaderContext, members: SocialFeed, model: Soc
             }
         }
     }
+}
+
+/** The reader, as their profile says it or, until that was read, as they signed in. */
+@Composable
+private fun ownAccount(reader: ReaderContext, model: SocialViewModel): Account? {
+    val feed = SocialFeed(SocialKind.ACCOUNT, checkNotNull(reader.accountId))
+    val stored by remember(reader) { model.observe(reader, feed) }.collectAsStateWithLifecycle()
+    return stored?.profile?.account
+        ?: LocalReaderActions.current?.account?.takeIf { it.context == reader }?.let {
+            Account(it.id, listOf(TextRun(it.displayName)), "@${it.username}", it.avatar, emptyList(), null)
+        }
+}
+
+/** Whether a search for [query] finds the reader, whom the server leaves out of those they follow. */
+internal fun Account.matches(query: String, reader: ReaderContext): Boolean {
+    val term = query.trim().removePrefix("@")
+    val username = handle.orEmpty().removePrefix("@")
+    val address = "$username@${reader.origin.substringAfter("://")}"
+    return displayName.plain().contains(term, ignoreCase = true) || username.contains(term, ignoreCase = true) ||
+        address.startsWith(term, ignoreCase = true)
 }
 
 /** The members the server told of, on all pages, with the changes asked for here on top until they fail. */
@@ -163,7 +189,8 @@ private fun People(
     reader: ReaderContext,
     feed: SocialFeed,
     model: SocialViewModel,
-    row: @Composable (Account, followed: Boolean) -> Unit,
+    own: Account?,
+    row: @Composable (Account, allowed: Boolean) -> Unit,
 ) {
     LaunchedEffect(reader, feed) { model.open(reader, feed, place = "people") }
     val load = remember(reader, feed) { model.load(reader, feed) }
@@ -175,9 +202,12 @@ private fun People(
     LoadOlderAtEnd(list, page.hasOlder && !load.loading && !load.loadingOlder && load.olderFailure == null) {
         model.loadOlder(reader, feed)
     }
+    val others = page.accounts.filter { it.id != reader.accountId }
+    if (others.isEmpty() && own != null) Box(Modifier.readingColumn()) { row(own, true) }
     when {
-        page.accounts.isNotEmpty() -> ReadingList(Modifier.fillMaxSize(), state = list) {
-            items(page.accounts, key = { it.id }) {
+        others.isNotEmpty() -> ReadingList(Modifier.fillMaxSize(), state = list) {
+            if (own != null) item(key = own.id) { row(own, true) }
+            items(others, key = { it.id }) {
                 row(it, following || page.relationships[it.id]?.following == true)
             }
             pageFooter(load.loadingOlder, load.olderFailure) { model.loadOlder(reader, feed) }
@@ -193,7 +223,7 @@ private fun People(
             message = stringResource(R.string.community_only_followed),
         )
 
-        else -> StateMessage(stringResource(R.string.community_none), icon = Icons.Outlined.Search)
+        own == null -> StateMessage(stringResource(R.string.community_none), icon = Icons.Outlined.Search)
     }
 }
 

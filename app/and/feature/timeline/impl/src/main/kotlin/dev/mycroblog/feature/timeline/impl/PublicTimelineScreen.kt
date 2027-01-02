@@ -75,6 +75,7 @@ import dev.mycroblog.core.designsystem.LoadingState
 import dev.mycroblog.core.designsystem.LocalRowDialogs
 import dev.mycroblog.core.designsystem.NavigateUpButton
 import dev.mycroblog.core.designsystem.OnTabReselected
+import dev.mycroblog.core.designsystem.R as DesignR
 import dev.mycroblog.core.designsystem.ReaderControls
 import dev.mycroblog.core.designsystem.ReadingList
 import dev.mycroblog.core.designsystem.ReadingPlace
@@ -568,6 +569,7 @@ private fun failureMessage(failure: TimelineFailure): String = when (failure) {
     is TimelineFailure.Problem -> failure.title
     is TimelineFailure.RateLimited -> stringResource(R.string.timeline_rate_limited)
     TimelineFailure.NotOffered -> stringResource(R.string.timeline_not_offered)
+    TimelineFailure.NotOwnMember -> stringResource(DesignR.string.state_not_own_member)
 }
 
 /** A message takes the direction of its own words, whatever the layout's direction. */

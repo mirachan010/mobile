@@ -80,7 +80,7 @@
     <string name="community_dismiss_question">要清除這些通知嗎？</string>
     <string name="community_search_people">搜尋使用者</string>
     <string name="community_clear">清除</string>
-    <string name="community_only_followed">只能將你跟隨的人加入列表。</string>
+    <string name="community_only_followed">可以將自己和你跟隨的人加入列表。</string>
     <string name="community_not_followed">跟隨這個帳號才能加入</string>
     <string name="community_action">貼文符合時</string>
     <string name="community_no_context">請至少選擇一個範圍。</string>
@@ -90,4 +90,8 @@
     <string name="community_expired_help">已過期。請選擇新的日期或「永不過期」。</string>
     <string name="community_next">下一步</string>
     <string name="community_time">選擇時間</string>
+    <string name="profile_events">活動</string>
+    <string name="profile_all_events">所有活動</string>
+    <string name="profile_without_boosts">不含轉發</string>
+    <string name="profile_filter">篩選貼文</string>
 </resources>

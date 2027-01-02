@@ -52,7 +52,7 @@ final class KeptScreens {
     fileprivate static func key(_ screen: SocialRoute) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        // Every case holds strings only, which always encode.
+        // Every case holds strings and flags only, which always encode.
         return (try? encoder.encode(screen)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 
@@ -66,6 +66,8 @@ struct ScreenState: Codable, Equatable {
     var search: SearchInput?
     /// The chosen part of a profile.
     var scope: ProfileScope?
+    /// Whether the boosts of a profile are left out.
+    var leavesOutBoosts: Bool?
     var place: ListPlace?
 }
 
@@ -76,6 +78,33 @@ struct SearchInput: Codable, Equatable {
     /// What was asked for last, which is not yet the text while the reader types.
     var query = ""
     var scope = Scope.accounts
+
+    /// What the last question asks the server for, or nil when it asks for nothing. An address is looked up in every
+    /// scope.
+    func feed(searchesPosts: Bool) -> SocialFeed? {
+        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        if let address = WebAddress(value) { return .address(address.url.absoluteString) }
+        switch scope {
+        case .accounts:
+            let name = value.hasPrefix("@") ? String(value.dropFirst()) : value
+            return name.isEmpty || name.contains("://") ? nil : .accounts(name)
+        case .tags:
+            let tag = value.hasPrefix("#") ? String(value.dropFirst()) : value
+            return tag.isEmpty ? nil : .tags(tag)
+        case .posts:
+            return searchesPosts ? .posts(value) : nil
+        }
+    }
+
+    /// Whether the text is an address that was not asked for yet.
+    var offersAddress: Bool { query != text && WebAddress(text) != nil }
+
+    /// Whether the text became an address in one step, as when it is pasted. One that is being typed waits for the
+    /// person: every letter makes another address.
+    static func isPasted(_ text: String, over old: String) -> Bool {
+        WebAddress(text) != nil && !old.contains(":") && text.count > old.count + 1
+    }
 }
 
 /// Where the reader was in a list, and how many pages it had, without which that place may be missing.

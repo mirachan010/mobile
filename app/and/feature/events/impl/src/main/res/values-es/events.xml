@@ -185,4 +185,5 @@
         <item quantity="many">%1$d de semanas antes</item>
         <item quantity="other">%1$d semanas antes</item>
     </plurals>
+    <string name="event_show_ended">Eventos pasados</string>
 </resources>

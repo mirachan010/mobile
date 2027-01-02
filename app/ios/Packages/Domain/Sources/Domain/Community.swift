@@ -172,3 +172,11 @@ public struct TagInfo: Sendable {
         self.following = following
     }
 }
+
+/// The server takes only accounts that the reader follows into a list. One before 0.5.5 refuses the reader's own account
+/// for that reason too. `title` is what the server says.
+public struct NotFollowed: Error, Sendable, Hashable {
+    public let title: String
+
+    public init(title: String) { self.title = title }
+}

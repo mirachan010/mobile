@@ -1,5 +1,7 @@
 package dev.mycroblog.feature.search.impl
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,11 +11,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -26,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,19 +39,24 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import dev.mycroblog.core.designsystem.FailureBanner
+import dev.mycroblog.core.designsystem.FailureState
+import dev.mycroblog.core.designsystem.LoadingState
 import dev.mycroblog.core.designsystem.NavigateUpButton
 import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.StateMessage
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.Account
+import dev.mycroblog.core.model.FoundPost
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SearchOptions
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
 import dev.mycroblog.core.model.SocialRelation
+import dev.mycroblog.core.model.webAddress
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.FeedPane
 import dev.mycroblog.core.social.FeedRows
@@ -58,11 +68,15 @@ import dev.mycroblog.feature.timeline.api.MediaViewerKey
 import dev.mycroblog.feature.timeline.api.ThreadKey
 import kotlinx.coroutines.delay
 
-/** What the reader looks for: a term is searched for as they type, and a remote account only once they send it. */
+/**
+ * What the reader looks for: a term is searched for as they type, and a remote account or the address of a post only
+ * once they send it.
+ */
 @Composable
 internal fun SearchScreen(
     reader: ReaderContext,
     model: SocialViewModel,
+    addresses: AddressViewModel,
     up: (() -> Unit)?,
     navigate: (NavKey) -> Unit,
 ) {
@@ -78,8 +92,9 @@ internal fun SearchScreen(
         add(SocialKind.TAGS)
     }
     val current = tab.takeIf { it in tabs } ?: SocialKind.ACCOUNTS
+    val address = remember(entered) { webAddress(entered) }
     LaunchedEffect(entered, resolve) {
-        if (!resolve && entered.trim() != submitted) {
+        if (address == null && !resolve && entered.trim() != submitted) {
             if (entered.isNotBlank()) delay(TYPING_MILLIS)
             submitted = entered.trim()
         }
@@ -91,15 +106,29 @@ internal fun SearchScreen(
             SearchBar(entered, up, change = {
                 entered = it
                 resolve = false
+                addresses.clear()
                 kindOf(it)?.let { kind -> tab = kind }
             }) {
                 keyboard?.hide()
+                if (address != null) {
+                    addresses.open(reader, address)
+                    return@SearchBar
+                }
                 if (submitted == entered.trim() && resolve && feed != null) model.refresh(reader, feed, false)
                 submitted = entered.trim()
                 resolve = true
             }
         },
     ) { padding ->
+        if (address != null) {
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                AddressPane(reader, address, model, addresses, navigate) {
+                    keyboard?.hide()
+                    addresses.open(reader, address)
+                }
+            }
+            return@Scaffold
+        }
         Column(Modifier.fillMaxSize().padding(padding)) {
             PrimaryTabRow(tabs.indexOf(current), Modifier.readingColumn()) {
                 for (kind in tabs) {
@@ -156,6 +185,49 @@ internal fun SearchScreen(
                 },
             )
         }
+    }
+}
+
+/** Offers to open [address], and then the post there. Without one, an account may be there. */
+@Composable
+private fun AddressPane(
+    reader: ReaderContext,
+    address: String,
+    model: SocialViewModel,
+    addresses: AddressViewModel,
+    navigate: (NavKey) -> Unit,
+    open: () -> Unit,
+) {
+    val opened = addresses.opened
+    val result = opened?.result
+    LaunchedEffect(result) {
+        if (result !is FoundPost.Found) return@LaunchedEffect
+        addresses.clear()
+        navigate(ThreadKey(reader, result.postId))
+    }
+    when {
+        opened == null -> ListItem(
+            modifier = Modifier.readingColumn().clickable(onClick = open),
+            leadingContent = { Icon(Icons.Outlined.Link, null) },
+            content = { Text(stringResource(R.string.search_open_address)) },
+            supportingContent = { Text(address, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        )
+
+        result is FoundPost.Failed -> FailureState(result.failure, open)
+
+        result == FoundPost.None -> FeedPane(
+            reader,
+            SocialFeed(SocialKind.SEARCH_ACCOUNTS, address, resolve = true),
+            model,
+            EmptyFeed(
+                stringResource(R.string.search_no_address),
+                Icons.Outlined.SearchOff,
+                message = stringResource(R.string.search_no_address_help),
+            ),
+            FeedRows(person = { navigate(AccountProfileKey(it)) }),
+        )
+
+        else -> LoadingState()
     }
 }
 

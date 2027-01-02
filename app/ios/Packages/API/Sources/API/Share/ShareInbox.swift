@@ -52,11 +52,13 @@ public struct ShareInbox: Sendable {
     private func record(_ key: String) -> URL { directory.appending(component: key + ".json") }
     private func result(_ uploadKey: String) -> URL { directory.appending(component: uploadKey + ".upload") }
     private func failure(_ key: String) -> URL { directory.appending(component: key + ".failed") }
+    private func draft(_ key: String) -> URL { directory.appending(component: key + ".draft") }
 
     public func submit(_ post: SharedPost) throws {
         try prepare()
         guard post.context.isSignedIn,
-            !post.draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !post.draft.media.isEmpty,
+            !post.draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !post.draft.media.isEmpty
+                || (post.draft.delivery == .save && post.draft.poll != nil),
             post.draft.media.allSatisfy({ UUID(uuidString: $0.id) != nil && exists(file($0)) })
         else { throw CocoaError(.fileReadCorruptFile) }
         try JSONEncoder().encode(post).write(
@@ -98,6 +100,19 @@ public struct ShareInbox: Sendable {
         (try? Data(contentsOf: failure(post.key))).flatMap { try? JSONDecoder().decode(SendProblem.self, from: $0) }
     }
 
+    /// Keeps the ID of the draft that the server made of the share, before it is scheduled.
+    func saved(_ post: SharedPost, as id: String) {
+        guard exists(record(post.key)) else { return }
+        try? Data(id.utf8).write(
+            to: draft(post.key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// The draft that the server already made of the share, by its ID.
+    public func savedDraft(of post: SharedPost) -> String? {
+        guard let data = try? Data(contentsOf: draft(post.key)), !data.isEmpty else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     public func failed(_ post: SharedPost) -> Bool { exists(failure(post.key)) }
 
     /// Results can arrive in any order. An interrupted upload resumes with the same keys after the last
@@ -119,7 +134,7 @@ public struct ShareInbox: Sendable {
         let manager = FileManager.default
         var kept = Set<String>()
         for post in pending() {
-            kept.formUnion([post.key + ".json", post.key + ".failed"])
+            kept.formUnion([post.key + ".json", post.key + ".failed", post.key + ".draft"])
             for (index, media) in post.draft.media.enumerated() {
                 kept.formUnion([media.id, post.uploadKey(index) + ".upload"])
             }
@@ -138,6 +153,7 @@ public struct ShareInbox: Sendable {
         let manager = FileManager.default
         try? manager.removeItem(at: record(post.key))
         try? manager.removeItem(at: failure(post.key))
+        try? manager.removeItem(at: draft(post.key))
         for (index, media) in post.draft.media.enumerated() {
             try? manager.removeItem(at: result(post.uploadKey(index)))
             if !keepingMedia { try? manager.removeItem(at: file(media)) }

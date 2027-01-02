@@ -54,6 +54,8 @@ nonisolated struct SharedMedia: Sendable {
     let total: Int
     /// A small JPEG of an image.
     var thumbnail: Data?
+    /// A JPEG of it that fills the width of a phone.
+    var preview: Data?
 }
 
 private nonisolated enum ShareFile {
@@ -73,9 +75,10 @@ private nonisolated enum ShareFile {
                 return try copyJPEG(source, staged: staged, using: delivery)
             }
             let mimeType = try ShareInput.mimeType(forFileExtension: imageType.preferredFilenameExtension ?? "")
+            let pictures = imageType.conforms(to: .jpeg) || isSmall(source) ? pictures(of: source) : nil
             return SharedMedia(
-                media: try delivery.stage(url, mimeType: mimeType), total: total,
-                thumbnail: imageType.conforms(to: .jpeg) || isSmall(source) ? thumbnail(of: source) : nil)
+                media: try delivery.stage(url, mimeType: mimeType), total: total, thumbnail: pictures?.thumbnail,
+                preview: pictures?.preview)
         }
         let suffix = url.pathExtension.isEmpty ? (type.preferredFilenameExtension ?? "") : url.pathExtension
         let mimeType = try ShareInput.mimeType(forFileExtension: suffix)
@@ -93,8 +96,10 @@ private nonisolated enum ShareFile {
         defer { try? FileManager.default.removeItem(at: output) }
         let size = try output.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         let total = try ShareInput.totalBytes(staged: staged, adding: size)
+        let pictures = CGImageSourceCreateWithURL(output as CFURL, nil).flatMap(pictures)
         return SharedMedia(
-            media: try delivery.stage(output, mimeType: "image/jpeg"), total: total, thumbnail: thumbnail(of: source))
+            media: try delivery.stage(output, mimeType: "image/jpeg"), total: total, thumbnail: pictures?.thumbnail,
+            preview: pictures?.preview)
     }
 
     /// Whether `source` can be decoded whole, as a PNG is for its thumbnail, in the little memory an extension has.
@@ -106,8 +111,19 @@ private nonisolated enum ShareFile {
         return width * height <= 16_000_000
     }
 
-    private static func thumbnail(of source: CGImageSource) -> Data? {
-        guard let file = try? jpeg(of: source, within: 240) else { return nil }
+    /// The small picture is made of the larger one, so that the image itself is decoded once.
+    private static func pictures(of source: CGImageSource) -> (thumbnail: Data, preview: Data)? {
+        autoreleasepool {
+            guard let preview = picture(of: source, within: 1024),
+                let smaller = CGImageSourceCreateWithData(preview as CFData, nil),
+                let thumbnail = picture(of: smaller, within: 240)
+            else { return nil }
+            return (thumbnail, preview)
+        }
+    }
+
+    private static func picture(of source: CGImageSource, within pixels: Int) -> Data? {
+        guard let file = try? jpeg(of: source, within: pixels) else { return nil }
         defer { try? FileManager.default.removeItem(at: file) }
         return try? Data(contentsOf: file)
     }

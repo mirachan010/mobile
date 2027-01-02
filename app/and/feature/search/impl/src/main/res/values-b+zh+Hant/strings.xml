@@ -8,9 +8,12 @@
     <string name="search_no_tagged">還沒有標有 #%1$s 的貼文</string>
     <string name="search_prompt">搜尋帳號和主題標籤</string>
     <string name="search_prompt_posts">搜尋帳號、主題標籤和貼文</string>
-    <string name="search_prompt_help">以 @ 開頭搜尋帳號，以 # 開頭搜尋主題標籤。</string>
+    <string name="search_prompt_help">以 @ 開頭搜尋帳號，以 # 開頭搜尋主題標籤。也可以貼上貼文的網址。</string>
     <string name="search_none">找不到「%1$s」的結果</string>
     <string name="search_none_help">若要尋找其他伺服器上的人，請輸入完整的帳號名稱，然後按「搜尋」。</string>
     <string name="search_no_suggestions">目前沒有推薦帳號</string>
     <string name="search_clear">清除</string>
+    <string name="search_open_address">開啟此網址</string>
+    <string name="search_no_address">此網址沒有貼文</string>
+    <string name="search_no_address_help">貼文可能已被刪除，或你無法查看。此網址也沒有帳號。</string>
 </resources>

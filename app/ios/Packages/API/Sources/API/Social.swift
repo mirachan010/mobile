@@ -59,6 +59,7 @@ extension APIClient: SocialService {
                 return SocialPage(entries: try response.body.json.items.map { .account(Account($0)) })
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
+        case .address(let address): return try await matches(at: address)
         case .tags(let query):
             switch try await generated.searchTags(query: .init(q: query, limit: Self.searchLimit)) {
             case .ok(let response):
@@ -76,7 +77,7 @@ extension APIClient: SocialService {
             case .ok(let response): return SocialPage(PostPage(try response.body.json))
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
-        case .accountPosts(let id, let scope):
+        case .accountPosts(let id, let scope, let boosts):
             var query = Operations.ListAccountStatuses.Input.Query(cursor: cursor)
             switch scope {
             case .posts: query.excludeReplies = true
@@ -86,6 +87,7 @@ extension APIClient: SocialService {
             case .articles: query.articles = true
             case .tagged(let tag): query.tagged = tag
             }
+            if !boosts, scope.hasBoosts { query.excludeBoosts = true }
             var page = try await profilePage(id, query)
             if cursor == nil, scope == .posts || scope == .replies {
                 let pins = try await profilePage(id, .init(pinned: true))
@@ -136,6 +138,29 @@ extension APIClient: SocialService {
         case .ok(let response): return try PostPage(response.body.json.value1)
         case .default(let status, let problem): throw Self.timelineError(status: status, problem)
         }
+    }
+
+    /// The post whose address this is, or else the account; nothing when it is neither, or not for the reader.
+    private func matches(at text: String) async throws -> SocialPage {
+        guard let address = WebAddress(text) else { return SocialPage(entries: []) }
+        if let id = address.postID(on: origin) {
+            do { return SocialPage(try await post(id: id)) } catch TimelineLoadError.notFound {
+                return SocialPage(entries: [])
+            }
+        }
+        var refusal: TimelineLoadError?
+        if !address.namesAccount {
+            switch try await generated.lookupStatus(query: .init(uri: address.lookupURI)) {
+            case .ok(let response): return SocialPage(PostPage(status: try response.body.json))
+            case .default(404, _): break
+            // The server asks no other server. It may still know an account of this address.
+            case .default(403, let problem): refusal = Self.timelineError(status: 403, problem)
+            case .default(let status, let problem): throw Self.timelineError(status: status, problem)
+            }
+        }
+        let accounts = try await accountMatches(address.url.absoluteString)
+        if accounts.entries.isEmpty, let refusal { throw refusal }
+        return accounts
     }
 
     private func accountMatches(_ query: String) async throws -> SocialPage {

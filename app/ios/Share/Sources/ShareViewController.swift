@@ -56,6 +56,10 @@ final class ShareModel {
     var preparingLink = false
     /// Small JPEGs of the shared images, by the ID of their attachment.
     private(set) var thumbnails: [String: Data] = [:]
+    /// Larger JPEGs of them, on which the focal point is set.
+    private(set) var previews: [String: Data] = [:]
+    /// What is being sent, for the words that say so.
+    private(set) var sending: DraftDelivery?
     /// The post that a share link answers or quotes.
     private(set) var target: TimelineItem?
     /// The draft as the host shared it, which Cancel may drop without asking.
@@ -87,6 +91,7 @@ final class ShareModel {
                         }
                         staged = copy.total
                         thumbnails[copy.media.id] = copy.thumbnail
+                        previews[copy.media.id] = copy.preview
                         input.draft.media.append(copy.media)
                     } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                         links.append(try await provider.sharedLink())
@@ -114,14 +119,14 @@ final class ShareModel {
     /// Whether the person wrote something that Cancel would drop.
     var hasWriting: Bool {
         guard case .editing = phase, let shared else { return false }
-        return input.draft.text != shared.text || !input.draft.spoilerText.isEmpty
-            || input.draft.media.contains { !$0.description.isEmpty }
+        return input.hasWriting(beyond: shared)
     }
 
     func remove(_ media: DraftMedia) {
         guard case .editing = phase else { return }
         input.draft.media.removeAll { $0.id == media.id }
         thumbnails[media.id] = nil
+        previews[media.id] = nil
         delivery.discard(media)
     }
 
@@ -132,13 +137,9 @@ final class ShareModel {
         preparingLink = true
         defer { preparingLink = false }
         do {
-            var resolved = try await delivery.prepare(link, as: account)
+            let resolved = try await delivery.prepare(link, as: account)
             guard case .editing = phase, input.account?.id == account.id else { return }
-            resolved.media = input.draft.media
-            resolved.spoilerText = input.draft.spoilerText
-            resolved.sensitive = input.draft.sensitive
-            resolved.language = input.draft.language
-            input.draft = resolved
+            input.adopt(resolved)
             target = nil
             if let id = resolved.replyTo ?? resolved.quoteID { target = try? await delivery.post(id, as: account) }
         } catch {
@@ -147,10 +148,21 @@ final class ShareModel {
     }
 
     func post() async {
-        guard !preparingLink, case .editing = phase, input.canPost, let account = input.account else { return }
+        guard input.canPost else { return }
+        await send(input.handedOver(saving: false))
+    }
+
+    func saveDraft() async {
+        guard input.canSaveDraft else { return }
+        await send(input.handedOver(saving: true))
+    }
+
+    private func send(_ draft: PostDraft) async {
+        guard !preparingLink, case .editing = phase, let account = input.account else { return }
+        sending = draft.delivery
         phase = .sending
         do {
-            let result = try await delivery.send(input.draft, as: account)
+            let result = try await delivery.send(draft, as: account)
             guard case .sending = phase else { return }
             switch result {
             case .posted, .uploading: finish()

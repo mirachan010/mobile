@@ -94,6 +94,8 @@ jobs:
             --tests dev.mycroblog.core.data.AccountStorageTest \
             --tests dev.mycroblog.core.data.AccountToolRepositoryTest \
             --tests dev.mycroblog.core.data.RelationControlsTest \
+            --tests dev.mycroblog.core.data.PostAddressRepositoryTest \
+            --tests dev.mycroblog.core.data.ReaderChoicesTest \
             --tests dev.mycroblog.core.data.StoredScreensTest \
             --tests dev.mycroblog.core.data.PostRepositoryTest \
             --tests dev.mycroblog.core.data.SocialListsTest \
@@ -103,6 +105,7 @@ jobs:
             --tests dev.mycroblog.feature.timeline.impl.ArticleSwitchTest \
             --tests dev.mycroblog.feature.timeline.impl.EditedPostScreenTest \
             --tests dev.mycroblog.feature.timeline.impl.RefusedPostTest \
+            --tests dev.mycroblog.feature.timeline.impl.PollTimeTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             --tests dev.mycroblog.feature.timeline.impl.ComposerFunctionsTest \
@@ -110,6 +113,8 @@ jobs:
             --tests dev.mycroblog.feature.timeline.impl.VideoPlayerTest \
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
             --tests dev.mycroblog.core.designsystem.AvatarTest \
+            --tests dev.mycroblog.core.designsystem.DurationDialogTest \
+            --tests dev.mycroblog.core.designsystem.FloatingActionTest \
             --tests dev.mycroblog.core.designsystem.PictureSizeTest \
             --tests dev.mycroblog.core.designsystem.LinkedPageCardTest \
             --tests dev.mycroblog.core.designsystem.TransparentPictureTest \
@@ -120,9 +125,17 @@ jobs:
             --tests dev.mycroblog.feature.notifications.impl.DecisionNoticeTest \
             :feature:profile:impl:testDebugUnitTest --tests dev.mycroblog.feature.profile.impl.ProfileMenuTest \
             --tests dev.mycroblog.feature.profile.impl.FollowedTagsScreenTest \
+            --tests dev.mycroblog.feature.profile.impl.OwnMemberTest \
+            --tests dev.mycroblog.feature.profile.impl.ProfileListsTest \
             :feature:settings:impl:testDebugUnitTest --tests dev.mycroblog.feature.settings.impl.AccountControlsTest \
             :feature:voice:impl:testDebugUnitTest --tests dev.mycroblog.feature.voice.impl.VoiceAnnouncementTest \
             --tests dev.mycroblog.feature.voice.impl.VoiceEditorTest \
+            :core:social:testDebugUnitTest --tests dev.mycroblog.core.social.AppealTest \
+            :feature:events:impl:testDebugUnitTest --tests dev.mycroblog.feature.events.impl.EventListScreenTest \
+            --tests dev.mycroblog.feature.events.impl.RefusedBoardPostTest \
+            --tests dev.mycroblog.feature.events.impl.RemindersScreenTest \
+            :feature:messages:impl:testDebugUnitTest --tests dev.mycroblog.feature.messages.impl.RefusedMessageTest \
+            :feature:search:impl:testDebugUnitTest --tests dev.mycroblog.feature.search.impl.SearchAddressTest \
             :app:assembleRelease --max-workers=4
       - name: Prepare release notes (no signing secrets)
         working-directory: mobile

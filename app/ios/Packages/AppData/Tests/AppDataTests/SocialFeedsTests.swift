@@ -21,6 +21,21 @@ struct SocialFeedsTests {
         #expect(try await store.account(actor.id, in: other) == nil)
     }
 
+    @Test func thePostsOfAProfileAreKeptApartWithAndWithoutBoosts() async throws {
+        let store = try TimelineStore.inMemory()
+        for boosts in [true, false] {
+            let post = Post(id: "boosts \(boosts)", accountID: actor.id, createdAt: .now, content: [])
+            let page = SocialPage(entries: [.post(TimelineItem(id: post.id, post: post, author: actor))])
+            let feed = SocialFeed.accountPosts(actor.id, boosts: boosts)
+            try await store.writeSocial(page, feed: feed, cursor: nil, asked: 0, in: context)
+        }
+        for boosts in [true, false] {
+            let feed = SocialFeed.accountPosts(actor.id, boosts: boosts)
+            let kept = try await store.writer.read { try TimelineStore.socialPage($0, feed: feed, in: context) }
+            #expect(kept.entries.map(\.id) == ["boosts \(boosts)"])
+        }
+    }
+
     @Test func refreshesAreScopedToTheAccountAndScreen() async throws {
         let sync = TimelineSync(store: try TimelineStore.inMemory(), source: StubServer(pageSize: 10))
         let other = ReaderContext(origin: context.origin, accountID: "other")

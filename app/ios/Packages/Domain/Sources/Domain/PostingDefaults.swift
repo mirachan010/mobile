@@ -65,6 +65,20 @@ extension PostDraft {
         set { policyJSON = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
     }
 
+    /// What the author can set a rule for: nobody boosts or quotes a post that only followers see, and those whom a
+    /// message names can always answer it. A post on a board, or one that is published, takes no rule.
+    public var ruledInteractions: [InteractionKind] {
+        guard eventID == nil, !isEdit else { return [] }
+        switch visibility {
+        case .direct: return []
+        case .private: return [.reply]
+        case .public, .local, .unlisted: return InteractionKind.allCases
+        }
+    }
+
+    /// Sets the rule of `kind`, or with nil leaves it to the account's default.
+    public mutating func setRule(_ rule: PostRule?, for kind: InteractionKind) { rules[kind.rawValue] = rule }
+
     public var hasWarning: Bool { !spoilerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// What the server is told: a content warning covers the media too, and without media there is nothing to cover.

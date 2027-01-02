@@ -1,8 +1,8 @@
-import API
 import Domain
 import Foundation
 import Testing
 
+@testable import API
 @testable import AppData
 
 struct SharedPostTests {
@@ -104,6 +104,44 @@ struct SharedPostTests {
         let shown = post.presentation(transfer: 0)
         #expect(shown.isUnsent && shown.failure == .refused)
         #expect(shown.reason == "Against the rules" && shown.decisionID == "decision")
+        #expect(shown.appealableDecision == "decision")
+        let reopened = try PostingStore(directory: directory.appending(path: "Outbox")) { _ in account }
+        let kept = try await reopened.writer.read { try StoredPost.read($0).first }
+        #expect(kept?.presentation(transfer: 0).appealableDecision == "decision")
+    }
+
+    /// The app goes on with the draft that the server made of the share, and makes no second one.
+    @Test(arguments: [true, false])
+    func aShareWhoseDraftIsSavedIsTakenOverWhole(_ failed: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let inbox = ShareInbox(directory: directory.appending(path: "Shares"), appGroup: nil)
+        let store = try PostingStore(directory: directory.appending(path: "Outbox")) { _ in account }
+        var draft = PostDraft()
+        draft.text = "Shared"
+        draft.language = "en"
+        draft.spoilerText = "Food"
+        var poll = DraftPollSettings()
+        poll.options = ["Yes", "No"]
+        poll.minutes = 97
+        draft.poll = poll
+        draft.setRule(PostRule(automatic: .followers), for: .reply)
+        draft.delivery = .schedule(Date(timeIntervalSince1970: 1_906_502_400))
+        let share = SharedPost(context: account.context, draft: draft, now: .now.addingTimeInterval(-180))
+        try inbox.submit(share)
+        inbox.saved(share, as: "draft")
+        if failed {
+            inbox.fail(share, SendProblem(TimelineLoadError.problem(title: "Too soon", status: 422), sending: draft))
+        }
+        let post = try #require(await ShareReceiver(inbox: inbox, store: store).receive(finished: nil).first)
+        #expect(post.draft == draft && post.key == share.key)
+        #expect(post.isUnsent == failed)
+        #expect(post.savedServerID == "draft")
+        #expect(inbox.pending().isEmpty && inbox.savedDraft(of: share) == nil)
+        if failed {
+            _ = try store.retry(draft.id, in: account.context)
+            let again = try await store.writer.read { try StoredPost.read($0).first }
+            #expect(again?.savedServerID == "draft" && again?.draft == draft)
+        }
     }
 
     /// The released version of the extension left an empty file.

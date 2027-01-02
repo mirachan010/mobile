@@ -88,7 +88,7 @@
     <string name="community_dismiss_question">Diese Benachrichtigungen verwerfen?</string>
     <string name="community_search_people">Personen suchen</string>
     <string name="community_clear">Leeren</string>
-    <string name="community_only_followed">Du kannst nur Personen zu einer Liste hinzufügen, denen du folgst.</string>
+    <string name="community_only_followed">Du kannst dich selbst und Personen, denen du folgst, zu einer Liste hinzufügen.</string>
     <string name="community_not_followed">Folge diesem Konto, um es hinzuzufügen</string>
     <string name="community_action">Wenn ein Beitrag passt</string>
     <string name="community_no_context">Wähle mindestens einen Bereich aus.</string>
@@ -98,4 +98,8 @@
     <string name="community_expired_help">Abgelaufen. Wähle ein neues Datum oder „Läuft nie ab“.</string>
     <string name="community_next">Weiter</string>
     <string name="community_time">Uhrzeit wählen</string>
+    <string name="profile_events">Events</string>
+    <string name="profile_all_events">Alle Events</string>
+    <string name="profile_without_boosts">Ohne Boosts</string>
+    <string name="profile_filter">Beiträge filtern</string>
 </resources>

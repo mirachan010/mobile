@@ -71,7 +71,7 @@ class PostRepository(
         if (failed == null) {
             dao.save(DraftEntity(context.key, draftId.orEmpty(), json.encodeToString(draft)))
         } else {
-            check(dao.editFailed(context.key, failed, json.encodeToString(draft)) == 1)
+            check(dao.editFailed(context.key, failed, json.encodeToString(draft.copy(refusalId = null))) == 1)
         }
         old?.let { storage.removeFiles(context.key, it, draft) }
         Unit
@@ -136,12 +136,12 @@ class PostRepository(
         id
     }
 
-    /** The [draft] as it is sent: a new post always goes out with a language. */
+    /** The [draft] as it is sent: without an older refusal, and a new post always goes out with a language. */
     private suspend fun outgoing(context: ReaderContext, draft: PostDraft, kind: DeliveryKind) =
         if (kind == DeliveryKind.PUBLISH || kind == DeliveryKind.SCHEDULE) {
-            draft.copy(language = accounts.newPostLanguage(context, draft.language))
+            draft.copy(language = accounts.newPostLanguage(context, draft.language), refusalId = null)
         } else {
-            draft
+            draft.copy(refusalId = null)
         }
 
     /** Recover any committed request whose process stopped before WorkManager persisted its request. */
@@ -211,7 +211,7 @@ class PostRepository(
     override suspend fun retry(context: ReaderContext, id: String) = edit(context) {
         val old = dao.post(id)?.takeIf { it.context == context.key && it.failure != null } ?: return@edit
         if (old.failure == PostFailure.DRAFT.name) return@edit
-        val before = json.decodeFromString<PostDraft>(old.draft)
+        val before = json.decodeFromString<PostDraft>(old.draft).copy(refusalId = null)
         val draft = outgoing(context, before, DeliveryKind.valueOf(old.kind))
         val post = OutboxEntity(
             id = UUID.randomUUID().toString(),
@@ -313,7 +313,12 @@ class PostRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: PostRefused) {
-            dao.refuse(id, e.failure.name, e.reason, json.encodeToString(current(id, draft)))
+            dao.refuse(
+                id,
+                e.failure.name,
+                e.reason,
+                json.encodeToString(current(id, draft).copy(refusalId = e.decision)),
+            )
             true
         } catch (_: Exception) {
             retryAfter.value?.let { retryAtMillis(it, now()) }?.let { dao.delayRetry(id, it) }

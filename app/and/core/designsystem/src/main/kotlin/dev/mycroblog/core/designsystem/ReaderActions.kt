@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -72,12 +73,20 @@ fun rememberTabListState(): LazyListState {
 }
 
 @Composable
-fun ComposeButton(reply: Boolean = false, onClick: () -> Unit) {
+fun ComposeButton(reply: Boolean = false, onClick: () -> Unit) = FloatingAction(
+    if (reply) Icons.AutoMirrored.Filled.Reply else Icons.Filled.Edit,
+    stringResource(if (reply) R.string.reader_reply else R.string.reader_new_post),
+    onClick,
+)
+
+/** The main action of a screen. Material hides its text from a screen reader, which reads the name of the icon. */
+@Composable
+fun FloatingAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         modifier = Modifier.besideReading(),
         onClick = onClick,
-        icon = { Icon(if (reply) Icons.AutoMirrored.Filled.Reply else Icons.Filled.Edit, null) },
-        text = { Text(stringResource(if (reply) R.string.reader_reply else R.string.reader_new_post)) },
+        icon = { Icon(icon, label) },
+        text = { Text(label) },
     )
 }
 

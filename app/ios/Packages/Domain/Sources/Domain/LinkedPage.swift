@@ -148,7 +148,7 @@ extension LinkedPage {
 
 extension URLComponents {
     /// The host of an address of the web in small letters, with its port unless that is the one of the scheme.
-    fileprivate var webHost: String? {
+    var webHost: String? {
         guard let scheme = scheme?.lowercased(), let usual = ["http": 80, "https": 443][scheme],
             let host = host?.lowercased(), !host.isEmpty
         else { return nil }

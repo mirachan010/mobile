@@ -39,9 +39,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld ja · %lld vielleicht · %lld nein";
 "1 day" = "1 Tag";
 "1 hour" = "1 Stunde";
-"1 week" = "1 Woche";
 "30 days" = "30 Tage";
-"5 minutes" = "5 Minuten";
 "A boost needs approval from the author." = "Die Person, die den Beitrag verfasst hat, muss einen Boost genehmigen.";
 "A newer draft exists on the server. Your edits are still on this device." = "Auf dem Server gibt es einen neueren Entwurf. Deine Änderungen sind noch auf diesem Gerät.";
 "This article has changed on the server. Your edits are still on this device." = "Dieser Artikel wurde auf dem Server geändert. Deine Änderungen sind noch auf diesem Gerät.";
@@ -93,6 +91,7 @@
 "All Readers" = "Alle, die sie lesen können";
 "All posts tagged #%@" = "Alle Beiträge mit #%@";
 "All" = "Alle";
+"All Events" = "Alle Events";
 "Allow Multiple Choices" = "Mehrfachauswahl erlauben";
 "Allow Speaking" = "Sprechen erlauben";
 "Allow adding photos in Settings to save media." = "Erlaube in den Einstellungen das Hinzufügen von Fotos, um Medien zu speichern.";
@@ -119,6 +118,8 @@
 "Anyone can see this post. It stays off public timelines." = "Alle können diesen Beitrag sehen. In öffentlichen Timelines erscheint er nicht.";
 "App Language in iOS Settings" = "App-Sprache in den iOS-Einstellungen";
 "App Settings" = "App-Einstellungen";
+"Appeal" = "Einspruch";
+"Appeal in the browser?" = "Im Browser Einspruch einlegen?";
 "Appearance" = "Darstellung";
 "Applies to every account on this device. The app itself still lists all notifications." = "Gilt für alle Konten auf diesem Gerät. In der App selbst werden weiterhin alle Benachrichtigungen aufgeführt.";
 "Apply To" = "Anwenden auf";
@@ -207,6 +208,7 @@
 "Choose media files totaling at most 512 MiB." = "Wähle Mediendateien mit zusammen höchstens 512 MiB.";
 "Choose up to four media files." = "Wähle bis zu vier Mediendateien.";
 "Choose" = "Auswählen";
+"Choose a different time for each reminder." = "Wähle für jede Erinnerung eine andere Zeit.";
 "Choose a PNG, GIF or WebP image." = "Wähle ein Bild im Format PNG, GIF oder WebP.";
 "Choose Another Image" = "Anderes Bild wählen";
 "Choose Image" = "Bild wählen";
@@ -229,6 +231,7 @@
 "Content warning" = "Inhaltswarnung";
 "Content warning: %@" = "Inhaltswarnung: %@";
 "Copy Link" = "Link kopieren";
+"Copy Text and Open" = "Text kopieren und öffnen";
 "Could Not Capture Photo" = "Foto konnte nicht aufgenommen werden";
 "Could Not Complete Action" = "Aktion konnte nicht ausgeführt werden";
 "Could Not Delete Filter" = "Filter konnte nicht gelöscht werden";
@@ -278,9 +281,11 @@
 "Custom emoji requests" = "Anfragen für eigene Emojis";
 "Customize Account Default" = "Kontostandard anpassen";
 "Customize Navigation" = "Navigation anpassen";
+"Custom…" = "Eigene…";
 "DMs" = "DMs";
 "Dark" = "Dunkel";
 "Date Poll Open" = "Terminumfrage läuft";
+"Days" = "Tage";
 "Date Poll" = "Terminumfrage";
 "Deactivate Account" = "Konto deaktivieren";
 "Decision Overturned" = "Entscheidung aufgehoben";
@@ -381,7 +386,9 @@
 "Field name" = "Feldname";
 "Field value" = "Feldwert";
 "Filter name" = "Filtername";
+"Filter Posts" = "Beiträge filtern";
 "Find" = "Suchen";
+"Finds the post or the account at this address, also on another server." = "Findet den Beitrag oder das Konto unter dieser Adresse, auch auf einem anderen Server.";
 "Focal Point" = "Fokuspunkt";
 "Follow Back" = "Zurückfolgen";
 "Follow Hashtag" = "Hashtag folgen";
@@ -423,6 +430,7 @@
 "Host access revoked" = "Dem Host wurde der Zugriff entzogen";
 "Host did not arrive" = "Der Host ist nicht erschienen";
 "Host lost connection" = "Verbindung des Hosts verloren";
+"Hours" = "Stunden";
 "Host" = "Host";
 "Illegal Content" = "Illegale Inhalte";
 "Image" = "Bild";
@@ -431,6 +439,7 @@
 "In the App" = "In der App";
 "In the Room" = "Im Raum";
 "In timelines" = "In Timelines";
+"Include Boosts" = "Boosts einschließen";
 "In the App and by Email" = "In der App und per E-Mail";
 "Include each recipient’s @handle in your message." = "Nenne in deiner Nachricht das @Handle aller, die sie erhalten sollen.";
 "Insert Image" = "Bild einfügen";
@@ -445,6 +454,7 @@
 "Invited Only" = "Nur Eingeladene";
 "Invited" = "Eingeladen";
 "It comes back when a new message arrives." = "Sie erscheint wieder, wenn eine neue Nachricht eintrifft.";
+"It may have been deleted, or not be visible to you." = "Er wurde vielleicht gelöscht oder ist für dich nicht sichtbar.";
 "It waited a day for you to sign in again." = "Der Beitrag hat einen Tag darauf gewartet, dass du dich erneut anmeldest.";
 "Its text and media are deleted from this device." = "Text und Medien werden von diesem Gerät gelöscht.";
 "Join with Microphone Off" = "Mit ausgeschaltetem Mikrofon beitreten";
@@ -489,6 +499,7 @@
 "Local" = "Lokal";
 "Locked" = "Geschützt";
 "Look up" = "Suchen";
+"Look Up" = "Nachschlagen";
 "Looking up %@…" = "%@ wird gesucht …";
 "Lower Hand" = "Hand senken";
 "Make Co-host" = "Zum Co-Host machen";
@@ -524,6 +535,7 @@
 "Microphone off" = "Mikrofon aus";
 "Microphone on" = "Mikrofon an";
 "Migration" = "Umzug";
+"Minutes" = "Minuten";
 "Moderation appeals" = "Einsprüche gegen Moderation";
 "Moderation notices" = "Hinweise der Moderation";
 "Moderation" = "Moderation";
@@ -597,6 +609,7 @@
 "No participants joined" = "Niemand ist beigetreten";
 "No Participants to Show" = "Keine Teilnehmenden vorhanden";
 "No permitted audience is available for this post." = "Für diesen Beitrag ist keine erlaubte Sichtbarkeit verfügbar.";
+"No Post at This Address" = "Kein Beitrag unter dieser Adresse";
 "No Posts to Show" = "Keine Beiträge vorhanden";
 "No Results" = "Keine Ergebnisse";
 "No Rooms with This Hashtag" = "Keine Räume mit diesem Hashtag";
@@ -653,6 +666,7 @@
 "Only readers of this event’s board can see your post." = "Nur wer die Pinnwand dieses Events liest, kann deinen Beitrag sehen.";
 "Only you can read this note." = "Nur du kannst diese Notiz lesen.";
 "Open %@" = "%@ öffnen";
+"Open an Address" = "Adresse öffnen";
 "Open Media %lld" = "Medium %lld öffnen";
 "Open Media" = "Medien öffnen";
 "Open My Post" = "Meinen Beitrag öffnen";
@@ -661,6 +675,7 @@
 "Open Rooms" = "Offene Räume";
 "Open Settings" = "Einstellungen öffnen";
 "Open Voice Room" = "Sprachraum öffnen";
+"Open Without Copying" = "Ohne Kopieren öffnen";
 "Open in Browser" = "Im Browser öffnen";
 "Open mycroblog and sign in before sharing a post." = "Öffne mycroblog und melde dich an, bevor du einen Beitrag teilst.";
 "Open mycroblog to review the unsent post." = "Öffne mycroblog, um den nicht gesendeten Beitrag zu prüfen.";
@@ -683,6 +698,7 @@
 "Passkeys" = "Passkeys";
 "Password" = "Passwort";
 "Past" = "Vergangen";
+"Past Events You Organized" = "Deine vergangenen Events";
 "Pause Animation" = "Animation anhalten";
 "Pause Audio %lld" = "Audio %lld pausieren";
 "Pause Audio" = "Audio pausieren";
@@ -973,6 +989,7 @@
 "The server could not process an attachment." = "Der Server konnte einen Anhang nicht verarbeiten.";
 "The server decides the settings that you cannot change." = "Einstellungen, die du nicht ändern kannst, legt der Server fest.";
 "The server did not confirm delivery. Check your timeline before retrying." = "Der Server hat die Zustellung nicht bestätigt. Prüfe deine Timeline, bevor du es erneut versuchst.";
+"The server does not keep refused posts, so the page asks for the text of this one." = "Der Server bewahrt abgelehnte Beiträge nicht auf. Deshalb fragt die Seite nach dem Text dieses Beitrags.";
 "The server is closing" = "Der Server wird geschlossen";
 "The server limits how long posts are kept" = "Der Server begrenzt, wie lange Beiträge aufbewahrt werden";
 "The server recorded a new error" = "Der Server hat einen neuen Fehler aufgezeichnet";
@@ -1009,6 +1026,7 @@
 "This section is unavailable to this account or app." = "Dieser Bereich ist für dieses Konto oder diese App nicht verfügbar.";
 "This server does not allow following remote accounts." = "Dieser Server erlaubt es nicht, Konten auf anderen Servern zu folgen.";
 "This server does not let the app sign in." = "Dieser Server lässt keine Anmeldung über die App zu.";
+"This server does not let you add yourself to a list." = "Auf diesem Server kannst du dich nicht selbst zu einer Liste hinzufügen.";
 "This server has reached its voice room limit." = "Dieser Server hat seine Höchstzahl an Sprachräumen erreicht.";
 "This server may have only some of this account’s posts." = "Auf diesem Server sind möglicherweise nur einige Beiträge dieses Kontos vorhanden.";
 "This server no longer offers this timeline." = "Dieser Server bietet diese Timeline nicht mehr an.";
@@ -1120,6 +1138,7 @@
 "Withdraw this date?" = "Diesen Termin entfernen?";
 "Withdrawn" = "Zurückgezogen";
 "Without an Account" = "Ohne Konto";
+"Without Boosts" = "Ohne Boosts";
 "Word or phrase" = "Wort oder Wortgruppe";
 "Words and Phrases" = "Wörter und Wortgruppen";
 "World" = "Föderiert";
@@ -1134,7 +1153,7 @@
 "You Are Not Subscribed to Anyone" = "Du hast niemanden abonniert";
 "You are the host" = "Du bist Host";
 "You block the new account, so you still follow the old one." = "Du blockierst das neue Konto, deshalb folgst du weiter dem alten.";
-"You can add only accounts you follow." = "Du kannst nur Konten hinzufügen, denen du folgst.";
+"You can add yourself and the accounts you follow." = "Du kannst dich selbst und Konten hinzufügen, denen du folgst.";
 "You can no longer attend an event" = "Du kannst an einem Event nicht mehr teilnehmen";
 "You don’t follow this account." = "Du folgst diesem Konto nicht.";
 "You have no badges." = "Du hast keine Abzeichen.";

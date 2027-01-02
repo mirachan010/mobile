@@ -12,6 +12,7 @@ import dev.mycroblog.core.model.InstanceSource
 import dev.mycroblog.core.model.MediaFiles
 import dev.mycroblog.core.model.Notifications
 import dev.mycroblog.core.model.OpenLists
+import dev.mycroblog.core.model.PostAddresses
 import dev.mycroblog.core.model.ReaderSource
 import dev.mycroblog.core.model.SignInSource
 import dev.mycroblog.core.model.Socials
@@ -36,6 +37,9 @@ abstract class ScreenDataModule {
 
     @Binds
     abstract fun bindSocials(source: SocialRepository): Socials
+
+    @Binds
+    abstract fun bindPostAddresses(source: PostAddressRepository): PostAddresses
 
     @Binds
     abstract fun bindNotifications(source: NotificationRepository): Notifications

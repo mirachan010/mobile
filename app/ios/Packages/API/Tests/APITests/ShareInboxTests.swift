@@ -79,6 +79,27 @@ struct ShareInboxTests {
         #expect(!inbox.failed(share) && inbox.problem(of: share) == nil)
     }
 
+    /// The ID goes with the share, so that nothing is left behind and no other share takes it for its own.
+    @Test func theDraftThatTheServerMadeIsKnownUntilTheShareIsDone() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let inbox = ShareInbox(directory: directory, appGroup: nil)
+        var draft = PostDraft()
+        draft.text = "Text"
+        draft.delivery = .schedule(.now.addingTimeInterval(3600))
+        let share = SharedPost(context: context, draft: draft)
+        let other = SharedPost(context: context, draft: draft)
+        try inbox.submit(share)
+        #expect(inbox.savedDraft(of: share) == nil)
+        inbox.saved(share, as: "draft")
+        let reopened = ShareInbox(directory: directory, appGroup: nil)
+        #expect(reopened.savedDraft(of: share) == "draft")
+        #expect(reopened.savedDraft(of: other) == nil)
+        #expect(reopened.pending().map(\.draft) == [draft])
+        reopened.remove(share)
+        #expect(reopened.savedDraft(of: share) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).isEmpty)
+    }
+
     @Test func onlyOldFilesThatNoShareNamesAreRemoved() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let inbox = ShareInbox(directory: directory, appGroup: nil)

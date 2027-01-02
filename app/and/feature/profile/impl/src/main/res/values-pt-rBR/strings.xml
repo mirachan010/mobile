@@ -96,7 +96,7 @@
     <string name="community_dismiss_question">Dispensar estas notificações?</string>
     <string name="community_search_people">Buscar pessoas</string>
     <string name="community_clear">Limpar</string>
-    <string name="community_only_followed">Só é possível adicionar a uma lista pessoas que você segue.</string>
+    <string name="community_only_followed">Você pode adicionar a uma lista você e as pessoas que segue.</string>
     <string name="community_not_followed">Siga esta conta para adicioná-la</string>
     <string name="community_action">Quando um post corresponder</string>
     <string name="community_no_context">Escolha pelo menos um lugar.</string>
@@ -106,4 +106,8 @@
     <string name="community_expired_help">Expirado. Escolha uma nova data ou “Nunca expira”.</string>
     <string name="community_next">Avançar</string>
     <string name="community_time">Escolher um horário</string>
+    <string name="profile_events">Eventos</string>
+    <string name="profile_all_events">Todos os eventos</string>
+    <string name="profile_without_boosts">Sem impulsos</string>
+    <string name="profile_filter">Filtrar posts</string>
 </resources>

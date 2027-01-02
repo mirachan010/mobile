@@ -26,7 +26,31 @@ struct ListTimeline: View {
     }
 }
 
-/// Adds followed accounts to a list, several in one visit. The server takes no others.
+/// Who can be put into a list: the reader, and the accounts they follow.
+enum ListMembers {
+    /// The people to choose from: the reader first, unless `query` is for someone else, then those the server found.
+    static func choices(_ found: [Account], own: Account, address: String, query: String) -> [Account] {
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches =
+            name.isEmpty || own.displayName.plainText.localizedStandardContains(name)
+            || address.localizedStandardContains(name)
+        return (matches ? [own] : []) + found.filter { $0.id != own.id }
+    }
+
+    /// Whether the row of `id` can be changed. The list without a search, and the search of a server from 0.4.1 on,
+    /// hold only accounts that the reader follows.
+    static func allows(_ id: String, reader: String, isMember: Bool, query: String, follows: Bool?) -> Bool {
+        id == reader || isMember || query.isEmpty || follows == true
+    }
+
+    /// What to say when the server did not change whether `id` is in a list.
+    static func failure(_ error: any Error, of id: String, reader: String) -> String {
+        guard error is NotFollowed, id == reader else { return socialError(error) }
+        return String(localized: "This server does not let you add yourself to a list.")
+    }
+}
+
+/// Adds accounts to a list, several in one visit.
 struct ListMemberPicker: View {
     let model: SocialModel
     let list: String
@@ -37,16 +61,24 @@ struct ListMemberPicker: View {
     @State private var membersKnown = false
     @State private var saving = Set<String>()
     @State private var failure: String?
+    /// The reader as the posts show them.
+    @State private var known: Account?
+
+    private var reader: String { model.account.accountID }
+    private var choices: [Account] {
+        ListMembers.choices(
+            people.items, own: known ?? Account(model.account), address: model.account.address, query: query)
+    }
 
     var body: some View {
         AlignedList {
             Section {
-                ForEach(people.items) { account in row(account) }
+                ForEach(choices) { account in row(account) }
                 PageFooter(
                     rows: people, empty: query.isEmpty ? "No Accounts to Show" : "No Results",
-                    symbol: query.isEmpty ? "person.2" : "magnifyingglass", load: load)
+                    symbol: query.isEmpty ? "person.2" : "magnifyingglass", isEmpty: choices.isEmpty, load: load)
             } footer: {
-                Text("You can add only accounts you follow.")
+                Text("You can add yourself and the accounts you follow.")
             }
         }
         .listStyle(.plain)
@@ -62,7 +94,8 @@ struct ListMemberPicker: View {
         }
         .task(id: query) { await load(false) }
         .task { await loadMembers() }
-        .loadsRelationships(of: query.isEmpty ? [] : people.items.map(\.id), in: model)
+        .task { known = await model.feeds?.account(reader) }
+        .loadsRelationships(of: query.isEmpty ? [] : people.items.map(\.id).filter { $0 != reader }, in: model)
         .alert(
             "Could Not Update List", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
         ) {
@@ -74,8 +107,9 @@ struct ListMemberPicker: View {
 
     private func row(_ account: Account) -> some View {
         let member = members.contains(account.id)
-        // The list without a search, and the search of a server from 0.4.1 on, hold only accounts the reader follows.
-        let allowed = member || query.isEmpty || model.relationships[account.id]?.following == true
+        let allowed = ListMembers.allows(
+            account.id, reader: reader, isMember: member, query: query,
+            follows: model.relationships[account.id]?.following)
         return Button {
             toggle(account.id, add: !member)
         } label: {
@@ -126,7 +160,7 @@ struct ListMemberPicker: View {
             do {
                 try await model.perform(.member(list: list, account: id, add: add))
                 if add { members.insert(id) } else { members.remove(id) }
-            } catch { failure = socialError(error) }
+            } catch { failure = ListMembers.failure(error, of: id, reader: reader) }
         }
     }
 }
@@ -156,7 +190,9 @@ struct ProfileMemberships: View {
                                     try await model.perform(.member(list: list.id, account: id, add: value))
                                     if value { membership.insert(list.id) } else { membership.remove(list.id) }
                                     failure = nil
-                                } catch { failure = socialError(error) }
+                                } catch {
+                                    failure = ListMembers.failure(error, of: id, reader: model.account.accountID)
+                                }
                             }
                         })
                 ).disabled(busy)
@@ -185,6 +221,15 @@ struct ProfileMemberships: View {
             lists = all
             failure = nil
         } catch { failure = socialError(error) }
+    }
+}
+
+extension Account {
+    /// The reader, as far as the account itself tells.
+    init(_ account: SignedInAccount) {
+        self.init(
+            id: account.accountID, displayName: PostContentParser.runs(text: account.displayName, emojis: []),
+            handle: "@" + account.username, avatar: account.avatar)
     }
 }
 

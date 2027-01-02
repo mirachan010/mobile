@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.mycroblog.core.designsystem.AccountAccess
 import dev.mycroblog.core.designsystem.AccountRequired
 import dev.mycroblog.core.model.ReaderContext
+import dev.mycroblog.feature.events.api.AccountEventsKey
 import dev.mycroblog.feature.events.api.EventAttendeesKey
 import dev.mycroblog.feature.events.api.EventBoardKey
 import dev.mycroblog.feature.events.api.EventDatesKey
@@ -40,6 +41,9 @@ fun EntryProviderScope<NavKey>.eventsEntries(
         EventScreen(reader, model, navigateUp(key), navigate).content()
     }
     entry<EventsKey> { key -> screen(key, R.string.event_events) { EventList() } }
+    entry<AccountEventsKey> { key ->
+        screen(key, R.string.event_events) { AccountEvents(key.accountId, key.handle) }
+    }
     entry<EventKey> { key -> screen(key, R.string.event_event) { Details(key.id) } }
     entry<EventAttendeesKey> { key -> screen(key, R.string.event_attendees) { Attendees(key.id) } }
     entry<EventInvitationsKey> { key -> screen(key, R.string.event_invitations) { Invitations(key.id) } }

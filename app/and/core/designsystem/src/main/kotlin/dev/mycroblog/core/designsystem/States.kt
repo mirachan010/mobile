@@ -51,6 +51,7 @@ fun failureMessage(failure: TimelineFailure): String = when (failure) {
     is TimelineFailure.Problem -> failure.title
     is TimelineFailure.RateLimited -> stringResource(R.string.state_rate_limited)
     TimelineFailure.NotOffered -> stringResource(R.string.state_not_offered)
+    TimelineFailure.NotOwnMember -> stringResource(R.string.state_not_own_member)
 }
 
 /** The first load of a screen, in its middle. */

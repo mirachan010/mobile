@@ -179,4 +179,6 @@
         <item quantity="one">%1$d week before</item>
         <item quantity="other">%1$d weeks before</item>
     </plurals>
+    <!-- A filter of the events that the reader organizes: on, it lists those that have ended. -->
+    <string name="event_show_ended">Past events</string>
 </resources>

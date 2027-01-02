@@ -10,6 +10,7 @@ import dagger.hilt.internal.GeneratedComponent
 import dagger.hilt.internal.GeneratedComponentManager
 import dev.mycroblog.core.model.Accounts
 import dev.mycroblog.core.model.CommunityAction
+import dev.mycroblog.core.model.FollowedResult
 import dev.mycroblog.core.model.PendingAction
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SearchOptions
@@ -25,23 +26,35 @@ import dev.mycroblog.core.model.TimelineStore
 import dev.mycroblog.core.social.SocialViewModel
 import dev.mycroblog.core.social.Writes
 import java.lang.reflect.Proxy
+import java.util.Collections
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 internal val READER = ReaderContext("https://my.example", "me")
 
-/** A server that takes every change, and keeps what it was asked for. Its [pages] are empty until a test fills them. */
+/** A server that takes every change, unless a test sets another [outcome], and keeps what it was asked for. Its [pages] are empty until a test fills them. */
 internal class RecordedSocial {
     val managed = mutableListOf<CommunityAction>()
     val acted = mutableListOf<SocialAction>()
+    val loaded: MutableList<SocialFeed> = Collections.synchronizedList(mutableListOf())
+
+    /** What becomes of every change of the account tools. */
+    var outcome: TimelineLoad = TimelineLoad.Loaded
     val pages = MutableStateFlow(emptyMap<SocialFeed, SocialPage>())
 
     private val socials = object : Socials by unused() {
         override fun observe(context: ReaderContext, feed: SocialFeed) =
             pages.map { it[feed] ?: SocialPage(loaded = true) }
 
-        override suspend fun load(context: ReaderContext, feed: SocialFeed, older: Boolean) = TimelineLoad.Loaded
+        override suspend fun load(context: ReaderContext, feed: SocialFeed, older: Boolean): TimelineLoad {
+            loaded += feed
+            return TimelineLoad.Loaded
+        }
+
+        override suspend fun followed(context: ReaderContext, ids: List<String>) =
+            FollowedResult(ids.associateWith { true })
+
         override suspend fun searchOptions(context: ReaderContext) = SearchOptionsResult(SearchOptions())
         override suspend fun manage(
             context: ReaderContext,
@@ -50,7 +63,7 @@ internal class RecordedSocial {
             key: String,
         ): TimelineLoad {
             managed += action
-            return TimelineLoad.Loaded
+            return outcome
         }
     }
     private val actions = object : SocialActions by unused() {

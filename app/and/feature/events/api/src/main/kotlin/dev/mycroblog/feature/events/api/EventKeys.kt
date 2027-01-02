@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object EventsKey : NavKey
 
+/** The events that the account [accountId] of this server organizes, and its [handle] when it is known. */
+@Serializable
+data class AccountEventsKey(val accountId: String, val handle: String? = null) : NavKey
+
 @Serializable
 data class EventKey(val id: String) : NavKey
 

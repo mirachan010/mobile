@@ -97,6 +97,131 @@ struct ShareInputTests {
         #expect(input.obstacle == nil)
     }
 
+    // MARK: The options of the composer (#359)
+
+    private func question(_ options: [String] = ["Yes", "No"]) -> DraftPollSettings {
+        var poll = DraftPollSettings()
+        poll.options = options
+        poll.minutes = 97
+        return poll
+    }
+
+    private let photo = DraftMedia(id: "copy", name: "photo.jpg", mimeType: "image/jpeg")
+
+    @Test func aPostHasAPollOrMedia() throws {
+        var input = ShareInput(accounts: [account("a.example")])
+        try input.add(text: "Tea?")
+        #expect(input.mayHavePoll)
+        input.draft.poll = question()
+        #expect(input.canPost)
+        input.draft.poll = question(["Yes", ""])
+        #expect(input.obstacle == .poll)
+        input.draft.poll = question(["Yes", "Yes"])
+        #expect(input.obstacle == .poll)
+        input.draft.poll = nil
+        input.draft.media = [photo]
+        #expect(!input.mayHavePoll && input.canPost)
+        input.draft.poll = question()
+        #expect(!input.canPost)
+    }
+
+    @Test func aTimeIsWithinTheLimitsOfTheServer() throws {
+        var writer = account("a.example")
+        var defaults = PostingDefaults(visibility: .public)
+        defaults.minScheduleMinutes = 5
+        defaults.maxScheduleDays = 30
+        writer.postingDefaults = defaults
+        var input = ShareInput(accounts: [writer])
+        try input.add(text: "Later")
+        #expect(input.scheduling == defaults)
+        for (seconds, obstacle) in [(-60, .schedule), (120, .schedule), (600, nil), (31 * 86400, .schedule)]
+            as [(Double, ShareInput.Obstacle?)]
+        {
+            input.scheduledAt = .now.addingTimeInterval(seconds)
+            #expect(input.obstacle == obstacle)
+        }
+        input.scheduledAt = nil
+        #expect(input.canPost)
+    }
+
+    @Test func anUnfinishedPostCanBeSavedAsADraft() throws {
+        var writer = account("a.example")
+        writer.postingDefaults = PostingDefaults(visibility: .public, limit: 10)
+        var input = ShareInput(accounts: [writer, account("b.example")])
+        try input.add(text: "Longer than the limit")
+        #expect(!input.canSaveDraft, "no account is chosen")
+        input.accountID = writer.id
+        #expect(input.obstacle == .tooLong && input.canSaveDraft)
+        input.draft.text = "Tea?"
+        input.draft.poll = question(["Yes", ""])
+        #expect(input.obstacle == .poll && input.canSaveDraft)
+        input.draft.poll = nil
+        input.draft.text = ""
+        #expect(!input.canSaveDraft)
+        input.draft.media = [photo]
+        #expect(input.canSaveDraft)
+    }
+
+    @Test func whatIsHandedOverHasAllThatWasChosen() throws {
+        var input = ShareInput(accounts: [account("a.example")])
+        try input.add(text: "Look")
+        input.draft.visibility = .public
+        input.draft.spoilerText = "Food"
+        input.draft.setRule(PostRule(automatic: .followers, manual: .everyone), for: .reply)
+        input.draft.media = [photo]
+        input.draft.media[0].description = "A cake"
+        input.draft.media[0].focus = AttachmentFocus(x: 0.5, y: -0.25)
+        func content(_ draft: PostDraft) -> PostDraft {
+            var draft = draft
+            draft.delivery = nil
+            return draft
+        }
+        #expect(input.handedOver(saving: false).delivery == nil)
+        #expect(input.handedOver(saving: true).delivery == .save)
+        let time = Date.now.addingTimeInterval(7200)
+        input.scheduledAt = time
+        #expect(input.handedOver(saving: false).delivery == .schedule(time))
+        #expect(input.handedOver(saving: true).delivery == .save)
+        for saving in [true, false] { #expect(content(input.handedOver(saving: saving)) == input.draft) }
+        input.draft.media = []
+        input.draft.poll = question()
+        for saving in [true, false] { #expect(content(input.handedOver(saving: saving)) == input.draft) }
+    }
+
+    @Test func closingAsksOnlyAboutWhatTheWriterAdded() throws {
+        var input = ShareInput(accounts: [account("a.example"), account("b.example")])
+        try input.add(text: "From the host")
+        let shared = input.draft
+        #expect(!input.hasWriting(beyond: shared))
+        input.accountID = account("b.example").id
+        #expect(!input.hasWriting(beyond: shared), "another account is no writing")
+        let changes: [(inout PostDraft) -> Void] = [
+            { $0.text += " and me" }, { $0.spoilerText = "Food" }, { $0.poll = self.question() },
+        ]
+        for change in changes {
+            var written = input
+            change(&written.draft)
+            #expect(written.hasWriting(beyond: shared))
+        }
+    }
+
+    @Test func aShareLinkLeavesWhatTheWriterAlreadyAdded() throws {
+        var input = ShareInput(accounts: [account("a.example")])
+        try input.add(text: "https://a.example/share?text=Hello&replyId=r")
+        input.draft.spoilerText = "Food"
+        input.draft.poll = question()
+        input.draft.setRule(PostRule(automatic: .nobody), for: .reply)
+        let time = Date.now.addingTimeInterval(7200)
+        input.scheduledAt = time
+        var linked = PostDraft(replyTo: "r")
+        linked.text = "@aki Hello"
+        input.adopt(linked)
+        #expect(input.draft.replyTo == "r" && input.draft.text == "@aki Hello")
+        #expect(input.draft.spoilerText == "Food" && input.draft.poll == question())
+        #expect(input.draft.rules["reply"] == PostRule(automatic: .nobody))
+        #expect(input.scheduledAt == time)
+    }
+
     @Test func linksArePlainTextAndAppearOnce() throws {
         var input = ShareInput(accounts: [account("example.org")])
         let link = URL(string: "https://example.org/a?q=1#part")!

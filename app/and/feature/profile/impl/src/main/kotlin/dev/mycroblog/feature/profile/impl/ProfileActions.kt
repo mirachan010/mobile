@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PersonRemove
@@ -113,14 +114,21 @@ internal fun profileActions(
                 navigate(ProfileFeedKey(SocialKind.FEATURED_TAGS, id))
             },
         )
-        if (own || relation == null) return@buildList
-        if (relation.following) {
+        if (profile.organizes) {
+            add(
+                MenuAction(stringResource(R.string.profile_events), Icons.Outlined.Event) {
+                    navigate(profile.eventsKey)
+                },
+            )
+        }
+        if (own || relation?.following == true) {
             add(
                 MenuAction(stringResource(R.string.profile_lists), Icons.AutoMirrored.Outlined.List) {
                     open = Open.LISTS
                 },
             )
         }
+        if (own || relation == null) return@buildList
         add(
             MenuAction(stringResource(R.string.community_note), Icons.AutoMirrored.Outlined.StickyNote2) {
                 open = Open.NOTE
