@@ -37,4 +37,5 @@
     <string name="duration_days">天</string>
     <string name="duration_range">%1$s – %2$s</string>
     <string name="duration_taken">已選擇</string>
+    <string name="state_not_own_member">此伺服器不允許將自己加入列表。</string>
 </resources>

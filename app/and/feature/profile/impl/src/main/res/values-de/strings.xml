@@ -88,7 +88,7 @@
     <string name="community_dismiss_question">Diese Benachrichtigungen verwerfen?</string>
     <string name="community_search_people">Personen suchen</string>
     <string name="community_clear">Leeren</string>
-    <string name="community_only_followed">Du kannst nur Personen zu einer Liste hinzufügen, denen du folgst.</string>
+    <string name="community_only_followed">Du kannst dich selbst und Personen, denen du folgst, zu einer Liste hinzufügen.</string>
     <string name="community_not_followed">Folge diesem Konto, um es hinzuzufügen</string>
     <string name="community_action">Wenn ein Beitrag passt</string>
     <string name="community_no_context">Wähle mindestens einen Bereich aus.</string>

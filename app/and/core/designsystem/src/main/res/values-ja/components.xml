@@ -39,4 +39,5 @@
     <string name="duration_days">日</string>
     <string name="duration_range">%1$s〜%2$s</string>
     <string name="duration_taken">すでに選ばれています</string>
+    <string name="state_not_own_member">このサーバーでは、自分自身をリストに追加できません。</string>
 </resources>

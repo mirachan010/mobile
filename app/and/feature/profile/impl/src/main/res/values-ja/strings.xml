@@ -81,7 +81,7 @@
     <string name="community_dismiss_question">保留中の通知を消しますか？</string>
     <string name="community_search_people">ユーザーを検索</string>
     <string name="community_clear">消去</string>
-    <string name="community_only_followed">リストに追加できるのは、フォロー中のアカウントだけです。</string>
+    <string name="community_only_followed">リストに追加できるのは、自分自身とフォロー中のアカウントです。</string>
     <string name="community_not_followed">追加するにはフォローしてください</string>
     <string name="community_action">一致した投稿の扱い</string>
     <string name="community_no_context">適用先を1つ以上選んでください。</string>

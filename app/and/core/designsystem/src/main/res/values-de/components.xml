@@ -40,4 +40,5 @@
     <string name="duration_days">Tage</string>
     <string name="duration_range">%1$s – %2$s</string>
     <string name="duration_taken">Bereits ausgewählt</string>
+    <string name="state_not_own_member">Auf diesem Server kannst du dich nicht selbst zu einer Liste hinzufügen.</string>
 </resources>

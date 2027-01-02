@@ -88,7 +88,7 @@
     <string name="community_dismiss_question">Dismiss these notifications?</string>
     <string name="community_search_people">Search for people</string>
     <string name="community_clear">Clear</string>
-    <string name="community_only_followed">Only people you follow can be added to a list.</string>
+    <string name="community_only_followed">You can add yourself and people you follow to a list.</string>
     <string name="community_not_followed">Follow this account to add it</string>
     <string name="community_action">When a post matches</string>
     <string name="community_no_context">Choose at least one place.</string>

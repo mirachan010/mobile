@@ -80,7 +80,7 @@
     <string name="community_dismiss_question">清除这些通知？</string>
     <string name="community_search_people">搜索用户</string>
     <string name="community_clear">清除</string>
-    <string name="community_only_followed">只有你关注的人才能添加到列表。</string>
+    <string name="community_only_followed">可以将自己和你关注的人添加到列表。</string>
     <string name="community_not_followed">关注此账号后才能添加</string>
     <string name="community_action">帖子匹配时</string>
     <string name="community_no_context">请至少选择一个应用范围。</string>

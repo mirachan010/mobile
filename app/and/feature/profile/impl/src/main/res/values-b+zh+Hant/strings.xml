@@ -80,7 +80,7 @@
     <string name="community_dismiss_question">要清除這些通知嗎？</string>
     <string name="community_search_people">搜尋使用者</string>
     <string name="community_clear">清除</string>
-    <string name="community_only_followed">只能將你跟隨的人加入列表。</string>
+    <string name="community_only_followed">可以將自己和你跟隨的人加入列表。</string>
     <string name="community_not_followed">跟隨這個帳號才能加入</string>
     <string name="community_action">貼文符合時</string>
     <string name="community_no_context">請至少選擇一個範圍。</string>

@@ -28,6 +28,9 @@ sealed interface TimelineFailure {
 
     /** The server does not offer the timeline (404); its destination is hidden. */
     data object NotOffered : TimelineFailure
+
+    /** The server is older than the one that lets a person add themselves to a list of their own. */
+    data object NotOwnMember : TimelineFailure
 }
 
 /** Where a reader was in a timeline: the post at the top of the screen, and how far past it (ADR-0008 §3). */

@@ -96,7 +96,7 @@
     <string name="community_dismiss_question">¿Descartar estas notificaciones?</string>
     <string name="community_search_people">Buscar personas</string>
     <string name="community_clear">Borrar</string>
-    <string name="community_only_followed">Solo puedes añadir a una lista a personas que sigues.</string>
+    <string name="community_only_followed">Puedes añadir a una lista a ti y a las personas que sigues.</string>
     <string name="community_not_followed">Sigue a esta cuenta para añadirla</string>
     <string name="community_action">Cuando una publicación coincida</string>
     <string name="community_no_context">Elige al menos un lugar.</string>

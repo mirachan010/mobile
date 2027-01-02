@@ -48,4 +48,6 @@
     <!-- The shortest and the longest time that can be chosen, such as "5 minutes to 30 days". -->
     <string name="duration_range">%1$s to %2$s</string>
     <string name="duration_taken">Already chosen</string>
+    <!-- A server that is older than this feature refused it. -->
+    <string name="state_not_own_member">This server does not allow you to add yourself to a list.</string>
 </resources>

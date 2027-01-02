@@ -121,14 +121,14 @@ internal fun profileActions(
                 },
             )
         }
-        if (own || relation == null) return@buildList
-        if (relation.following) {
+        if (own || relation?.following == true) {
             add(
                 MenuAction(stringResource(R.string.profile_lists), Icons.AutoMirrored.Outlined.List) {
                     open = Open.LISTS
                 },
             )
         }
+        if (own || relation == null) return@buildList
         add(
             MenuAction(stringResource(R.string.community_note), Icons.AutoMirrored.Outlined.StickyNote2) {
                 open = Open.NOTE

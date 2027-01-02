@@ -43,4 +43,5 @@
     <string name="duration_days">Días</string>
     <string name="duration_range">%1$s – %2$s</string>
     <string name="duration_taken">Ya está elegido</string>
+    <string name="state_not_own_member">Este servidor no permite que te añadas a una lista.</string>
 </resources>
