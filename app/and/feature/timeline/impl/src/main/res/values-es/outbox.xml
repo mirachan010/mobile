@@ -19,4 +19,5 @@
     <string name="outbox_discard_title">¿Descartar esta publicación?</string>
     <string name="outbox_discard_message">Su texto y sus archivos adjuntos se eliminarán de este dispositivo.</string>
     <string name="outbox_action_failed">El servidor no aceptó esta acción.</string>
+    <string name="outbox_status">Estado de la cuenta y apelaciones</string>
 </resources>

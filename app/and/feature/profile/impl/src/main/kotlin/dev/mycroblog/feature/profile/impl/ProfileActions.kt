@@ -133,12 +133,18 @@ internal fun profileActions(
                 },
             )
         }
-        if (!relation.blocking) {
-            val label = if (relation.subscribed) R.string.community_unsubscribe else R.string.community_subscribe
-            val icon = if (relation.subscribed) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications
+        val subscribed = relation.subscribed || relation.subscriptionAsked
+        if (subscribed || relation.offersSubscription(account.remote)) {
+            val waits = account.remote && !relation.following
+            val label = when {
+                subscribed -> R.string.community_unsubscribe
+                waits -> R.string.community_subscribe_waiting
+                else -> R.string.community_subscribe
+            }
+            val icon = if (subscribed) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications
             add(
                 MenuAction(stringResource(label), icon, enabled) {
-                    manage(CommunityAction.Subscribe(id, !relation.subscribed))
+                    manage(CommunityAction.Subscribe(id, !subscribed, withRequest = waits && !subscribed))
                 },
             )
         }

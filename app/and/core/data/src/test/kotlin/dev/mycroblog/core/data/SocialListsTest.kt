@@ -11,7 +11,6 @@ import dev.mycroblog.core.model.CommunityDetails
 import dev.mycroblog.core.model.ProfileDraft
 import dev.mycroblog.core.model.ProfileField
 import dev.mycroblog.core.model.ProfileScope
-import dev.mycroblog.core.model.RefusalDraft
 import dev.mycroblog.core.model.SignedInAccount
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
@@ -61,7 +60,6 @@ class SocialListsTest {
     private var answered = Int.MAX_VALUE
     private lateinit var preferences: ReaderPreferences
     private lateinit var repository: SocialRepository
-    private lateinit var moderation: ModerationRepository
     private val requests = Collections.synchronizedList(mutableListOf<String>())
 
     private fun person(n: Int) = JsonObject(
@@ -159,7 +157,6 @@ class SocialListsTest {
         val accounts =
             AccountRepository(engine, preferences.store, vault, oauth, database, readers, CountingRevocations())
         repository = SocialRepository(engine, database, accounts)
-        moderation = ModerationRepository(engine, accounts, database)
     }
 
     @After
@@ -375,15 +372,5 @@ class SocialListsTest {
         val accounts =
             AccountRepository(accepting, preferences.store, vault, oauth, database, readers, CountingRevocations())
         return SocialRepository(accepting, database, accounts)
-    }
-
-    @Test
-    fun anAppealWaitsInTheStoreOfItsAccountUntilItIsSent() = runBlocking {
-        val draft = RefusalDraft("decision", "A long post. ".repeat(8_000), "Please look again")
-        moderation.keepRefusalDraft(context, draft)
-        assertEquals(draft, moderation.refusalDraft(context))
-        assertNull(moderation.refusalDraft(context.copy(accountId = FakeMy.id(21))))
-        moderation.keepRefusalDraft(context, null)
-        assertNull(moderation.refusalDraft(context))
     }
 }

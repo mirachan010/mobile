@@ -25,7 +25,6 @@
     <string name="account_interactions">承認リクエスト</string>
     <string name="account_decisions">通報と対応履歴</string>
     <string name="account_reports">自分の通報</string>
-    <string name="account_history">モデレーション履歴</string>
     <string name="account_close">アカウントの停止と削除</string>
     <string name="account_close_notice">これらの操作はサーバー上の %1$s に適用されます。</string>
     <string name="account_browser_notice">ブラウザでサーバーを開いたら、ログイン中のアカウントを確認してください。</string>

@@ -79,6 +79,7 @@ import dev.mycroblog.core.model.TimelineFailure
 import dev.mycroblog.core.model.ToolPage
 import dev.mycroblog.core.model.appLanguage
 import dev.mycroblog.core.model.chosenLanguage
+import dev.mycroblog.core.model.defaultAudiences
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import java.io.IOException
@@ -91,6 +92,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 
@@ -154,7 +156,8 @@ class AccountToolRepository @Inject constructor(
         } catch (_: IOException) {
             // The server has them: the next refresh of the account reads them again.
         }
-        return toModel()
+        val server = accounts.accounts.first().find { it.context == context }?.navigation
+        return toModel().copy(audiences = defaultAudiences(singleUser = server?.singleUser == true))
     }
 
     override suspend fun delivery(context: ReaderContext) = read(context) {

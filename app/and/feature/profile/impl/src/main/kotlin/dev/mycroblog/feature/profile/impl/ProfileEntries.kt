@@ -16,9 +16,7 @@ import dev.mycroblog.core.social.SocialList
 import dev.mycroblog.core.social.WithAccount
 import dev.mycroblog.feature.profile.api.AccountProfileKey
 import dev.mycroblog.feature.profile.api.ConnectionsKey
-import dev.mycroblog.feature.profile.api.ModerationKey
 import dev.mycroblog.feature.profile.api.ProfileKey
-import dev.mycroblog.feature.timeline.api.ThreadKey
 
 fun EntryProviderScope<NavKey>.profileEntries(
     navigateUp: (NavKey) -> (() -> Unit)?,
@@ -27,12 +25,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
     navigate: (NavKey) -> Unit,
 ) {
     communityEntries(navigateUp, access, context, navigate)
-    entry<ModerationKey> { key ->
-        val up = navigateUp(key)
-        WithAccount(stringResource(R.string.moderation_history), context, access, up) { reader, _ ->
-            ModerationScreen(reader, up, { navigate(ThreadKey(reader, it)) })
-        }
-    }
     entry<ProfileKey> { key -> Profile(context, context?.accountId, access, navigateUp(key), navigate) }
     entry<AccountProfileKey> { key -> Profile(context, key.accountId, access, navigateUp(key), navigate, key.tag) }
     entry<ConnectionsKey> { key ->

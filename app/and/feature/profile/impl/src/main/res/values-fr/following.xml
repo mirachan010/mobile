@@ -6,4 +6,5 @@
     <string name="community_federation">Votre serveur n’autorise pas de nouveaux abonnements sur d’autres serveurs.</string>
     <string name="community_hide_boosts">Masquer les boosts dans l’accueil</string>
     <string name="community_show_boosts">Afficher les boosts dans l’accueil</string>
+    <string name="community_subscribe_waiting">Me notifier les messages une fois accepté</string>
 </resources>

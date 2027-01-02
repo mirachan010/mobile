@@ -13,7 +13,6 @@ import dev.mycroblog.feature.events.api.EventKey
 import dev.mycroblog.feature.notifications.api.NotificationNoticeKey
 import dev.mycroblog.feature.notifications.api.NotificationsKey
 import dev.mycroblog.feature.profile.api.AccountProfileKey
-import dev.mycroblog.feature.profile.api.ModerationKey
 import dev.mycroblog.feature.profile.api.ProfileFeedKey
 import dev.mycroblog.feature.settings.api.AccountSectionKey
 import dev.mycroblog.feature.timeline.api.ComposeKey
@@ -71,8 +70,6 @@ internal fun NotificationItem.destination(context: ReaderContext): NavKey? {
 
         "reply_request", "boost_request", "quote_request" -> ProfileFeedKey(SocialKind.INTERACTION_REQUESTS)
 
-        "moderation_notice", "appeal_decided", "hook_appeal_decided" -> ModerationKey
-
         "report_resolved" -> ProfileFeedKey(SocialKind.REPORTS)
 
         "announcement" -> ProfileFeedKey(SocialKind.ANNOUNCEMENTS, details.announcementId.orEmpty())
@@ -88,7 +85,8 @@ internal fun NotificationItem.destination(context: ReaderContext): NavKey? {
 
         "account_moved", "admin_account_moved" -> (details.movedTo ?: account?.id)?.let(::AccountProfileKey)
 
-        // The reader no longer sees the event of an attendance that ended.
+        // The reader no longer sees the event of an attendance that ended, and only the server's page shows a decision.
+        "moderation_notice", "appeal_decided", "hook_appeal_decided",
         "relationships_severed", "auto_delete_limit", "service_closure", "event_attendance_ended",
         -> NotificationNoticeKey(id)
 

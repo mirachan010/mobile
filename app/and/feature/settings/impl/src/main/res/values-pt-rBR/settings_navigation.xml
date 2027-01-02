@@ -25,7 +25,6 @@
     <string name="account_interactions">Solicitações de interação</string>
     <string name="account_decisions">Denúncias e decisões</string>
     <string name="account_reports">Minhas denúncias</string>
-    <string name="account_history">Histórico de moderação</string>
     <string name="account_close">Encerrar conta</string>
     <string name="account_close_notice">Estas ações afetam %1$s no servidor.</string>
     <string name="account_browser_notice">Verifique qual conta está conectada quando o servidor abrir no navegador.</string>

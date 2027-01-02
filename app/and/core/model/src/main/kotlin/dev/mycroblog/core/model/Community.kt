@@ -83,8 +83,10 @@ data class CommunityItem(val id: String, val details: CommunityDetails, val acco
 
 sealed interface CommunityAction {
     data class Note(val id: String, val text: String) : CommunityAction
+
+    /** Notifications of the posts of an account, asked for [withRequest] while the follow waits for its server. */
+    data class Subscribe(val id: String, val subscribe: Boolean, val withRequest: Boolean = false) : CommunityAction
     data class ShowBoosts(val id: String, val enabled: Boolean) : CommunityAction
-    data class Subscribe(val id: String, val subscribe: Boolean) : CommunityAction
     data class RemoveFollower(val id: String) : CommunityAction
     data class NameList(val id: String?, val name: String) : CommunityAction
     data class DeleteList(val id: String) : CommunityAction

@@ -10,10 +10,6 @@
     <string name="compose_alt_required">发布前，请为每个附件添加描述。</string>
     <string name="compose_redraft">删除并重新编辑</string>
     <string name="compose_redraft_confirm">删除原帖，并在编辑器中重新打开其内容？原有的回复和表情回应不会转到新帖子。</string>
-    <string name="compose_appeal">申请复核</string>
-    <string name="compose_appeal_confirm">将被拒绝的帖子内容和你的说明发送给管理员？</string>
-    <string name="compose_appealed">已申请复核</string>
-    <string name="compose_reason">申请复核的理由</string>
     <string name="compose_autosaved">草稿已保存到服务器</string>
     <string name="compose_autosave_failed">无法保存到服务器。你的文章已保留在此设备上。</string>
     <string name="compose_center">预览居中</string>

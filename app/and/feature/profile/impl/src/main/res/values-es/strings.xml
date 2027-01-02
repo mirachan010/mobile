@@ -106,14 +106,4 @@
     <string name="community_expired_help">Caducado. Elige otra fecha o “No caduca nunca”.</string>
     <string name="community_next">Siguiente</string>
     <string name="community_time">Elegir una hora</string>
-    <string name="moderation_browser">Estado de la cuenta en el navegador</string>
-    <string name="moderation_refusal_help">Puedes apelar una decisión que rechazó una de tus publicaciones.</string>
-    <string name="moderation_active">En vigor</string>
-    <string name="moderation_expired">Caducada</string>
-    <string name="moderation_state_lifted">Levantada</string>
-    <string name="moderation_pending">En revisión</string>
-    <string name="moderation_upheld">Decisión mantenida</string>
-    <string name="moderation_withdrawn">Decisión anulada</string>
-    <string name="moderation_send">Enviar</string>
-    <string name="moderation_bad_id">Esto no es un ID de decisión.</string>
 </resources>

@@ -7,4 +7,5 @@
     <string name="community_federation">ご利用のサーバーでは、ほかのサーバーのアカウントを新たにフォローできません。</string>
     <string name="community_hide_boosts">ホームでブーストを隠す</string>
     <string name="community_show_boosts">ホームでブーストを表示</string>
+    <string name="community_subscribe_waiting">承認されたら新しい投稿を通知</string>
 </resources>

@@ -41,6 +41,8 @@ data class ReportDraft(
         comment.codePointCount(0, comment.length) <= 1000
 }
 
+class ReportFailure(val failure: TimelineFailure) : Exception()
+
 interface Reports {
     suspend fun rules(context: ReaderContext): List<ReportRule>
     suspend fun posts(context: ReaderContext, account: String, cursor: String?): ReportPosts

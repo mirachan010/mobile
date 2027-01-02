@@ -366,10 +366,16 @@ class SocialRepository @Inject constructor(
      * Stores the answer to a change of a relationship, with the settings of the [mute] when it was one. The action
      * writer already holds the account's write lock.
      */
-    internal suspend fun relationship(context: ReaderContext, value: Relationship, mute: MuteSettings?) {
+    internal suspend fun relationship(
+        context: ReaderContext,
+        value: Relationship,
+        mute: MuteSettings?,
+        subscriptionAsked: Boolean? = null,
+    ) {
         dao.saveRelationships(listOf(value.toEntity(context, mute, System.currentTimeMillis())))
-        dao.relationship(context.key, value.id.toString(), value.encoded())
-        dao.journal.related(context.key, value.id.toString(), value.encoded())
+        val relation = value.encoded(context, subscriptionAsked)
+        dao.relationship(context.key, value.id.toString(), relation)
+        dao.journal.related(context.key, value.id.toString(), relation)
         val id = value.id.toString()
         if (value.blocking != true) dao.removeSocial(context.key, SocialFeed(SocialKind.BLOCKS).key, id)
         if (value.muting != true) dao.removeSocial(context.key, SocialFeed(SocialKind.MUTES).key, id)
@@ -388,8 +394,10 @@ class SocialRepository @Inject constructor(
         }
     }
 
-    private fun Relationship.encoded() = json.encodeToString(
-        SocialRelation(
+    /** The relation as the store holds it, with what only the store knows unless [subscriptionAsked] says so now. */
+    private suspend fun Relationship.encoded(context: ReaderContext, subscriptionAsked: Boolean? = null): String {
+        val waiting = requested == true && notify != true
+        val relation = SocialRelation(
             following == true,
             requested == true,
             blocking == true,
@@ -398,8 +406,15 @@ class SocialRepository @Inject constructor(
             notify == true,
             followedBy == true,
             showBoosts != false,
-        ),
-    )
+            waiting && (subscriptionAsked ?: subscriptionAsked(context, id.toString())),
+        )
+        return json.encodeToString(relation)
+    }
+
+    private suspend fun subscriptionAsked(context: ReaderContext, id: String): Boolean {
+        val profile = dao.social(context.key, SocialFeed(SocialKind.ACCOUNT, id).key).firstOrNull()
+        return json.stored<SocialRelation>(profile?.relation)?.subscriptionAsked == true
+    }
 
     override suspend fun searchOptions(context: ReaderContext): SearchOptionsResult {
         val result = request(context) { client ->
@@ -598,7 +613,7 @@ class SocialRepository @Inject constructor(
                         val row = dao.social(context.key, feed.key).firstOrNull() ?: return@write
                         // An action of the reader meanwhile knows better.
                         val newer = dao.journal.newerRelation(context.key, feed.value, asked)
-                        val relation = newer ?: answer.encoded()
+                        val relation = newer ?: answer.encoded(context)
                         if (newer == null) dao.journal.related(context.key, feed.value, relation, asked)
                         dao.setSocial(listOf(row.copy(relation = relation)))
                         // The rows of a search show the same person.
@@ -752,7 +767,7 @@ class SocialRepository @Inject constructor(
                     for (result in results) {
                         person(result)
                         val row = rows.last()
-                        rows[rows.lastIndex] = row.copy(relation = relations[row.id]?.encoded())
+                        rows[rows.lastIndex] = row.copy(relation = relations[row.id]?.encoded(context))
                     }
                     null
                 }
@@ -930,7 +945,7 @@ class SocialRepository @Inject constructor(
     ): TimelineLoad = request(context) { client ->
         val relation = client.manageCommunity(feed.kind, action, key)
         accounts.writeIfSignedIn(context) {
-            relation?.let { relationship(context, it, null) }
+            relation?.let { relationship(context, it, null, (action as? CommunityAction.Subscribe)?.subscribe) }
             applyChange(context, feed, action)
         }
         when (action) {

@@ -15,4 +15,5 @@
     <string name="outbox_discard_title">放弃这条帖子？</string>
     <string name="outbox_discard_message">其文字和附件将从此设备移除。</string>
     <string name="outbox_action_failed">服务器未接受此操作。</string>
+    <string name="outbox_status">账号状态与申诉</string>
 </resources>

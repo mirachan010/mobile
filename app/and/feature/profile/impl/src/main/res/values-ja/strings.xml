@@ -91,14 +91,4 @@
     <string name="community_expired_help">期限が切れています。新しい日時か「無期限」を選んでください。</string>
     <string name="community_next">次へ</string>
     <string name="community_time">時刻を選ぶ</string>
-    <string name="moderation_browser">アカウントの状態をブラウザーで見る</string>
-    <string name="moderation_refusal_help">投稿が拒否された決定に対して、異議を申し立てられます。</string>
-    <string name="moderation_active">適用中</string>
-    <string name="moderation_expired">期間終了</string>
-    <string name="moderation_state_lifted">解除済み</string>
-    <string name="moderation_pending">審査中</string>
-    <string name="moderation_upheld">決定を維持</string>
-    <string name="moderation_withdrawn">決定を取り消し</string>
-    <string name="moderation_send">送信</string>
-    <string name="moderation_bad_id">決定IDの形式が正しくありません。</string>
 </resources>

@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Ajoutez une description à chaque pièce jointe avant de publier.</string>
     <string name="compose_redraft">Supprimer et réécrire</string>
     <string name="compose_redraft_confirm">Supprimer la publication d’origine et rouvrir son contenu dans l’éditeur ? Les réponses et les réactions ne seront pas reprises dans une nouvelle publication.</string>
-    <string name="compose_appeal">Demander un réexamen</string>
-    <string name="compose_appeal_confirm">Envoyer à la modération le texte de la publication refusée et votre explication ?</string>
-    <string name="compose_appealed">Réexamen demandé</string>
-    <string name="compose_reason">Motif de la demande de réexamen</string>
     <string name="compose_autosaved">Brouillon enregistré sur le serveur</string>
     <string name="compose_autosave_failed">Échec de l’enregistrement sur le serveur. Votre article est conservé sur cet appareil.</string>
     <string name="compose_center">Centrer l’aperçu</string>

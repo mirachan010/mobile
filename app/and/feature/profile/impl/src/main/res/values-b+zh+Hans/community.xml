@@ -69,4 +69,5 @@
     <string name="community_open_room">打开语音房间</string>
     <string name="community_open_event">打开活动</string>
     <string name="community_favourites">喜欢</string>
+    <string name="community_close">关闭</string>
 </resources>

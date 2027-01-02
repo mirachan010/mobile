@@ -61,9 +61,6 @@
     <string name="notice_move_blocking">新しいアカウントをブロックしているため、フォローしていません。</string>
     <string name="notice_move_blocked">新しいアカウントにブロックされているため、フォローしていません。</string>
     <string name="notice_move_muted">引っ越し先のサーバーをミュートしているため、フォローしていません。</string>
-    <string name="notice_appeal_pending">異議申し立ては審査中です。</string>
-    <string name="notice_appeal_upheld">決定は変わりませんでした。</string>
-    <string name="notice_appeal_overturned">決定は取り消されました。</string>
     <string name="notice_emoji_approved">承認されました</string>
     <string name="notice_emoji_rejected">却下されました</string>
     <string name="notice_emoji_withdrawn">取り下げられました</string>
@@ -75,8 +72,8 @@
     <string name="notice_severed_account">アカウントが凍結されました。</string>
     <string name="notice_severed_allowlist">ご利用のサーバーは、承認したサーバーとだけ接続するようになりました。</string>
     <string name="notice_planned">%1$sに投稿する予定でした。</string>
-    <string name="notice_until">%1$sまで</string>
     <string name="notice_pay_by">%1$sまでにお支払い方法を更新してください。</string>
     <string name="notice_plan_ends">%1$sに終了</string>
     <string name="notice_closes">終了日：%1$s</string>
+    <string name="notifications_status">アカウントの状態と異議申し立て</string>
 </resources>

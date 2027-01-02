@@ -19,4 +19,5 @@
     <string name="outbox_discard_title">Abandonner cette publication ?</string>
     <string name="outbox_discard_message">Son texte et ses pièces jointes seront supprimés de cet appareil.</string>
     <string name="outbox_action_failed">Le serveur n’a pas accepté cette action.</string>
+    <string name="outbox_status">État du compte et contestations</string>
 </resources>

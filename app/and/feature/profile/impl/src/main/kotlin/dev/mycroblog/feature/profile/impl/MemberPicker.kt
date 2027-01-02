@@ -85,7 +85,7 @@ internal fun MemberPicker(reader: ReaderContext, members: SocialFeed, model: Soc
                     title = { Text(stringResource(R.string.community_add)) },
                     navigationIcon = {
                         IconButton(onClick = finish) {
-                            Icon(Icons.Filled.Close, stringResource(R.string.moderation_close))
+                            Icon(Icons.Filled.Close, stringResource(R.string.community_close))
                         }
                     },
                 )

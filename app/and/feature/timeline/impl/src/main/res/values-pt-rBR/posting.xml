@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Adicione uma descrição a cada anexo antes de publicar.</string>
     <string name="compose_redraft">Excluir e refazer</string>
     <string name="compose_redraft_confirm">Excluir o post original e reabrir o conteúdo no editor? As respostas e reações não passarão para um novo post.</string>
-    <string name="compose_appeal">Solicitar revisão</string>
-    <string name="compose_appeal_confirm">Enviar à moderação o texto do post recusado e sua explicação?</string>
-    <string name="compose_appealed">Revisão solicitada</string>
-    <string name="compose_reason">Motivo da revisão</string>
     <string name="compose_autosaved">Rascunho salvo no servidor</string>
     <string name="compose_autosave_failed">Falha ao salvar no servidor. Seu artigo está guardado neste dispositivo.</string>
     <string name="compose_center">Centralizar prévia</string>

@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Add a description to each attachment before posting.</string>
     <string name="compose_redraft">Delete and redraft</string>
     <string name="compose_redraft_confirm">Delete the original post and reopen its content in the editor? Replies and reactions will remain separate from any new post.</string>
-    <string name="compose_appeal">Request review</string>
-    <string name="compose_appeal_confirm">Send the refused post text and your explanation to the moderators?</string>
-    <string name="compose_appealed">Review requested</string>
-    <string name="compose_reason">Reason for review</string>
     <string name="compose_autosaved">Draft saved on the server</string>
     <string name="compose_autosave_failed">Server save failed. Your article is kept on this device.</string>
     <string name="compose_center">Center preview</string>

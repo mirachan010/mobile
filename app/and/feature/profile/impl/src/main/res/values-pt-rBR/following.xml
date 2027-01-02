@@ -6,4 +6,5 @@
     <string name="community_federation">Seu servidor não permite seguir novas contas de outros servidores.</string>
     <string name="community_hide_boosts">Ocultar impulsos no Início</string>
     <string name="community_show_boosts">Mostrar impulsos no Início</string>
+    <string name="community_subscribe_waiting">Notificar publicações após a aceitação</string>
 </resources>

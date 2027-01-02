@@ -18,4 +18,5 @@
     <string name="outbox_discard_title">Discard this post?</string>
     <string name="outbox_discard_message">Its text and attachments are removed from this device.</string>
     <string name="outbox_action_failed">The server did not accept this action.</string>
+    <string name="outbox_status">Account status and appeals</string>
 </resources>

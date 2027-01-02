@@ -19,4 +19,5 @@
     <string name="outbox_discard_title">Descartar este post?</string>
     <string name="outbox_discard_message">O texto e os anexos são removidos deste dispositivo.</string>
     <string name="outbox_action_failed">O servidor não aceitou esta ação.</string>
+    <string name="outbox_status">Status da conta e recursos</string>
 </resources>

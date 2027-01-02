@@ -11,10 +11,6 @@
     <string name="compose_alt_required">投稿する前にすべての添付ファイルに説明を追加してください。</string>
     <string name="compose_redraft">削除して書き直す</string>
     <string name="compose_redraft_confirm">元の投稿を削除して、内容を編集画面で開き直しますか？返信やリアクションは新しい投稿に引き継がれません。</string>
-    <string name="compose_appeal">再審査を依頼</string>
-    <string name="compose_appeal_confirm">拒否された投稿の本文とあなたの説明をモデレーターに送信しますか？</string>
-    <string name="compose_appealed">再審査を依頼しました</string>
-    <string name="compose_reason">再審査を依頼する理由</string>
     <string name="compose_autosaved">下書きをサーバーに保存しました</string>
     <string name="compose_autosave_failed">サーバーに保存できませんでした。記事はこの端末に保存されています。</string>
     <string name="compose_center">焦点を中央に戻す</string>

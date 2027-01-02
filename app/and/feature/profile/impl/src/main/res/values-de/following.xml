@@ -6,4 +6,5 @@
     <string name="community_federation">Dein Server erlaubt es nicht, neuen Konten auf anderen Servern zu folgen.</string>
     <string name="community_hide_boosts">Boosts auf der Startseite ausblenden</string>
     <string name="community_show_boosts">Boosts auf der Startseite anzeigen</string>
+    <string name="community_subscribe_waiting">Nach der Annahme über Beiträge benachrichtigen</string>
 </resources>

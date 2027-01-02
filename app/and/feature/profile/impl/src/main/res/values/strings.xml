@@ -98,14 +98,4 @@
     <string name="community_expired_help">Expired. Choose a new date, or Never.</string>
     <string name="community_next">Next</string>
     <string name="community_time">Choose a time</string>
-    <string name="moderation_browser">Account status in browser</string>
-    <string name="moderation_refusal_help">You can appeal against a decision that refused one of your posts.</string>
-    <string name="moderation_active">In effect</string>
-    <string name="moderation_expired">Expired</string>
-    <string name="moderation_state_lifted">Lifted</string>
-    <string name="moderation_pending">Under review</string>
-    <string name="moderation_upheld">Decision upheld</string>
-    <string name="moderation_withdrawn">Decision overturned</string>
-    <string name="moderation_send">Submit</string>
-    <string name="moderation_bad_id">This is not a decision ID.</string>
 </resources>

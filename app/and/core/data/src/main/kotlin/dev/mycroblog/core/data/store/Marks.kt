@@ -51,3 +51,9 @@ class MarksMigration : AutoMigrationSpec {
         connection.execSQL("DELETE FROM posts WHERE (context, id) IN ($marked)")
     }
 }
+
+/** Earlier versions kept the moderators' decisions, and the unsent appeal that someone wrote, in feeds of their own. */
+class AppealMigration : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) =
+        connection.execSQL("DELETE FROM social WHERE feed IN ('MODERATION', 'REFUSAL_DRAFT')")
+}

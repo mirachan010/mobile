@@ -69,4 +69,5 @@
     <string name="community_open_room">Sprachraum öffnen</string>
     <string name="community_open_event">Event öffnen</string>
     <string name="community_favourites">Favoriten</string>
+    <string name="community_close">Schließen</string>
 </resources>

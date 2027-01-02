@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Añade una descripción a cada archivo adjunto antes de publicar.</string>
     <string name="compose_redraft">Eliminar y reescribir</string>
     <string name="compose_redraft_confirm">¿Eliminar la publicación original y volver a abrir su contenido en el editor? Las respuestas y reacciones no pasarán a la nueva publicación.</string>
-    <string name="compose_appeal">Solicitar revisión</string>
-    <string name="compose_appeal_confirm">¿Enviar el texto de la publicación rechazada y tu explicación al equipo de moderación?</string>
-    <string name="compose_appealed">Revisión solicitada</string>
-    <string name="compose_reason">Motivo de la revisión</string>
     <string name="compose_autosaved">Borrador guardado en el servidor</string>
     <string name="compose_autosave_failed">No se pudo guardar en el servidor. Tu artículo se conserva en este dispositivo.</string>
     <string name="compose_center">Centrar vista previa</string>

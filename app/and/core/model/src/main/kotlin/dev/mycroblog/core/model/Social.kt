@@ -71,7 +71,15 @@ data class SocialRelation(
     val subscribed: Boolean = false,
     val followedBy: Boolean = false,
     val showBoosts: Boolean = true,
-)
+    /**
+     * Whether the reader asked for notifications of the posts together with a follow that still waits for the account's
+     * server. The server tells of them only once it has that answer, so this is what the app remembers.
+     */
+    val subscriptionAsked: Boolean = false,
+) {
+    /** Whether the reader can ask to hear of the posts of an account, which has to be followed when it is [remote]. */
+    fun offersSubscription(remote: Boolean) = !blocking && (!remote || following || requested)
+}
 
 data class SocialProfile(
     val account: Account,

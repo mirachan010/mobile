@@ -69,4 +69,5 @@
     <string name="community_open_room">Ouvrir le salon vocal</string>
     <string name="community_open_event">Ouvrir l’événement</string>
     <string name="community_favourites">Favoris</string>
+    <string name="community_close">Fermer</string>
 </resources>

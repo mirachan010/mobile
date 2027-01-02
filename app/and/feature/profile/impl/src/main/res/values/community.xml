@@ -69,4 +69,5 @@
     <string name="community_open_room">Open voice room</string>
     <string name="community_open_event">Open event</string>
     <string name="community_favourites">Favourites</string>
+    <string name="community_close">Close</string>
 </resources>

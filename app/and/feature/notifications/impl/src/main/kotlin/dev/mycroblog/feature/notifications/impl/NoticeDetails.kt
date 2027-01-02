@@ -54,13 +54,6 @@ private fun reasonOf(type: String, reason: String?): Int? = when (type) {
         else -> null
     }
 
-    "moderation_notice", "appeal_decided", "hook_appeal_decided" -> when (reason) {
-        "pending" -> R.string.notice_appeal_pending
-        "upheld" -> R.string.notice_appeal_upheld
-        "overturned" -> R.string.notice_appeal_overturned
-        else -> null
-    }
-
     "custom_emoji_request_decided" -> when (reason) {
         "approved" -> R.string.notice_emoji_approved
         "rejected" -> R.string.notice_emoji_rejected
@@ -88,8 +81,6 @@ private fun reasonOf(type: String, reason: String?): Int? = when (type) {
 
 private fun dateOf(type: String, details: NotificationDetails): Int? = when (type) {
     "scheduled_status_failed" -> R.string.notice_planned
-
-    "moderation_notice" -> R.string.notice_until
 
     "supporter_payment_failed" -> R.string.notice_pay_by
 

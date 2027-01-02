@@ -350,14 +350,17 @@ internal suspend fun HttpClient.manageCommunity(kind: SocialKind, action: Commun
 
         is CommunityAction.Subscribe -> {
             val id = UUID.fromString(action.id)
-            return if (action.subscribe) {
-                users.subscribeAccount(
-                    id,
-                    key,
-                ).socialResult()
-            } else {
-                users.unsubscribeAccount(id, key).socialResult()
+            if (!action.subscribe) return users.unsubscribeAccount(id, key).socialResult()
+            if (action.withRequest) {
+                // The other server may have answered since the profile was read.
+                val current = users.getRelationships(listOf(id)).socialResult().items.first { it.id == id }
+                if (current.following != true) {
+                    // Without a request, the follow endpoint would start a follow.
+                    if (current.requested != true) return current
+                    return users.followAccount(FollowAccountRequest(notify = true), id, key).socialResult()
+                }
             }
+            return users.subscribeAccount(id, key).socialResult()
         }
 
         is CommunityAction.RemoveFollower -> return users.removeFollower(UUID.fromString(action.id), key).socialResult()

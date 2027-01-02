@@ -69,4 +69,5 @@
     <string name="community_open_room">開啟語音聊天室</string>
     <string name="community_open_event">開啟活動</string>
     <string name="community_favourites">最愛</string>
+    <string name="community_close">關閉</string>
 </resources>

@@ -70,4 +70,5 @@
     <string name="community_open_room">ボイスルームを開く</string>
     <string name="community_open_event">イベントを開く</string>
     <string name="community_favourites">お気に入り</string>
+    <string name="community_close">閉じる</string>
 </resources>

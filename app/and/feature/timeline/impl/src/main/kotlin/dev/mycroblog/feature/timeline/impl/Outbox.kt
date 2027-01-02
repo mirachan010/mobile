@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -36,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -58,7 +60,6 @@ import dev.mycroblog.core.designsystem.rowDialogs
 import dev.mycroblog.core.model.ActionKind
 import dev.mycroblog.core.model.DeliveryKind
 import dev.mycroblog.core.model.DraftMedia
-import dev.mycroblog.core.model.Moderation
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PendingAction
 import dev.mycroblog.core.model.PostFailure
@@ -72,7 +73,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 
 /** What waits to reach the server, and what did not. A tapped favourite shows on its own button, unless it failed. */
 data class OutboxState(val posts: List<OutgoingPost> = emptyList(), val actions: List<PendingAction> = emptyList()) {
@@ -86,11 +86,8 @@ data class OutboxState(val posts: List<OutgoingPost> = emptyList(), val actions:
 }
 
 @HiltViewModel
-class OutboxViewModel @Inject constructor(
-    private val outbox: PostOutbox,
-    private val actions: SocialActions,
-    val moderation: Moderation,
-) : ViewModel() {
+class OutboxViewModel @Inject constructor(private val outbox: PostOutbox, private val actions: SocialActions) :
+    ViewModel() {
     var failed by mutableStateOf(false)
         private set
 
@@ -209,12 +206,7 @@ private val DeliveryKind.label: Int
         DeliveryKind.DELETE_DRAFT -> R.string.outbox_deleting
     }
 
-/** The refusal to appeal against, with the text of its post. */
-@Serializable
-private data class Appealing(val refusal: String, val text: String)
-
 private val DiscardQuestion = rowDialogKind<String>("discard")
-private val AppealForm = rowDialogKind<Appealing>("appeal")
 
 /** What the rows of the queue open. */
 @Composable
@@ -232,9 +224,6 @@ internal fun OutgoingDialogs(context: ReaderContext, viewModel: OutboxViewModel)
             onDismiss = close,
         )
     }
-    RowDialog(AppealForm) { about, close ->
-        AppealDialog(viewModel.moderation, context, about.refusal, about.text, close)
-    }
 }
 
 /** One post of the queue: how far it is and a way to stop it, or why it was not sent and what to do about it. */
@@ -248,6 +237,7 @@ internal fun OutgoingRow(
 ) {
     val failure = post.failure
     val dialogs = rowDialogs()
+    val browser = LocalUriHandler.current
     // A draft to delete is not one to write on.
     val editable = failure != null && post.delivery.kind != DeliveryKind.DELETE_DRAFT
     val open = {
@@ -295,9 +285,10 @@ internal fun OutgoingRow(
             } else {
                 OverflowMenu(
                     listOfNotNull(
+                        // Only the server takes an appeal. It has no page for a refusal by its id, as it has for an action.
                         post.draft.refusalId?.let {
-                            MenuAction(stringResource(R.string.compose_appeal)) {
-                                dialogs.open(AppealForm, Appealing(it, post.draft.text))
+                            MenuAction(stringResource(R.string.outbox_status), Icons.AutoMirrored.Outlined.OpenInNew) {
+                                browser.openUri("${context.origin}/settings/account/status")
                             }
                         },
                         MenuAction(stringResource(R.string.compose_discard), destructive = true) {
