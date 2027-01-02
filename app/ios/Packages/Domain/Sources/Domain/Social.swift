@@ -93,6 +93,14 @@ public struct PostPoll: Codable, Hashable, Sendable {
 public enum ProfileScope: Hashable, Sendable, Codable {
     case posts, replies, media, links, articles
     case tagged(String)
+
+    /// Whether the list has boosts beside the account's own posts, which can then be left out.
+    public var hasBoosts: Bool {
+        switch self {
+        case .posts, .replies, .media, .links: true
+        case .articles, .tagged: false
+        }
+    }
 }
 
 public enum SocialFeed: Hashable, Sendable, Codable {
@@ -101,8 +109,10 @@ public enum SocialFeed: Hashable, Sendable, Codable {
     case followedAccounts(String)
     case posts(String)
     case tags(String)
+    /// What a page of the web is here: a post, or else an account.
+    case address(String)
     case hashtag(String)
-    case accountPosts(String, ProfileScope = .posts)
+    case accountPosts(String, ProfileScope = .posts, boosts: Bool = true)
     case followers(String)
     case following(String)
     case bookmarks, favourites, conversations
@@ -342,8 +352,9 @@ extension FeedService {
 /// What the store keeps of an account besides its feeds.
 public enum SocialRecordKind: String, Sendable, Hashable {
     case relationship, profile, lists, tags, filters, announcements
-    /// One event by its ID, and the lists of the upcoming ones, of the past ones and of those the reader organizes.
-    case event, events, pastEvents, ownEvents
+    /// One event by its ID, and the lists of the upcoming ones, of the past ones and of those the reader organizes
+    /// or organized.
+    case event, events, pastEvents, ownEvents, ownPastEvents
     /// The open voice rooms, and those that the reader hosted.
     case voiceRooms, pastVoiceRooms
     /// What waits for the reader's answer.

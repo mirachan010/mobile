@@ -15,8 +15,20 @@ struct EventsScreen: View {
             if let client {
                 EventList(
                     client: client, feeds: session.social(in: account.context)?.feeds,
-                    reader: account.accountID, scope: $scope
-                )
+                    query: scope.query(for: account.accountID), records: scope.records, empty: scope.empty
+                ) {
+                    Picker("Show Events", selection: $scope) {
+                        ForEach(EventScope.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .listFilter()
+                    .id(TabListAnchor.start)
+                    if scope == .organizing {
+                        NavigationLink(value: SocialRoute.organizedEvents(account.accountID, ended: true)) {
+                            Label("Past Events You Organized", systemImage: "clock.arrow.circlepath")
+                        }
+                    }
+                }
                 .id(scope)
                 .toolbar {
                     if account.createsEvents != false {
@@ -44,8 +56,18 @@ struct EventsScreen: View {
     }
 }
 
-private enum EventScope: CaseIterable {
+/// What a list of events asks for: those of one organizer or of everyone, ahead or over.
+struct EventQuery: Hashable {
+    var organizer: String?
+    var ended = false
+}
+
+enum EventScope: CaseIterable {
     case upcoming, past, organizing
+
+    func query(for reader: String) -> EventQuery {
+        EventQuery(organizer: self == .organizing ? reader : nil, ended: self == .past)
+    }
 
     var title: LocalizedStringKey {
         switch self {
@@ -72,26 +94,65 @@ private enum EventScope: CaseIterable {
     }
 }
 
-private struct EventList: View {
+/// The events that one account organizes, which its profile leads to.
+struct OrganizedEventsScreen: View {
+    let session: ReaderSession
+    let account: SignedInAccount
+    let organizer: String
+    @State var ended: Bool
+
+    var body: some View {
+        Group {
+            if let client = (session.accountManager as? any EventAccounts)?.eventService(for: account) {
+                EventList(
+                    client: client, feeds: session.social(in: account.context)?.feeds,
+                    query: EventQuery(organizer: organizer, ended: ended),
+                    records: Self.records(own: organizer == account.accountID, ended: ended),
+                    empty: ended ? "No Past Events" : "No Upcoming Events"
+                ) {
+                    Picker("Show Events", selection: $ended) {
+                        Text("Upcoming").tag(false)
+                        Text("Past").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listFilter()
+                    .id(TabListAnchor.start)
+                }
+                .id(ended)
+            } else {
+                ContentUnavailableView("Events Unavailable", systemImage: "calendar.badge.exclamationmark")
+            }
+        }
+        .navigationTitle("Events")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Where the store keeps the list. It has one of the reader's own events, and none for each other account.
+    static func records(own: Bool, ended: Bool) -> SocialRecordKind? {
+        guard own else { return nil }
+        return ended ? .ownPastEvents : .ownEvents
+    }
+}
+
+private struct EventList<Header: View>: View {
     let client: any EventService
     let feeds: (any SocialFeeds)?
-    let reader: String
-    @Binding var scope: EventScope
+    let query: EventQuery
+    /// The list of the store that shows until the server answers, where there is one.
+    let records: SocialRecordKind?
+    let empty: LocalizedStringKey
+    @ViewBuilder let header: () -> Header
     @State private var rows = PagedRows<EventInfo>()
     /// When the newest of the pages was asked for. An event that changed since is not written over.
     @State private var asked = Date.now
     @Environment(\.keptScreen) private var kept
 
-    private var stored: StoredRows<EventInfo> { StoredRows(scope.records) }
+    private var stored: StoredRows<EventInfo>? { records.map { StoredRows($0) } }
+    private var name: String { stored?.name ?? "events \(query.organizer ?? "") \(query.ended)" }
 
     var body: some View {
         AlignedList {
-            Picker("Show Events", selection: $scope) {
-                ForEach(EventScope.allCases, id: \.self) { Text($0.title) }
-            }
-            .pickerStyle(.segmented)
-            .listFilter()
-            .id(TabListAnchor.start)
+            header()
             ForEach(rows.items) { event in
                 NavigationLink(value: SocialRoute.event(event.id)) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -105,13 +166,13 @@ private struct EventList: View {
                 }
                 .keepsRow(event.id)
             }
-            PageFooter(rows: rows, empty: scope.empty, symbol: "calendar", place: .below, load: load)
+            PageFooter(rows: rows, empty: empty, symbol: "calendar", place: .below, load: load)
         }
         .listStyle(.plain)
         .scrollOnTabReselection(to: TabListAnchor.start)
-        .keepsPlace(in: stored.name, rows: rows.items.map(\.id), loaded: rows.pages > 0, pages: rows.pages)
+        .keepsPlace(in: name, rows: rows.items.map(\.id), loaded: rows.pages > 0, pages: rows.pages)
         .task {
-            await rows.show(stored, of: feeds, pages: kept.place(in: stored.name)?.pages)
+            if let stored { await rows.show(stored, of: feeds, pages: kept.place(in: name)?.pages) }
             await load(false)
         }
         .refreshable { await load(false) }
@@ -121,10 +182,10 @@ private struct EventList: View {
         if !more { asked = .now }
         await rows.load(more: more) {
             try await client.events(
-                organizer: scope == .organizing ? reader : nil, ended: scope == .past, cursor: $0)
+                organizer: query.organizer, ended: query.ended, cursor: $0)
         }
         guard rows.error == nil, !Task.isCancelled, let feeds else { return }
-        await rows.save(stored, to: feeds)
+        if let stored { await rows.save(stored, to: feeds) }
         try? await feeds.save(
             rows.items.map { SocialRecord(id: $0.id, value: $0) }, as: .event, replacing: false,
             unlessSavedSince: asked)

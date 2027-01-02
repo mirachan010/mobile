@@ -55,9 +55,7 @@
 "%lld yes · %lld maybe · %lld no" = "参加%lld人 · 未定%lld人 · 不参加%lld人";
 "1 day" = "1日";
 "1 hour" = "1時間";
-"1 week" = "1週間";
 "30 days" = "30日";
-"5 minutes" = "5分";
 "A boost needs approval from the author." = "ブーストには投稿者の承認が必要です。";
 "A newer draft exists on the server. Your edits are still on this device." = "サーバーに新しい下書きがあります。編集中の内容はこのデバイスに残っています。";
 "This article has changed on the server. Your edits are still on this device." = "サーバーの記事が変更されています。編集中の内容はこのデバイスに残っています。";
@@ -110,6 +108,7 @@
 "All Readers" = "すべての読者";
 "All posts tagged #%@" = "#%@ の投稿一覧";
 "All" = "すべて";
+"All Events" = "すべてのイベント";
 "Allow Multiple Choices" = "複数選択を許可";
 "Allow Speaking" = "発言を許可";
 "Allow adding photos in Settings to save media." = "メディアを保存するには、設定で写真の追加を許可してください。";
@@ -136,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "誰でも閲覧できます。公開タイムラインには表示されません。";
 "App Language in iOS Settings" = "iOSの設定でアプリの言語を変更";
 "App Settings" = "アプリ設定";
+"Appeal" = "異議申し立て";
+"Appeal in the browser?" = "ブラウザで異議を申し立てますか？";
 "Appearance" = "外観";
 "Applies to every account on this device. The app itself still lists all notifications." = "このデバイスのすべてのアカウントに適用されます。アプリ内の一覧にはすべての通知が表示されます。";
 "Apply To" = "適用先";
@@ -224,6 +225,7 @@
 "Choose media files totaling at most 512 MiB." = "メディアの合計サイズを512 MiB以下にしてください。";
 "Choose up to four media files." = "メディアは4件まで選択できます。";
 "Choose" = "選択";
+"Choose a different time for each reminder." = "リマインダーごとに違う時間を選んでください。";
 "Choose a PNG, GIF or WebP image." = "PNG、GIF、WebPのいずれかの画像を選択してください。";
 "Choose Another Image" = "別の画像を選択";
 "Choose Image" = "画像を選択";
@@ -246,6 +248,7 @@
 "Content warning" = "閲覧注意";
 "Content warning: %@" = "閲覧注意：%@";
 "Copy Link" = "リンクをコピー";
+"Copy Text and Open" = "テキストをコピーして開く";
 "Could Not Capture Photo" = "写真を撮影できませんでした";
 "Could Not Complete Action" = "操作を完了できませんでした";
 "Could Not Delete Filter" = "フィルターを削除できませんでした";
@@ -295,9 +298,11 @@
 "Custom emoji requests" = "カスタム絵文字の追加申請";
 "Customize Account Default" = "アカウントの既定値をカスタマイズ";
 "Customize Navigation" = "ナビゲーションをカスタマイズ";
+"Custom…" = "カスタム…";
 "DMs" = "DM";
 "Dark" = "ダーク";
 "Date Poll Open" = "日程投票を受付中";
+"Days" = "日";
 "Date Poll" = "日程投票";
 "Deactivate Account" = "アカウントを無効化";
 "Decision Overturned" = "措置を取り消し";
@@ -398,7 +403,9 @@
 "Field name" = "項目名";
 "Field value" = "値";
 "Filter name" = "フィルター名";
+"Filter Posts" = "投稿を絞り込む";
 "Find" = "検索";
+"Finds the post or the account at this address, also on another server." = "このアドレスの投稿やアカウントを、ほかのサーバーのものも含めて探します。";
 "Focal Point" = "切り抜きの中心";
 "Follow Back" = "フォローバック";
 "Follow Hashtag" = "ハッシュタグをフォロー";
@@ -440,6 +447,7 @@
 "Host access revoked" = "ホストの権限が取り消されました";
 "Host did not arrive" = "ホストが参加しませんでした";
 "Host lost connection" = "ホストの接続が切れました";
+"Hours" = "時間";
 "Host" = "ホスト";
 "Illegal Content" = "違法なコンテンツ";
 "Image" = "画像";
@@ -448,6 +456,7 @@
 "In the App" = "アプリ内";
 "In the Room" = "参加中";
 "In timelines" = "タイムラインでの表示";
+"Include Boosts" = "ブーストを含める";
 "In the App and by Email" = "アプリ内とメール";
 "Include each recipient’s @handle in your message." = "メッセージに宛先全員のユーザー名（@から始まる名前）を含めてください。";
 "Insert Image" = "画像を挿入";
@@ -462,6 +471,7 @@
 "Invited Only" = "招待された人のみ";
 "Invited" = "招待済み";
 "It comes back when a new message arrives." = "新しいメッセージが届くと、また表示されます。";
+"It may have been deleted, or not be visible to you." = "削除されたか、あなたには表示されない投稿かもしれません。";
 "It waited a day for you to sign in again." = "再ログインを1日待ちましたが、送信できませんでした。";
 "Its text and media are deleted from this device." = "本文とメディアがこの端末から削除されます。";
 "Join with Microphone Off" = "マイクをオフにして参加";
@@ -506,6 +516,7 @@
 "Local" = "ローカル";
 "Locked" = "承認制";
 "Look up" = "検索";
+"Look Up" = "探す";
 "Looking up %@…" = "%@を検索中…";
 "Lower Hand" = "手を下ろす";
 "Make Co-host" = "共同ホストにする";
@@ -541,6 +552,7 @@
 "Microphone off" = "マイクがオフ";
 "Microphone on" = "マイクがオン";
 "Migration" = "アカウント移行";
+"Minutes" = "分";
 "Moderation appeals" = "モデレーションへの異議申し立て";
 "Moderation notices" = "モデレーションに関するお知らせ";
 "Moderation" = "モデレーション";
@@ -614,6 +626,7 @@
 "No participants joined" = "参加者はいませんでした";
 "No Participants to Show" = "表示する参加者はいません";
 "No permitted audience is available for this post." = "この投稿に設定できる公開範囲がありません。";
+"No Post at This Address" = "このアドレスに投稿はありません";
 "No Posts to Show" = "表示する投稿はありません";
 "No Results" = "該当する結果はありません";
 "No Rooms with This Hashtag" = "このハッシュタグのルームはありません";
@@ -670,6 +683,7 @@
 "Only readers of this event’s board can see your post." = "このイベントの掲示板を閲覧できる人にのみ表示されます。";
 "Only you can read this note." = "このメモは自分だけが読めます。";
 "Open %@" = "%@を開く";
+"Open an Address" = "アドレスを開く";
 "Open Media %lld" = "メディア%lldを開く";
 "Open Media" = "メディアを開く";
 "Open My Post" = "自分の投稿を開く";
@@ -678,6 +692,7 @@
 "Open Rooms" = "開催中のルーム";
 "Open Settings" = "設定を開く";
 "Open Voice Room" = "ボイスルームを開く";
+"Open Without Copying" = "コピーせずに開く";
 "Open in Browser" = "ブラウザで開く";
 "Open mycroblog and sign in before sharing a post." = "共有するにはmycroblogを開いてログインしてください。";
 "Open mycroblog to review the unsent post." = "mycroblogを開いて未送信の投稿を確認してください。";
@@ -700,6 +715,7 @@
 "Passkeys" = "パスキー";
 "Password" = "パスワード";
 "Past" = "終了";
+"Past Events You Organized" = "主催した終了済みのイベント";
 "Pause Animation" = "アニメーションを一時停止";
 "Pause Audio %lld" = "音声%lldを一時停止";
 "Pause Audio" = "音声を一時停止";
@@ -993,6 +1009,7 @@
 "The server could not process an attachment." = "サーバーが添付ファイルを処理できませんでした。";
 "The server decides the settings that you cannot change." = "変更できない項目はサーバーが決めています。";
 "The server did not confirm delivery. Check your timeline before retrying." = "サーバーから送信確認が届きませんでした。再試行の前にタイムラインを確認してください。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "サーバーは拒否した投稿を保存しないため、開いたページでこの投稿の本文の入力を求められます。";
 "The server is closing" = "サーバーが閉鎖されます";
 "The server limits how long posts are kept" = "サーバーで投稿の保存期間が制限されます";
 "The server recorded a new error" = "サーバーで新しいエラーが記録されました";
@@ -1029,6 +1046,7 @@
 "This section is unavailable to this account or app." = "このアカウントまたはアプリでは、この項目を利用できません。";
 "This server does not allow following remote accounts." = "このサーバーでは他のサーバーのアカウントをフォローできません。";
 "This server does not let the app sign in." = "このサーバーではアプリからのログインが許可されていません。";
+"This server does not let you add yourself to a list." = "このサーバーでは、自分自身をリストに追加できません。";
 "This server has reached its voice room limit." = "このサーバーで開けるボイスルームの上限に達しました。";
 "This server may have only some of this account’s posts." = "このサーバーには、このアカウントの投稿の一部しか届いていない場合があります。";
 "This server no longer offers this timeline." = "このサーバーではこのタイムラインの提供が終了しました。";
@@ -1141,6 +1159,7 @@
 "Withdraw this date?" = "この候補日を取り下げますか？";
 "Withdrawn" = "取り下げ済み";
 "Without an Account" = "アカウントなし";
+"Without Boosts" = "ブーストなし";
 "Word or phrase" = "単語またはフレーズ";
 "Words and Phrases" = "単語とフレーズ";
 "World" = "連合";
@@ -1155,7 +1174,7 @@
 "You Are Not Subscribed to Anyone" = "新着投稿の通知を受け取っているアカウントはありません";
 "You are the host" = "あなたはホストです";
 "You block the new account, so you still follow the old one." = "引っ越し先をブロックしているため、元のアカウントのフォローを続けています。";
-"You can add only accounts you follow." = "追加できるのはフォロー中のアカウントだけです。";
+"You can add yourself and the accounts you follow." = "自分自身と、フォロー中のアカウントを追加できます。";
 "You can no longer attend an event" = "イベントに参加できなくなりました";
 "You don’t follow this account." = "フォローしていないアカウントです。";
 "You have no badges." = "バッジはありません。";

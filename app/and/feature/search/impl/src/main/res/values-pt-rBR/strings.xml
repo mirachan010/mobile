@@ -8,9 +8,12 @@
     <string name="search_no_tagged">Nenhum post com #%1$s ainda</string>
     <string name="search_prompt">Busque contas e hashtags</string>
     <string name="search_prompt_posts">Busque contas, hashtags e posts</string>
-    <string name="search_prompt_help">Comece com @ para contas ou # para hashtags.</string>
+    <string name="search_prompt_help">Comece com @ para contas ou # para hashtags. Ou cole o endereço de um post.</string>
     <string name="search_none">Nenhum resultado para “%1$s”</string>
     <string name="search_none_help">Para encontrar alguém de outro servidor, digite o nome de usuário completo e toque em Buscar.</string>
     <string name="search_no_suggestions">Nenhuma sugestão no momento</string>
     <string name="search_clear">Limpar</string>
+    <string name="search_open_address">Abrir este endereço</string>
+    <string name="search_no_address">Nenhum post neste endereço</string>
+    <string name="search_no_address_help">Ele pode ter sido excluído ou não estar visível para você. Também não há nenhuma conta neste endereço.</string>
 </resources>

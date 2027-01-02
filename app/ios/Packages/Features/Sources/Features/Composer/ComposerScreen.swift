@@ -586,9 +586,7 @@ struct ComposerScreen: View {
                     PollEditor(poll: $model.draft.poll)
                 }
                 Section {
-                    if model.draft.eventID == nil && !model.draft.isEdit
-                        && model.draft.visibility != .direct
-                    {
+                    if !model.draft.ruledInteractions.isEmpty {
                         NavigationLink("Interaction Settings") { InteractionEditor(draft: $model.draft) }
                     }
                     LanguagePicker(
@@ -760,7 +758,7 @@ struct ComposerScreen: View {
     private func placement(of attachment: DraftAttachment) -> (() -> Void)? {
         switch attachment {
         case .saved(let media): guard media.fromPost != true, !model.draft.isEdit else { return nil }
-        case .staged(let media): guard media.mimeType.hasPrefix("image/") else { return nil }
+        case .staged(let media): guard media.takesFocus else { return nil }
         }
         return { placing = FocalPoint(source: DraftThumbnail.Source(attachment), attachment: attachment.id) }
     }

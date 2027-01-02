@@ -227,6 +227,47 @@ struct PostingTests {
         #expect(!offline.isUnsent)
     }
 
+    /// A refused post whose decision was read from the store after a restart.
+    private func refused() throws -> (store: PostingStore, draft: PostDraft) {
+        var draft = PostDraft()
+        draft.text = "Refused"
+        draft.language = "en"
+        do {
+            let store = try open()
+            let key = try #require(try store.save(draft, in: account.context, sending: true))
+            try store.update(key) {
+                $0.failed(PostRejection(text: "Against the rules", decisionID: "decision"), now: .now)
+            }
+        }
+        let store = try open()
+        let kept = try #require(try store.writer.read { try StoredPost.read($0).first })
+        #expect(kept.presentation(transfer: 0).appealableDecision == "decision")
+        return (store, draft)
+    }
+
+    @Test func aDecisionOutlivesARestartAndGoesWhenThePostIsSentAgain() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, draft) = try refused()
+        let key = try #require(try store.retry(draft.id, in: account.context))
+        var post = try #require(try store.writer.read { try StoredPost.read($0).first })
+        #expect(post.decisionID == nil && post.presentation(transfer: 0).appealableDecision == nil)
+        // What stops it then is no refusal of that decision.
+        try store.update(key) { $0.failed(TimelineLoadError.problem(title: "Too long", status: 422), now: .now) }
+        post = try #require(try store.writer.read { try StoredPost.read($0).first })
+        #expect(post.isUnsent && post.presentation(transfer: 0).appealableDecision == nil)
+    }
+
+    @Test func aDecisionGoesWhenThePostIsEdited() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, draft) = try refused()
+        let editing = try store.recover(draft.id, in: account.context)
+        #expect(editing.text == draft.text)
+        _ = try store.save(editing, in: account.context, sending: false)
+        let posts = try store.writer.read { try StoredPost.read($0) }
+        #expect(posts.count == 1)
+        #expect(posts.allSatisfy { $0.presentation(transfer: 0).appealableDecision == nil && $0.decisionID == nil })
+    }
+
     @Test func progressCountsTheAttachmentsAndTheOneOnItsWay() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var draft = PostDraft()

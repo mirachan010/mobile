@@ -88,7 +88,7 @@ public final class ShareDelivery: Sendable {
         let client = APIClient(origin: account.origin, session: session, tokens: tokens)
         do {
             if draft.media.isEmpty {
-                _ = try await client.createStatus(draft, mediaIDs: [], key: post.key)
+                try await client.deliver(draft, mediaIDs: [], key: post.key) { inbox.saved(post, as: $0) }
                 inbox.remove(post)
                 return .posted
             }
@@ -149,7 +149,9 @@ public final class ShareDelivery: Sendable {
                 }
                 if ready {
                     guard canFinish() else { return }
-                    _ = try await client.createStatus(post.draft, mediaIDs: mediaIDs, key: post.key)
+                    try await client.deliver(post.draft, mediaIDs: mediaIDs, key: post.key) {
+                        inbox.saved(post, as: $0)
+                    }
                     inbox.remove(post)
                     return
                 }

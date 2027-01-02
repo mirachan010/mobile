@@ -36,7 +36,18 @@ enum class SocialKind {
     FEATURED_TAGS,
 }
 
-enum class ProfileScope { POSTS, REPLIES, MEDIA, LINKS, ARTICLES, TAGGED }
+enum class ProfileScope {
+    POSTS,
+    REPLIES,
+    MEDIA,
+    LINKS,
+    ARTICLES,
+    TAGGED,
+    ;
+
+    /** Whether the list holds boosts, unless it leaves them out. */
+    val hasBoosts: Boolean get() = this != ARTICLES && this != TAGGED
+}
 
 data class SocialFeed(
     val kind: SocialKind,
@@ -46,9 +57,11 @@ data class SocialFeed(
     val resolve: Boolean = false,
     /** Searches only the accounts that the reader follows. A server before 0.4.1 searches all. */
     val followed: Boolean = false,
+    /** Leaves the boosts out of the posts of a profile. */
+    val withoutBoosts: Boolean = false,
 ) {
     val key: String get() = if (kind == SocialKind.PROFILE) {
-        "${kind.name}:$value:$scope:${tag.orEmpty()}"
+        "${kind.name}:$value:$scope:${tag.orEmpty()}${if (withoutBoosts) ":own" else ""}"
     } else {
         val scope = if (resolve) {
             "resolve:"

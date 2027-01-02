@@ -1,19 +1,29 @@
 package dev.mycroblog.feature.profile.impl
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -26,8 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,7 +82,14 @@ internal fun ProfileScreen(
     val lists = ProfileScope.entries.associateWith {
         rememberSaveable(id, tag, it, saver = LazyListState.Saver) { LazyListState() }
     }
-    val feed = SocialFeed(SocialKind.PROFILE, id, scope, tag.takeIf { scope == ProfileScope.TAGGED })
+    var withoutBoosts by rememberSaveable(id) { mutableStateOf(false) }
+    val feed = SocialFeed(
+        SocialKind.PROFILE,
+        id,
+        scope,
+        tag.takeIf { scope == ProfileScope.TAGGED },
+        withoutBoosts = withoutBoosts && scope.hasBoosts,
+    )
     val person = SocialFeed(SocialKind.ACCOUNT, id)
     LaunchedEffect(reader, person) { model.open(reader, person, place = "person") }
     val load = remember(reader, person) { model.load(reader, person) }
@@ -128,17 +149,28 @@ internal fun ProfileScreen(
                         }
                     }
                     stickyHeader(key = "tabs", contentType = "tabs") {
-                        PrimaryScrollableTabRow(scopes.indexOf(scope), edgePadding = 0.dp) {
-                            for (option in scopes) {
-                                Tab(
-                                    selected = scope == option,
-                                    onClick = {
-                                        lists.getValue(option).follow(list)
-                                        scope = option
-                                    },
-                                    text = { Text(scopeLabel(option, tag)) },
-                                )
+                        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PrimaryScrollableTabRow(
+                                    scopes.indexOf(scope),
+                                    Modifier.weight(1f),
+                                    edgePadding = 0.dp,
+                                    divider = {},
+                                ) {
+                                    for (option in scopes) {
+                                        Tab(
+                                            selected = scope == option,
+                                            onClick = {
+                                                lists.getValue(option).follow(list)
+                                                scope = option
+                                            },
+                                            text = { Text(scopeLabel(option, tag)) },
+                                        )
+                                    }
+                                }
+                                PostFilter(withoutBoosts, scope.hasBoosts) { withoutBoosts = it }
                             }
+                            HorizontalDivider()
                         }
                     }
                 },
@@ -146,6 +178,32 @@ internal fun ProfileScreen(
                     model.refresh(reader, person)
                     model.refresh(reader, feed)
                 },
+            )
+        }
+    }
+}
+
+/** The menu beside the tabs, which narrows their lists. Lists that never hold boosts have nothing to leave out. */
+@Composable
+private fun PostFilter(withoutBoosts: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, enabled = enabled) {
+            Icon(
+                Icons.Outlined.FilterList,
+                stringResource(R.string.profile_filter),
+                tint = if (withoutBoosts && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
+        }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.profile_without_boosts)) },
+                onClick = {
+                    open = false
+                    change(!withoutBoosts)
+                },
+                modifier = Modifier.semantics { toggleableState = ToggleableState(withoutBoosts) },
+                trailingIcon = if (withoutBoosts) ({ Icon(Icons.Filled.Check, null) }) else null,
             )
         }
     }

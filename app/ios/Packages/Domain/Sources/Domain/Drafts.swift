@@ -49,12 +49,6 @@ public struct ArticlePreview: Sendable {
     }
 }
 
-public struct AttachmentFocus: Codable, Hashable, Sendable {
-    public var x: Double = 0
-    public var y: Double = 0
-    public init() {}
-}
-
 public struct SavedMedia: Sendable, Hashable, Codable, Identifiable {
     public let id: String
     public var description: String

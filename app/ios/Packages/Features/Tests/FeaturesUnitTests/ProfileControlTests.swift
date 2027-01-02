@@ -66,6 +66,35 @@ struct ProfileControlTests {
         #expect(ProfileScreen.offersFollow(following: true, restricted: true, details: moved))
     }
 
+    // MARK: Posts and events
+
+    @Test func aProfileShowsItsPostsWithOrWithoutBoosts() {
+        for boosts in [true, false] {
+            #expect(
+                ProfileScreen.feed(of: "a", scope: .media, boosts: boosts) == .accountPosts("a", .media, boosts: boosts)
+            )
+        }
+        // Neither list has boosts, so that both choices are one list.
+        for scope in [ProfileScope.articles, .tagged("cats")] {
+            #expect(!scope.hasBoosts)
+            #expect(
+                ProfileScreen.feed(of: "a", scope: scope, boosts: false)
+                    == ProfileScreen.feed(of: "a", scope: scope, boosts: true))
+        }
+    }
+
+    /// Events stay on the server of their organizer.
+    @Test func onlyAnAccountOfThisServerLeadsToItsEvents() {
+        func offers(_ handle: String) -> Bool {
+            ProfileScreen.offersEvents(
+                of: AccountProfile(
+                    account: Account(id: "a", displayName: [], handle: handle, avatar: nil), bio: [], followers: nil,
+                    following: nil, locked: false, sourceName: "", sourceBio: nil))
+        }
+        #expect(offers("@yuki"))
+        #expect(!offers("@yuki@far.example"))
+    }
+
     // MARK: Mute
 
     @Test func onlyAMutedAccountHasAMuteToChange() {

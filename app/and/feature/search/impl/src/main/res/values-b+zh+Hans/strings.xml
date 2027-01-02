@@ -8,9 +8,12 @@
     <string name="search_no_tagged">还没有带 #%1$s 的帖子</string>
     <string name="search_prompt">搜索账号和话题标签</string>
     <string name="search_prompt_posts">搜索账号、话题标签和帖子</string>
-    <string name="search_prompt_help">以 @ 开头搜索账号，以 # 开头搜索话题标签。</string>
+    <string name="search_prompt_help">以 @ 开头搜索账号，以 # 开头搜索话题标签。也可以粘贴帖子的网址。</string>
     <string name="search_none">没有与“%1$s”相关的结果</string>
     <string name="search_none_help">要查找其他服务器上的人，请输入完整用户名，然后按“搜索”。</string>
     <string name="search_no_suggestions">暂无推荐</string>
     <string name="search_clear">清除</string>
+    <string name="search_open_address">打开此网址</string>
+    <string name="search_no_address">此网址没有帖子</string>
+    <string name="search_no_address_help">帖子可能已被删除，或你无权查看。此网址也没有账号。</string>
 </resources>

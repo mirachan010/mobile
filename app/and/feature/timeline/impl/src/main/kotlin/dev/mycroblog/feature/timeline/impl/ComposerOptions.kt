@@ -60,8 +60,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.ChoiceDialog
 import dev.mycroblog.core.designsystem.ConfirmDialog
+import dev.mycroblog.core.designsystem.DurationDialog
 import dev.mycroblog.core.designsystem.LanguageSheet
 import dev.mycroblog.core.designsystem.PersonRow
+import dev.mycroblog.core.designsystem.R as DesignR
 import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.deviceLanguages
 import dev.mycroblog.core.designsystem.languageName
@@ -337,7 +339,10 @@ internal fun ArticleFields(article: ArticleDraft, enabled: Boolean, update: (Art
     )
 }
 
-/** How long a poll can stay open, in seconds. */
+/** How long a poll can stay open, in minutes. */
+internal val POLL_MINUTES = 5..30 * 24 * 60
+
+/** The usual times that a poll stays open, in seconds. */
 private val durations = listOf(300, 3600, 86400, 604800, 2592000)
 
 /** The length of a poll in words. A draft from elsewhere can hold one that the menu does not offer. */
@@ -387,6 +392,7 @@ internal fun PollEditor(poll: EventPoll, enabled: Boolean, update: (EventPoll) -
             TextButton({ options { add("") } }, enabled = enabled) { Text(stringResource(R.string.drafts_add)) }
         }
         var open by rememberSaveable { mutableStateOf(false) }
+        var custom by rememberSaveable { mutableStateOf(false) }
         ExposedDropdownMenuBox(open, { open = it && enabled }) {
             OutlinedTextField(
                 pollDuration(poll.seconds),
@@ -404,7 +410,24 @@ internal fun PollEditor(poll: EventPoll, enabled: Boolean, update: (EventPoll) -
                         update(poll.copy(seconds = seconds))
                     })
                 }
+                DropdownMenuItem(text = { Text(stringResource(DesignR.string.duration_custom)) }, onClick = {
+                    open = false
+                    custom = true
+                })
             }
+        }
+        if (custom) {
+            DurationDialog(
+                title = stringResource(R.string.poll_duration),
+                minutes = (poll.seconds / 60).coerceIn(POLL_MINUTES),
+                range = POLL_MINUTES,
+                name = { pollDuration(it * 60) },
+                onConfirm = {
+                    custom = false
+                    update(poll.copy(seconds = it * 60))
+                },
+                onDismiss = { custom = false },
+            )
         }
         PollSwitch(R.string.drafts_multiple, poll.multiple, enabled) { update(poll.copy(multiple = it)) }
         PollSwitch(R.string.drafts_totals, poll.hideTotals, enabled) { update(poll.copy(hideTotals = it)) }

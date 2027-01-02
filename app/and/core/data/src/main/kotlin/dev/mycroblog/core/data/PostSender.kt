@@ -1,5 +1,6 @@
 package dev.mycroblog.core.data
 
+import dev.mycroblog.core.api.ApiJson
 import dev.mycroblog.core.api.client.DraftsClient
 import dev.mycroblog.core.api.client.EventsClient
 import dev.mycroblog.core.api.client.MediaClient
@@ -20,6 +21,7 @@ import dev.mycroblog.core.api.models.MediaUpdate
 import dev.mycroblog.core.api.models.PollInput
 import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.api.models.StatusMediaItem
+import dev.mycroblog.core.api.models.StatusRejectedProblem
 import dev.mycroblog.core.api.models.Visibility
 import dev.mycroblog.core.api.problem
 import dev.mycroblog.core.data.store.OutboxEntity
@@ -50,7 +52,9 @@ import kotlinx.coroutines.delay
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 
-internal class PostRefused(val failure: PostFailure, val reason: String? = null) : Exception()
+/** The server took no post, for [reason]. Its review gave [decision], by which the author can appeal. */
+internal class PostRefused(val failure: PostFailure, val reason: String? = null, val decision: String? = null) :
+    Exception()
 
 /**
  * Takes the steps of one queued draft. The upload ids, the multipart boundaries, and the key of each step come from the
@@ -318,5 +322,12 @@ private fun NetworkError.refused(): Nothing {
         else -> PostFailure.REJECTED
     }
     val title = problem?.detail ?: problem?.title ?: statusDescription
-    throw PostRefused(failure, title)
+    val decision = if (statusCode == 422 && problem?.type?.endsWith("/status-rejected") == true) {
+        body?.let { raw ->
+            runCatching { ApiJson.decodeFromString<StatusRejectedProblem>(raw).hookDecisionId }.getOrNull()
+        }
+    } else {
+        null
+    }
+    throw PostRefused(failure, title, decision)
 }

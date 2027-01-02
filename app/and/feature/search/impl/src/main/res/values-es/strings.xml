@@ -8,9 +8,12 @@
     <string name="search_no_tagged">Aún no hay publicaciones con #%1$s</string>
     <string name="search_prompt">Busca cuentas y etiquetas</string>
     <string name="search_prompt_posts">Busca cuentas, etiquetas y publicaciones</string>
-    <string name="search_prompt_help">Empieza por @ para buscar cuentas o por # para etiquetas.</string>
+    <string name="search_prompt_help">Empieza por @ para buscar cuentas o por # para etiquetas. O pega la dirección de una publicación.</string>
     <string name="search_none">No hay resultados para “%1$s”</string>
     <string name="search_none_help">Para encontrar a alguien de otro servidor, escribe su nombre de usuario completo y pulsa Buscar.</string>
     <string name="search_no_suggestions">No hay sugerencias por ahora</string>
     <string name="search_clear">Borrar</string>
+    <string name="search_open_address">Abrir esta dirección</string>
+    <string name="search_no_address">No hay ninguna publicación en esta dirección</string>
+    <string name="search_no_address_help">Puede que se haya eliminado o que no puedas verla. Tampoco hay ninguna cuenta en esta dirección.</string>
 </resources>

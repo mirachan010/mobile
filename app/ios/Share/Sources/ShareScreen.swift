@@ -18,6 +18,15 @@ struct ShareScreen: View {
             })
     }
 
+    private func focus(of media: DraftMedia) -> Binding<AttachmentFocus?> {
+        Binding(
+            get: { model.input.draft.media.first { $0.id == media.id }?.focus },
+            set: { point in
+                guard let index = model.input.draft.media.firstIndex(where: { $0.id == media.id }) else { return }
+                model.input.draft.media[index].focus = point
+            })
+    }
+
     var body: some View {
         NavigationStack {
             content
@@ -42,8 +51,10 @@ struct ShareScreen: View {
                         }
                         if case .editing = model.phase {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button("Post") { Task { await model.post() } }
-                                    .disabled(!model.input.canPost || model.preparingLink)
+                                Button(model.input.scheduledAt == nil ? "Post" : "Schedule") {
+                                    Task { await model.post() }
+                                }
+                                .disabled(!model.input.canPost || model.preparingLink)
                             }
                         }
                     }
@@ -84,7 +95,11 @@ struct ShareScreen: View {
             case .editing:
                 editor
             case .sending:
-                ProgressView("Posting…")
+                switch model.sending {
+                case .save: ProgressView("Saving Draft…")
+                case .schedule: ProgressView("Scheduling…")
+                case .publish, nil: ProgressView("Posting…")
+                }
             case .unsent:
                 ContentUnavailableView(
                     "Post Not Sent", systemImage: "exclamationmark.triangle",
@@ -132,6 +147,11 @@ struct ShareScreen: View {
                                         .buttonStyle(.borderless)
                                 }
                                 TextField("Media description", text: description(of: media), axis: .vertical)
+                                if media.takesFocus {
+                                    NavigationLink("Focal Point") {
+                                        ShareFocalPoint(picture: model.previews[media.id], point: focus(of: media))
+                                    }
+                                }
                             }
                         }
                         Toggle(
@@ -140,6 +160,7 @@ struct ShareScreen: View {
                         ).disabled(model.input.draft.hasWarning)
                     }
                 }
+                if model.input.mayHavePoll { SharePoll(poll: $model.input.draft.poll) }
                 Section {
                     Picker("Visibility", selection: $model.input.draft.visibility) {
                         ForEach(model.input.visibilities, id: \.self) { value in
@@ -155,6 +176,16 @@ struct ShareScreen: View {
                             Text(verbatim: LanguageNames.name(of: model.input.draft.language))
                         }
                     }
+                    if !model.input.draft.ruledInteractions.isEmpty {
+                        NavigationLink("Interaction Settings") { ShareInteractions(draft: $model.input.draft) }
+                    }
+                }
+                ShareSchedule(date: $model.input.scheduledAt, limits: model.input.scheduling)
+                Section {
+                    Button("Save Draft on Server", systemImage: "tray.and.arrow.down") {
+                        Task { await model.saveDraft() }
+                    }
+                    .disabled(!model.input.canSaveDraft)
                 }
             }
             // The lines start at the margin of the row, not behind a picture.
@@ -219,6 +250,8 @@ struct ShareScreen: View {
         case .tooLong: "Characters over the limit: \(-(model.input.remaining ?? 0))"
         case .descriptions: "Describe each attachment before posting."
         case .recipient: "Include each recipient’s @handle in your message."
+        case .poll: "Enter two to four distinct choices up to 50 characters each."
+        case .schedule: "Choose another time within the server scheduling window."
         case .unsupported: "This account cannot send the post with these settings."
         }
     }

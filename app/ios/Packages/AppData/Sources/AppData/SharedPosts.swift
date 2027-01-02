@@ -12,6 +12,7 @@ extension PostingStore {
         post.key = share.key
         post.deadline = share.deadline
         post.uploaded = uploaded
+        post.savedServerID = inbox.savedDraft(of: share)
         post.isUnsent = inbox.failed(share) || post.expired(at: .now) || account(share.context)?.needsSignIn == true
         if let problem = inbox.problem(of: share) {
             post.failure = problem.failure

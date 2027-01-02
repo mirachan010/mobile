@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.ChoiceField
+import dev.mycroblog.core.designsystem.DurationDialog
 import dev.mycroblog.core.designsystem.FailureState
 import dev.mycroblog.core.designsystem.FormScreen
 import dev.mycroblog.core.designsystem.LoadingState
@@ -85,6 +86,8 @@ private fun RemindersForm(model: RemindersViewModel, base: EventReminderSettings
             supporting = stringResource(R.string.event_defaults_hint),
         )
         if (defaults) return@FormScreen
+        // The reminder that gets a time of its own.
+        var custom by rememberSaveable { mutableStateOf<Int?>(null) }
         minutes.forEachIndexed { index, value ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChoiceField(
@@ -94,11 +97,26 @@ private fun RemindersForm(model: RemindersViewModel, base: EventReminderSettings
                     { before(it) },
                     { chosen -> minutes = minutes.map { if (it == value) chosen else it } },
                     Modifier.weight(1f),
+                    onCustom = { custom = value },
                 )
                 IconButton({ minutes = minutes - value }) {
                     Icon(Icons.Outlined.Delete, stringResource(R.string.event_remove_reminder, index + 1))
                 }
             }
+        }
+        custom?.let { value ->
+            DurationDialog(
+                title = stringResource(R.string.event_reminder, minutes.indexOf(value) + 1),
+                minutes = value,
+                range = REMINDER_MINUTES,
+                name = { before(it) },
+                onConfirm = { chosen ->
+                    minutes = minutes.map { if (it == value) chosen else it }
+                    custom = null
+                },
+                onDismiss = { custom = null },
+                taken = minutes - value,
+            )
         }
         if (minutes.isEmpty()) Text(stringResource(R.string.event_reminders_off))
         if (minutes.size < MAX_REMINDERS) {
@@ -130,4 +148,7 @@ private const val MINUTES_OF_HOUR = 60
 private const val MINUTES_OF_DAY = 24 * MINUTES_OF_HOUR
 private const val WEEK = 7 * MINUTES_OF_DAY
 private const val MAX_REMINDERS = 3
+
+/** How long before an event a reminder can be. */
+internal val REMINDER_MINUTES = 5..WEEK
 private val PRESETS = listOf(5, 15, 30, MINUTES_OF_HOUR, 3 * MINUTES_OF_HOUR, MINUTES_OF_DAY, WEEK)

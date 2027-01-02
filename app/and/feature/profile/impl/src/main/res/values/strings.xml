@@ -88,7 +88,7 @@
     <string name="community_dismiss_question">Dismiss these notifications?</string>
     <string name="community_search_people">Search for people</string>
     <string name="community_clear">Clear</string>
-    <string name="community_only_followed">Only people you follow can be added to a list.</string>
+    <string name="community_only_followed">You can add yourself and people you follow to a list.</string>
     <string name="community_not_followed">Follow this account to add it</string>
     <string name="community_action">When a post matches</string>
     <string name="community_no_context">Choose at least one place.</string>
@@ -98,4 +98,11 @@
     <string name="community_expired_help">Expired. Choose a new date, or Never.</string>
     <string name="community_next">Next</string>
     <string name="community_time">Choose a time</string>
+    <string name="profile_events">Events</string>
+    <!-- Opens all events that the account organizes, beside the heading of the next ones. -->
+    <string name="profile_all_events">All events</string>
+    <!-- A filter of the posts of a profile: on, it leaves the boosts out. -->
+    <string name="profile_without_boosts">Without boosts</string>
+    <!-- The button beside the tabs of a profile that opens what narrows their lists. -->
+    <string name="profile_filter">Filter posts</string>
 </resources>

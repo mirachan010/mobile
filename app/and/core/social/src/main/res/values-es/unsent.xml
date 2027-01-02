@@ -7,4 +7,9 @@
     <string name="unsent_conflict">El borrador del servidor cambió. Guarda tus cambios como copia o descártalos y vuelve a cargar.</string>
     <string name="unsent_gone">El original ya no está en el servidor.</string>
     <string name="unsent_schedule">La hora programada ya pasó o no se acepta. Elige otra.</string>
+    <string name="unsent_appeal">Apelar</string>
+    <string name="unsent_appeal_title">¿Apelar este rechazo?</string>
+    <string name="unsent_appeal_message">La apelación se hace en una página de tu servidor. El servidor no guarda las publicaciones rechazadas, así que la página te pedirá el texto.</string>
+    <string name="unsent_appeal_copy">Copiar el texto y abrir</string>
+    <string name="unsent_appeal_open">Solo abrir</string>
 </resources>

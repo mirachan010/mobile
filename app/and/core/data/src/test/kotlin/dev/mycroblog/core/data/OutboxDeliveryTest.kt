@@ -15,6 +15,7 @@ import dev.mycroblog.core.model.DeliveryKind
 import dev.mycroblog.core.model.DraftAction
 import dev.mycroblog.core.model.DraftFocus
 import dev.mycroblog.core.model.DraftMedia
+import dev.mycroblog.core.model.EventPoll
 import dev.mycroblog.core.model.HomeTimeline
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostFailure
@@ -299,15 +300,35 @@ class OutboxDeliveryTest {
 
     /** An earlier version of the app kept the id of the decision with a refused post. */
     @Test
-    fun aRefusedPostOfAnEarlierVersionCanStillBeEditedAndSent() = runBlocking<Unit> {
+    fun aRefusedPostOfAnEarlierVersionCanStillBeAppealedEditedAndSent() = runBlocking<Unit> {
         val draft = """{"text":"Refused","language":"en","refusalId":"${FakeMy.id(7)}"}"""
         queue.posts().insert(OutboxEntity("old", context.key, null, draft, 0, failure = PostFailure.REJECTED.name))
         val row = posts.observe(context).first().single()
         assertEquals(PostFailure.REJECTED to "Refused", row.failure to row.draft.text)
+        assertEquals(FakeMy.id(7), row.draft.refusalId)
         val held = checkNotNull(posts.load(context, "unsent:old"))
-        assertTrue(posts.send(posts.enqueue(context, null, held.copy(text = "Kinder"), "unsent:old")))
+        posts.save(context, "unsent:old", held.copy(text = "Kinder"))
+        val edited = checkNotNull(posts.load(context, "unsent:old"))
+        assertNull(edited.refusalId)
+        assertTrue(posts.send(posts.enqueue(context, null, edited, "unsent:old")))
         assertEquals(listOf("POST /statuses"), writes().map { it.name })
         assertTrue(posts.observe(context).first().isEmpty())
+    }
+
+    @Test
+    fun aPollIsOpenForTheTimeItsAuthorChoseInPostsDraftsAndOnBoards() = runBlocking<Unit> {
+        for (minutes in listOf(5, 95, 30 * 24 * 60)) {
+            val draft = PostDraft("Which?", poll = EventPoll(listOf("a", "b"), minutes * 60, false, false))
+            calls.clear()
+            assertTrue(posts.send(posts.enqueue(context, null, draft)))
+            assertTrue(posts.send(posts.enqueue(context, null, draft.copy(eventId = FakeMy.id(40)))))
+            assertTrue(posts.send(posts.enqueue(context, null, draft, delivery = Delivery(DeliveryKind.SAVE))))
+            assertEquals(listOf("POST /statuses", "POST /events/id/board", "POST /drafts"), writes().map { it.name })
+            for (call in writes()) {
+                val poll = Json.parseToJsonElement(call.body).jsonObject.getValue("poll").jsonObject
+                assertEquals(call.name, JsonPrimitive(minutes * 60), poll["expires_in"])
+            }
+        }
     }
 
     @Test

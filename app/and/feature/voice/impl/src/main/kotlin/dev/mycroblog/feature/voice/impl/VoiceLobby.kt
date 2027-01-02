@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -44,13 +43,13 @@ import androidx.navigation3.runtime.NavKey
 import dev.mycroblog.core.designsystem.Avatar
 import dev.mycroblog.core.designsystem.FailureBanner
 import dev.mycroblog.core.designsystem.FailureState
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.LoadOlderAtEnd
 import dev.mycroblog.core.designsystem.LoadingState
 import dev.mycroblog.core.designsystem.NavigateUpButton
 import dev.mycroblog.core.designsystem.ReadingList
 import dev.mycroblog.core.designsystem.SearchField
 import dev.mycroblog.core.designsystem.StateMessage
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.pageFooter
 import dev.mycroblog.core.designsystem.post.ReactionGlyph
 import dev.mycroblog.core.designsystem.post.RunsText
@@ -83,12 +82,9 @@ internal fun VoiceLobby(model: VoiceLobbyViewModel, up: (() -> Unit)?, navigate:
         },
         floatingActionButton = {
             if (canStart) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(R.string.voice_start_a_room)) },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    onClick = { navigate(VoiceEditorKey()) },
-                )
+                FloatingAction(Icons.Filled.Add, stringResource(R.string.voice_start_a_room), {
+                    navigate(VoiceEditorKey())
+                })
             }
         },
     ) { padding ->

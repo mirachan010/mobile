@@ -120,7 +120,7 @@ fun SwitchRow(
     }
 }
 
-/** A field that opens a menu of its few [options]. */
+/** A field that opens a menu of its few [options], and below them one that asks for another with [onCustom]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ChoiceField(
@@ -131,6 +131,7 @@ fun <T> ChoiceField(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
+    onCustom: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(open, { open = it }, modifier.fillMaxWidth()) {
@@ -150,6 +151,16 @@ fun <T> ChoiceField(
                     onClick = {
                         open = false
                         onChoose(option)
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+            if (onCustom != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.duration_custom)) },
+                    onClick = {
+                        open = false
+                        onCustom()
                     },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )

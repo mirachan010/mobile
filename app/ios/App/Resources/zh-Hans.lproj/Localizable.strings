@@ -55,9 +55,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld 人可以 · %lld 人待定 · %lld 人不行";
 "1 day" = "1 天";
 "1 hour" = "1 小时";
-"1 week" = "1 周";
 "30 days" = "30 天";
-"5 minutes" = "5 分钟";
 "A boost needs approval from the author." = "转发需要作者批准。";
 "A newer draft exists on the server. Your edits are still on this device." = "服务器上有更新的草稿。你的编辑仍保留在此设备上。";
 "This article has changed on the server. Your edits are still on this device." = "服务器上的这篇文章已更改。你的编辑仍保留在此设备上。";
@@ -110,6 +108,7 @@
 "All Readers" = "所有可以查看的人";
 "All posts tagged #%@" = "带有 #%@ 的所有帖子";
 "All" = "全部";
+"All Events" = "所有活动";
 "Allow Multiple Choices" = "允许多选";
 "Allow Speaking" = "允许发言";
 "Allow adding photos in Settings to save media." = "要保存媒体，请在“设置”中允许添加照片。";
@@ -136,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到此帖子，但它不会出现在公共时间线上。";
 "App Language in iOS Settings" = "在 iOS 设置中更改应用语言";
 "App Settings" = "应用设置";
+"Appeal" = "申诉";
+"Appeal in the browser?" = "在浏览器中申诉？";
 "Appearance" = "外观";
 "Applies to every account on this device. The app itself still lists all notifications." = "适用于此设备上的所有账号。应用内仍会列出全部通知。";
 "Apply To" = "应用范围";
@@ -224,6 +225,7 @@
 "Choose media files totaling at most 512 MiB." = "所选媒体文件的总大小不能超过 512 MiB。";
 "Choose up to four media files." = "最多选择四个媒体文件。";
 "Choose" = "选择";
+"Choose a different time for each reminder." = "请为每个提醒选择不同的时间。";
 "Choose a PNG, GIF or WebP image." = "请选择 PNG、GIF 或 WebP 图片。";
 "Choose Another Image" = "选择其他图片";
 "Choose Image" = "选择图片";
@@ -246,6 +248,7 @@
 "Content warning" = "内容警告";
 "Content warning: %@" = "内容警告：%@";
 "Copy Link" = "复制链接";
+"Copy Text and Open" = "复制文本并打开";
 "Could Not Capture Photo" = "无法拍照";
 "Could Not Complete Action" = "无法完成操作";
 "Could Not Delete Filter" = "无法删除过滤器";
@@ -295,9 +298,11 @@
 "Custom emoji requests" = "自定义表情申请";
 "Customize Account Default" = "自定义账号默认设置";
 "Customize Navigation" = "自定义导航";
+"Custom…" = "自定义…";
 "DMs" = "私信";
 "Dark" = "深色";
 "Date Poll Open" = "日期投票进行中";
+"Days" = "天";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用账号";
 "Decision Overturned" = "原决定已撤销";
@@ -398,7 +403,9 @@
 "Field name" = "字段名称";
 "Field value" = "字段内容";
 "Filter name" = "过滤器名称";
+"Filter Posts" = "筛选帖子";
 "Find" = "查找";
+"Finds the post or the account at this address, also on another server." = "查找此网址对应的帖子或账号，也包括其他服务器上的。";
 "Focal Point" = "焦点";
 "Follow Back" = "回关";
 "Follow Hashtag" = "关注话题标签";
@@ -440,6 +447,7 @@
 "Host access revoked" = "主持人权限已被撤销";
 "Host did not arrive" = "主持人未到场";
 "Host lost connection" = "主持人连接中断";
+"Hours" = "小时";
 "Host" = "主持人";
 "Illegal Content" = "违法内容";
 "Image" = "图片";
@@ -448,6 +456,7 @@
 "In the App" = "应用内";
 "In the Room" = "房间内";
 "In timelines" = "时间线显示";
+"Include Boosts" = "包含转发";
 "In the App and by Email" = "应用内和电子邮件";
 "Include each recipient’s @handle in your message." = "请在私信中填写每位收件人的 @用户名。";
 "Insert Image" = "插入图片";
@@ -462,6 +471,7 @@
 "Invited Only" = "仅限受邀者";
 "Invited" = "已邀请";
 "It comes back when a new message arrives." = "收到新私信时，它会重新出现。";
+"It may have been deleted, or not be visible to you." = "它可能已被删除，或对你不可见。";
 "It waited a day for you to sign in again." = "已等待你重新登录一天，未能发送。";
 "Its text and media are deleted from this device." = "其文字和媒体将从此设备删除。";
 "Join with Microphone Off" = "关闭麦克风加入";
@@ -506,6 +516,7 @@
 "Local" = "本站";
 "Locked" = "关注需批准";
 "Look up" = "查找";
+"Look Up" = "查找";
 "Looking up %@…" = "正在查找 %@…";
 "Lower Hand" = "放下手";
 "Make Co-host" = "设为联合主持人";
@@ -541,6 +552,7 @@
 "Microphone off" = "麦克风已关闭";
 "Microphone on" = "麦克风已开启";
 "Migration" = "迁移";
+"Minutes" = "分钟";
 "Moderation appeals" = "管理决定申诉";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";
@@ -614,6 +626,7 @@
 "No participants joined" = "没有参与者加入";
 "No Participants to Show" = "没有可显示的参与者";
 "No permitted audience is available for this post." = "此帖子没有允许使用的可见范围。";
+"No Post at This Address" = "此网址没有帖子";
 "No Posts to Show" = "没有可显示的帖子";
 "No Results" = "没有结果";
 "No Rooms with This Hashtag" = "没有带此话题标签的房间";
@@ -670,6 +683,7 @@
 "Only readers of this event’s board can see your post." = "只有能查看此活动留言板的人才能看到你的帖子。";
 "Only you can read this note." = "只有你能看到此备注。";
 "Open %@" = "打开 %@";
+"Open an Address" = "打开网址";
 "Open Media %lld" = "打开媒体 %lld";
 "Open Media" = "打开媒体";
 "Open My Post" = "打开我的帖子";
@@ -678,6 +692,7 @@
 "Open Rooms" = "进行中的房间";
 "Open Settings" = "打开设置";
 "Open Voice Room" = "打开语音房间";
+"Open Without Copying" = "不复制直接打开";
 "Open in Browser" = "在浏览器中打开";
 "Open mycroblog and sign in before sharing a post." = "分享帖子前，请打开 mycroblog 并登录。";
 "Open mycroblog to review the unsent post." = "打开 mycroblog 检查未发送的帖子。";
@@ -700,6 +715,7 @@
 "Passkeys" = "通行密钥";
 "Password" = "密码";
 "Past" = "过往";
+"Past Events You Organized" = "我组织的过往活动";
 "Pause Animation" = "暂停动画";
 "Pause Audio %lld" = "暂停音频 %lld";
 "Pause Audio" = "暂停音频";
@@ -993,6 +1009,7 @@
 "The server could not process an attachment." = "服务器无法处理某个附件。";
 "The server decides the settings that you cannot change." = "你无法更改的设置由服务器决定。";
 "The server did not confirm delivery. Check your timeline before retrying." = "服务器未确认是否送达。重试前，请先查看你的时间线。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "服务器不会保留被拒绝的帖子，因此该页面会要求填写此帖子的文本。";
 "The server is closing" = "服务器即将关闭";
 "The server limits how long posts are kept" = "服务器限制帖子的保留时长";
 "The server recorded a new error" = "服务器记录了新错误";
@@ -1029,6 +1046,7 @@
 "This section is unavailable to this account or app." = "此账号或应用无法使用这个部分。";
 "This server does not allow following remote accounts." = "此服务器不允许关注其他服务器的账号。";
 "This server does not let the app sign in." = "此服务器不允许本应用登录。";
+"This server does not let you add yourself to a list." = "此服务器不允许将自己添加到列表。";
 "This server has reached its voice room limit." = "此服务器的语音房间数量已达上限。";
 "This server may have only some of this account’s posts." = "此服务器可能只有此账号的部分帖子。";
 "This server no longer offers this timeline." = "此服务器已不再提供这条时间线。";
@@ -1141,6 +1159,7 @@
 "Withdraw this date?" = "移除此日期？";
 "Withdrawn" = "已撤回";
 "Without an Account" = "不使用账号";
+"Without Boosts" = "不含转发";
 "Word or phrase" = "词语或短语";
 "Words and Phrases" = "词语和短语";
 "World" = "跨站";
@@ -1155,7 +1174,7 @@
 "You Are Not Subscribed to Anyone" = "你没有订阅任何人的新帖通知";
 "You are the host" = "你是主持人";
 "You block the new account, so you still follow the old one." = "你屏蔽了新账号，因此仍关注旧账号。";
-"You can add only accounts you follow." = "你只能添加已关注的账号。";
+"You can add yourself and the accounts you follow." = "你可以添加自己和已关注的账号。";
 "You can no longer attend an event" = "你已无法参加某个活动";
 "You don’t follow this account." = "你没有关注此账号。";
 "You have no badges." = "你没有徽章。";

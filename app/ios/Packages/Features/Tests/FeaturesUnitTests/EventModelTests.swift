@@ -57,6 +57,33 @@ struct EventModelTests {
         #expect(!EventReminders(minutes: [4], defaults: false).isValid)
     }
 
+    @Test func anotherReminderIsOfferedUntilThereAreThree() throws {
+        var reminders = EventReminders(minutes: [], defaults: false)
+        for count in 1...3 {
+            let next = try #require(reminders.next)
+            reminders.minutes.append(next)
+            #expect(reminders.minutes.count == count && reminders.isValid)
+        }
+        #expect(reminders.next == nil)
+        let custom = EventReminders(minutes: [97, 1440], defaults: false)
+        #expect(custom.isValid)
+        #expect(!custom.minutes.contains(try #require(custom.next)))
+    }
+
+    @Test func eachListOfEventsAsksForItsOwn() {
+        #expect(EventScope.upcoming.query(for: "me") == EventQuery())
+        #expect(EventScope.past.query(for: "me") == EventQuery(ended: true))
+        #expect(EventScope.organizing.query(for: "me") == EventQuery(organizer: "me"))
+    }
+
+    /// The store has one list for each of the reader's, which another account's would take the place of.
+    @Test func onlyTheReadersOwnEventsAreKept() {
+        #expect(OrganizedEventsScreen.records(own: true, ended: false) == .ownEvents)
+        #expect(OrganizedEventsScreen.records(own: true, ended: true) == .ownPastEvents)
+        #expect(OrganizedEventsScreen.records(own: false, ended: false) == nil)
+        #expect(OrganizedEventsScreen.records(own: false, ended: true) == nil)
+    }
+
     @Test func aBoardReplyIsScopedToTheEvent() {
         let writer = SignedInAccount(
             origin: URL(string: "https://example.org")!, accountID: "a", username: "a", displayName: "A")
@@ -294,7 +321,10 @@ struct EventModelTests {
     @Test func theScreensOfAnEventAreRestored() {
         let reader = ReaderContext(origin: URL(string: "https://example.org")!, accountID: "a")
         var paths = SocialPaths()
-        paths[reader, .events] = [.event("event"), .eventPart("event", .dates), .eventPart("event", .ballots("one"))]
+        paths[reader, .events] = [
+            .event("event"), .eventPart("event", .dates), .eventPart("event", .ballots("one")),
+            .organizedEvents("b", ended: true), .organizedEvents("b", ended: false),
+        ]
         #expect(SocialPaths(rawValue: paths.rawValue) == paths)
     }
 }

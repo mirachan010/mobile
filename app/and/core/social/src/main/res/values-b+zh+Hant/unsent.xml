@@ -7,4 +7,9 @@
     <string name="unsent_conflict">伺服器上的草稿已變更。請將你的編輯內容另存為副本，或捨棄後重新載入。</string>
     <string name="unsent_gone">原始內容已不在伺服器上。</string>
     <string name="unsent_schedule">排程時間已過或不被接受，請選擇其他時間。</string>
+    <string name="unsent_appeal">申訴</string>
+    <string name="unsent_appeal_title">要對此拒絕提出申訴嗎？</string>
+    <string name="unsent_appeal_message">申訴在伺服器的頁面上進行。伺服器不會保留被拒絕的貼文，因此頁面會要求填寫內文。</string>
+    <string name="unsent_appeal_copy">複製內文並開啟</string>
+    <string name="unsent_appeal_open">僅開啟</string>
 </resources>

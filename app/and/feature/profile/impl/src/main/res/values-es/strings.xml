@@ -96,7 +96,7 @@
     <string name="community_dismiss_question">¿Descartar estas notificaciones?</string>
     <string name="community_search_people">Buscar personas</string>
     <string name="community_clear">Borrar</string>
-    <string name="community_only_followed">Solo puedes añadir a una lista a personas que sigues.</string>
+    <string name="community_only_followed">Puedes añadir a una lista a ti y a las personas que sigues.</string>
     <string name="community_not_followed">Sigue a esta cuenta para añadirla</string>
     <string name="community_action">Cuando una publicación coincida</string>
     <string name="community_no_context">Elige al menos un lugar.</string>
@@ -106,4 +106,8 @@
     <string name="community_expired_help">Caducado. Elige otra fecha o “No caduca nunca”.</string>
     <string name="community_next">Siguiente</string>
     <string name="community_time">Elegir una hora</string>
+    <string name="profile_events">Eventos</string>
+    <string name="profile_all_events">Todos los eventos</string>
+    <string name="profile_without_boosts">Sin impulsos</string>
+    <string name="profile_filter">Filtrar publicaciones</string>
 </resources>

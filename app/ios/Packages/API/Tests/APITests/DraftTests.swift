@@ -25,6 +25,20 @@ struct DraftTests {
         #expect(transport.sent.first?.request.path?.hasSuffix("/media/image") == true)
     }
 
+    /// A file is uploaded before its point is chosen, or with it: either way the server has to hear of it.
+    @Test func theFocalPointOfANewFileIsSentWithThePost() async throws {
+        let transport = ThreadRequestTests.answer(.ok, body: #"{"id":"uploaded","kind":"image","description":""}"#)
+        let client = APIClient(origin: origin, transport: transport)
+        var media = DraftMedia(id: "file", name: "photo.jpg", mimeType: "image/jpeg")
+        media.focus = AttachmentFocus(x: 0.5, y: -0.25)
+        var draft = PostDraft()
+        draft.media = [media]
+        _ = try? await client.deliver(draft, mediaIDs: ["uploaded"], key: "key")
+        let change = try #require(transport.sent.first { $0.operationID == "updateMedia" })
+        #expect(change.request.path?.hasSuffix("/media/uploaded") == true)
+        #expect(change.json["focus"] as? [String: Double] == ["x": 0.5, "y": -0.25])
+    }
+
     /// Every way to write a post or a draft, by the operation that the server answers.
     private static let writes: [String: @Sendable (APIClient) async throws -> Void] = {
         var article = PostDraft()

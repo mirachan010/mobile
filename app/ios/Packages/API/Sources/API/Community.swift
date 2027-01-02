@@ -163,6 +163,12 @@ extension APIClient {
                 path: .init(id: id, accountId: account), headers: .init(idempotencyKey: key))
             {
             case .noContent: return
+            case .default(422, let problem):
+                if case .applicationProblemJson(let body) = problem.body, body._type.hasSuffix("/problems/not-followed")
+                {
+                    throw NotFollowed(title: body.title)
+                }
+                throw Self.timelineError(status: 422, problem)
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .member(let id, let account, false):

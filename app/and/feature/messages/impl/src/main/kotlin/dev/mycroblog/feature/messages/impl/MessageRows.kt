@@ -49,6 +49,7 @@ import dev.mycroblog.core.model.PostFailure
 import dev.mycroblog.core.model.SocialMessage
 import dev.mycroblog.core.model.TextRun
 import dev.mycroblog.core.social.PostPreview
+import dev.mycroblog.core.social.appealAction
 import dev.mycroblog.core.social.message
 
 /** A conversation: who takes part, its last post in one line, and when that was. */
@@ -210,6 +211,7 @@ internal fun UnsentRow(post: OutgoingPost, edit: () -> Unit, retry: () -> Unit) 
                     TextButton(onClick = retry) { Text(stringResource(R.string.messages_retry)) }
                 }
                 TextButton(onClick = edit) { Text(stringResource(R.string.messages_edit)) }
+                appealAction(post)?.let { TextButton(onClick = it.onClick) { Text(it.label) } }
                 TextButton(onClick = {
                     dialogs.open(DiscardQuestion, post.id)
                 }) { Text(stringResource(R.string.messages_discard)) }

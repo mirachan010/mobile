@@ -62,6 +62,7 @@ import dev.mycroblog.core.model.SocialRelation
 import dev.mycroblog.core.social.FollowButton
 import dev.mycroblog.core.social.FollowFailure
 import dev.mycroblog.core.social.SocialViewModel
+import dev.mycroblog.feature.events.api.AccountEventsKey
 import dev.mycroblog.feature.events.api.EventKey
 import dev.mycroblog.feature.profile.api.AccountProfileKey
 import dev.mycroblog.feature.profile.api.ConnectionsKey
@@ -100,7 +101,7 @@ internal fun ProfileHeader(
                 Joined(profile.details)
                 Counts(profile, navigate)
             }
-            Activity(profile.details, navigate)
+            Activity(profile, navigate)
         }
     }
 }
@@ -330,11 +331,18 @@ private fun Counts(profile: SocialProfile, navigate: (NavKey) -> Unit) {
     }
 }
 
+/** Whether the server may know events of the person: events stay on the server of who organizes them. */
+internal val SocialProfile.organizes: Boolean
+    get() = !account.remote && !details.unavailable && relation?.blocking != true
+
+internal val SocialProfile.eventsKey: AccountEventsKey get() = AccountEventsKey(account.id, account.handle)
+
 internal fun Long.quantity() = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
 /** What waits for the reader or happens around the person now, as rows that open it. */
 @Composable
-private fun Activity(details: ProfileDetails, navigate: (NavKey) -> Unit) {
+private fun Activity(profile: SocialProfile, navigate: (NavKey) -> Unit) {
+    val details = profile.details
     details.requests?.takeIf { it > 0 }?.let {
         ActivityRow(
             Icons.Outlined.PersonAdd,
@@ -349,7 +357,14 @@ private fun Activity(details: ProfileDetails, navigate: (NavKey) -> Unit) {
         }
     }
     if (details.events.isEmpty()) return
-    SectionHeader(stringResource(R.string.profile_upcoming))
+    Row(verticalAlignment = Alignment.Bottom) {
+        SectionHeader(stringResource(R.string.profile_upcoming), Modifier.weight(1f))
+        if (profile.organizes) {
+            TextButton(onClick = { navigate(profile.eventsKey) }, Modifier.padding(end = 4.dp)) {
+                Text(stringResource(R.string.profile_all_events))
+            }
+        }
+    }
     val zone = LocalTimeZone.current.toZoneId()
     val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone)
     for (event in details.events) {

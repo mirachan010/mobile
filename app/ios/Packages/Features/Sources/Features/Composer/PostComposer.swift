@@ -237,7 +237,8 @@ final class PostComposer: Identifiable {
             settings.multiple = poll.multiple
             settings.hideTotals = poll.options.allSatisfy { $0.votes == nil }
             if let end = poll.expiresAt {
-                settings.expiresIn = min(2_592_000, max(300, Int(end.timeIntervalSince(post.createdAt))))
+                // The server may have written the two times a moment apart.
+                settings.minutes = Int((end.timeIntervalSince(post.createdAt) / 60).rounded())
             }
             copy.poll = settings
         }

@@ -7,4 +7,9 @@
     <string name="unsent_conflict">Der Entwurf auf dem Server hat sich geändert. Speichere deine Änderungen als Kopie oder verwirf sie und lade neu.</string>
     <string name="unsent_gone">Das Original ist nicht mehr auf dem Server.</string>
     <string name="unsent_schedule">Die geplante Zeit ist vorbei oder wird nicht akzeptiert. Wähle eine andere Zeit.</string>
+    <string name="unsent_appeal">Einspruch einlegen</string>
+    <string name="unsent_appeal_title">Einspruch gegen die Ablehnung einlegen?</string>
+    <string name="unsent_appeal_message">Den Einspruch legst du auf einer Seite deines Servers ein. Der Server speichert abgelehnte Beiträge nicht, daher fragt die Seite nach dem Text.</string>
+    <string name="unsent_appeal_copy">Text kopieren und öffnen</string>
+    <string name="unsent_appeal_open">Nur öffnen</string>
 </resources>

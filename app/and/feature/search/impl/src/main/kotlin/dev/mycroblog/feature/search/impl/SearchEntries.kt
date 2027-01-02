@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -44,7 +45,7 @@ fun EntryProviderScope<NavKey>.searchEntries(
     entry<SearchKey> { key ->
         val up = navigateUp(key)
         WithAccount(stringResource(R.string.search_title), context, access, up) { reader, model ->
-            SearchScreen(reader, model, up, navigate)
+            SearchScreen(reader, model, hiltViewModel(), up, navigate)
         }
     }
     entry<HashtagKey> { key ->

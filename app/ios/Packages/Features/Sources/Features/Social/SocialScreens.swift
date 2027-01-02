@@ -81,6 +81,8 @@ struct SocialDetail: View {
             }
         case .profile(let id):
             ProfileScreen(model: model, id: id)
+        case .organizedEvents(let id, let ended):
+            OrganizedEventsScreen(session: session, account: model.account, organizer: id, ended: ended)
         case .following(let id):
             SocialList(model: model, feed: .following(id)) { EmptyView() }.navigationTitle("profile.following")
         case .followers(let id):
@@ -185,25 +187,20 @@ private struct SearchScreen: View {
     private var query: String { search.query }
     private var scope: Scope { search.scope }
 
-    private var feed: SocialFeed? {
-        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return nil }
-        switch scope {
-        case .accounts:
-            let name = value.hasPrefix("@") ? String(value.dropFirst()) : value
-            return name.isEmpty ? nil : .accounts(name)
-        case .tags:
-            let tag = value.hasPrefix("#") ? String(value.dropFirst()) : value
-            return tag.isEmpty ? nil : .tags(tag)
-        case .posts:
-            return searchablePosts ? .posts(value) : nil
-        }
-    }
+    private var feed: SocialFeed? { search.feed(searchesPosts: searchablePosts) }
 
     var body: some View {
         Group {
             if let feed {
                 SocialList(model: model, feed: feed) { EmptyView() }.id(feed)
+            } else if search.offersAddress {
+                ContentUnavailableView {
+                    Label("Open an Address", systemImage: "link")
+                } description: {
+                    Text("Finds the post or the account at this address, also on another server.")
+                } actions: {
+                    Button("Look Up") { search.query = text }.buttonStyle(.borderedProminent)
+                }
             } else if scope == .accounts && text.isEmpty && model.account.postingDefaults?.singleUser != true {
                 AccountSuggestions(model: model)
             } else {
@@ -241,7 +238,10 @@ private struct SearchScreen: View {
             if text.hasPrefix("@") { search.scope = .accounts }
             search.query = text
         }
-        .onChange(of: text) { _, value in if value.isEmpty { search.query = "" } }
+        .onChange(of: text) { old, value in
+            if value.isEmpty { search.query = "" }
+            if SearchInput.isPasted(value, over: old) { search.query = value }
+        }
         .task(id: text) {
             let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = input.hasPrefix("@") ? String(input.dropFirst()) : input
@@ -322,13 +322,16 @@ struct SocialList<Header: View>: View {
 
     /// Only search results offer Follow in the row.
     private var followable: [String] {
-        guard case .accounts = feed else { return [] }
-        return results.entries.map(\.id)
+        switch feed {
+        case .accounts, .address:
+            results.entries.compactMap { if case .account(let account) = $0 { account.id } else { nil } }
+        default: []
+        }
     }
 
     var body: some View {
         Group {
-            if feed.displaysPosts {
+            if feed.displaysPosts, !showsAccount {
                 posts
             } else {
                 AlignedList {
@@ -373,6 +376,11 @@ struct SocialList<Header: View>: View {
         }
     }
 
+    /// Whether the address is that of an account, which is a row like those of the other accounts.
+    private var showsAccount: Bool {
+        if case .address = feed, case .account? = results.entries.first { true } else { false }
+    }
+
     private var posts: some View {
         PostList(ids: results.entries.map(\.id), saved: { place?.position }, save: keep) {
             geometry, remember in
@@ -412,7 +420,7 @@ struct SocialList<Header: View>: View {
                 await results.load(feed, using: model, more: results.error == nil || results.retryMore)
             }
         } else if results.entries.isEmpty {
-            EmptyList(title: emptyMessage, symbol: emptySymbol, place: statePlace)
+            EmptyList(title: emptyMessage, symbol: emptySymbol, message: emptyReason, place: statePlace)
         }
     }
 
@@ -430,7 +438,13 @@ struct SocialList<Header: View>: View {
         case .mutes: "No Muted Accounts"
         case .followRequests: "No Follow Requests"
         case .accounts, .followedAccounts, .posts, .tags: "No Results"
+        case .address: "No Post at This Address"
         }
+    }
+
+    private var emptyReason: LocalizedStringKey? {
+        guard case .address = feed else { return nil }
+        return "It may have been deleted, or not be visible to you."
     }
 
     private var emptySymbol: String {
@@ -443,7 +457,7 @@ struct SocialList<Header: View>: View {
         case .blocks: "nosign"
         case .mutes: "speaker.slash"
         case .followRequests: "person.badge.plus"
-        case .accounts, .followedAccounts, .posts, .tags: "magnifyingglass"
+        case .accounts, .followedAccounts, .posts, .tags, .address: "magnifyingglass"
         }
     }
 

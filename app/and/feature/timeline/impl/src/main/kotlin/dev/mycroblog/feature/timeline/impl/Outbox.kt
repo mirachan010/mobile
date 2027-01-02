@@ -64,12 +64,15 @@ import dev.mycroblog.core.model.PostFailure
 import dev.mycroblog.core.model.PostOutbox
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialActions
+import dev.mycroblog.core.social.AppealDialogs
+import dev.mycroblog.core.social.appealAction
 import dev.mycroblog.core.social.message
 import dev.mycroblog.feature.timeline.api.ComposeKey
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What waits to reach the server, and what did not. A tapped favourite shows on its own button, unless it failed. */
@@ -94,6 +97,10 @@ class OutboxViewModel @Inject constructor(private val outbox: PostOutbox, privat
         combine(outbox.observe(context), actions.pending(context)) { posts, pending ->
             OutboxState(posts.filter { it.draft.eventId == null }, pending.filter { it.failed })
         }
+
+    /** One post of the queue, or null when it is there no more. */
+    fun find(context: ReaderContext, id: String): Flow<OutgoingPost?> =
+        outbox.observe(context).map { posts -> posts.find { it.id == id } }
 
     /** The copy on this device of an attachment, for its picture. */
     fun file(context: ReaderContext, media: DraftMedia) = outbox.file(context, media)
@@ -209,6 +216,10 @@ private val DiscardQuestion = rowDialogKind<String>("discard")
 /** What the rows of the queue open. */
 @Composable
 internal fun OutgoingDialogs(context: ReaderContext, viewModel: OutboxViewModel) {
+    AppealDialogs(context) { id ->
+        val post by remember(context, id) { viewModel.find(context, id) }.collectAsStateWithLifecycle(null)
+        post
+    }
     RowDialog(DiscardQuestion) { post, close ->
         ConfirmDialog(
             title = stringResource(R.string.outbox_discard_title),
@@ -281,7 +292,8 @@ internal fun OutgoingRow(
                 }
             } else {
                 OverflowMenu(
-                    listOf(
+                    listOfNotNull(
+                        appealAction(post),
                         MenuAction(stringResource(R.string.compose_discard), destructive = true) {
                             dialogs.open(DiscardQuestion, post.id)
                         },

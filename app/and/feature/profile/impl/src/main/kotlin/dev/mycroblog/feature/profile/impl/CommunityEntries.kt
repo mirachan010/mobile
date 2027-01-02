@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -52,9 +51,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.mycroblog.core.designsystem.AccountAccess
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.NavigateUpButton
 import dev.mycroblog.core.designsystem.SectionHeader
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.CommunityAction
 import dev.mycroblog.core.model.CommunityDetails
@@ -247,12 +246,7 @@ private fun CommunityFeed(
         below = { if (feed.kind == SocialKind.FOLLOWED_TAGS) FollowHashtag(reader, feed, model) },
         floatingActionButton = create?.let {
             {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(it)) },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    onClick = { creating = true },
-                )
+                FloatingAction(Icons.Filled.Add, stringResource(it), { creating = true })
             }
         },
     )

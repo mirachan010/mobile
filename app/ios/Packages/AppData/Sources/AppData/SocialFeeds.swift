@@ -467,7 +467,7 @@ extension SocialFeed {
     fileprivate var key: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        // Every case holds strings only, which always encode.
+        // Every case holds strings and flags only, which always encode.
         return (try? encoder.encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 }

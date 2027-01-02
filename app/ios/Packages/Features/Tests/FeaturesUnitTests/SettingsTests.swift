@@ -23,6 +23,17 @@ struct SettingsTests {
         #expect(model.loadFailure == nil)
     }
 
+    /// The page of the web client, on the server that refused the post (#362).
+    @Test func aRefusalIsAppealedOnThePageOfItsServer() {
+        for origin in ["https://example.org", "http://localhost:8790"] {
+            let account = SignedInAccount(
+                origin: URL(string: origin)!, accountID: "me", username: "me", displayName: "Me")
+            #expect(
+                account.refusedPostPage(of: "01a2-b3").absoluteString
+                    == origin + "/settings/account/status/refused-posts/01a2-b3")
+        }
+    }
+
     /// The server words the pushes of an account in the language that its clients last told.
     @Test func theServerHearsOfTheDeviceOnceForEachChange() async {
         let preferences = DisplayPreferences()

@@ -55,9 +55,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld 人可以 · %lld 人不確定 · %lld 人不行";
 "1 day" = "1 天";
 "1 hour" = "1 小時";
-"1 week" = "1 週";
 "30 days" = "30 天";
-"5 minutes" = "5 分鐘";
 "A boost needs approval from the author." = "轉發需要作者核准。";
 "A newer draft exists on the server. Your edits are still on this device." = "伺服器上有較新的草稿。你的編輯內容仍保留在這部裝置上。";
 "This article has changed on the server. Your edits are still on this device." = "伺服器上的這篇文章已變更。你的編輯內容仍保留在這部裝置上。";
@@ -110,6 +108,7 @@
 "All Readers" = "所有讀者";
 "All posts tagged #%@" = "所有標有 #%@ 的貼文";
 "All" = "全部";
+"All Events" = "所有活動";
 "Allow Multiple Choices" = "允許複選";
 "Allow Speaking" = "允許發言";
 "Allow adding photos in Settings to save media." = "若要儲存媒體，請在「設定」中允許加入照片。";
@@ -136,6 +135,8 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到這則貼文，但不會顯示在公開時間軸上。";
 "App Language in iOS Settings" = "在 iOS 設定中變更 App 語言";
 "App Settings" = "App 設定";
+"Appeal" = "申訴";
+"Appeal in the browser?" = "在瀏覽器中申訴？";
 "Appearance" = "外觀";
 "Applies to every account on this device. The app itself still lists all notifications." = "適用於這部裝置上的所有帳號。App 內仍會列出所有通知。";
 "Apply To" = "套用至";
@@ -224,6 +225,7 @@
 "Choose media files totaling at most 512 MiB." = "請選擇總共不超過 512 MiB 的媒體檔。";
 "Choose up to four media files." = "請選擇最多四個媒體檔。";
 "Choose" = "選擇";
+"Choose a different time for each reminder." = "請為每個提醒選擇不同的時間。";
 "Choose a PNG, GIF or WebP image." = "請選擇 PNG、GIF 或 WebP 圖片。";
 "Choose Another Image" = "選擇其他圖片";
 "Choose Image" = "選擇圖片";
@@ -246,6 +248,7 @@
 "Content warning" = "內容警告";
 "Content warning: %@" = "內容警告：%@";
 "Copy Link" = "拷貝連結";
+"Copy Text and Open" = "拷貝文字並開啟";
 "Could Not Capture Photo" = "無法拍攝照片";
 "Could Not Complete Action" = "無法完成操作";
 "Could Not Delete Filter" = "無法刪除過濾器";
@@ -295,9 +298,11 @@
 "Custom emoji requests" = "自訂表情符號申請";
 "Customize Account Default" = "自訂帳號預設值";
 "Customize Navigation" = "自訂導覽";
+"Custom…" = "自訂…";
 "DMs" = "私訊";
 "Dark" = "深色";
 "Date Poll Open" = "日期投票進行中";
+"Days" = "天";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用帳號";
 "Decision Overturned" = "原決定已撤銷";
@@ -398,7 +403,9 @@
 "Field name" = "欄位名稱";
 "Field value" = "欄位內容";
 "Filter name" = "過濾器名稱";
+"Filter Posts" = "篩選貼文";
 "Find" = "搜尋";
+"Finds the post or the account at this address, also on another server." = "尋找此網址對應的貼文或帳號，也包括其他伺服器上的。";
 "Focal Point" = "焦點";
 "Follow Back" = "回跟";
 "Follow Hashtag" = "跟隨主題標籤";
@@ -440,6 +447,7 @@
 "Host access revoked" = "主持人權限已撤銷";
 "Host did not arrive" = "主持人未到場";
 "Host lost connection" = "主持人連線中斷";
+"Hours" = "小時";
 "Host" = "主持人";
 "Illegal Content" = "違法內容";
 "Image" = "圖片";
@@ -448,6 +456,7 @@
 "In the App" = "App 內";
 "In the Room" = "在聊天室中";
 "In timelines" = "在時間軸中";
+"Include Boosts" = "包含轉發";
 "In the App and by Email" = "App 內與電子郵件";
 "Include each recipient’s @handle in your message." = "請在訊息中填入每位收件人的 @帳號名稱。";
 "Insert Image" = "插入圖片";
@@ -462,6 +471,7 @@
 "Invited Only" = "僅限受邀者";
 "Invited" = "已邀請";
 "It comes back when a new message arrives." = "收到新訊息時會再次顯示。";
+"It may have been deleted, or not be visible to you." = "它可能已被刪除，或你無法查看。";
 "It waited a day for you to sign in again." = "等你重新登入已超過一天，因此未傳送。";
 "Its text and media are deleted from this device." = "其文字和媒體會從這部裝置刪除。";
 "Join with Microphone Off" = "關閉麥克風並加入";
@@ -506,6 +516,7 @@
 "Local" = "本站";
 "Locked" = "需核准";
 "Look up" = "查詢";
+"Look Up" = "尋找";
 "Looking up %@…" = "正在查詢 %@…";
 "Lower Hand" = "放下手";
 "Make Co-host" = "設為共同主持人";
@@ -541,6 +552,7 @@
 "Microphone off" = "麥克風已關閉";
 "Microphone on" = "麥克風已開啟";
 "Migration" = "搬家";
+"Minutes" = "分鐘";
 "Moderation appeals" = "對管理決定的申訴";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";
@@ -614,6 +626,7 @@
 "No participants joined" = "沒有參與者加入";
 "No Participants to Show" = "沒有可顯示的參與者";
 "No permitted audience is available for this post." = "這則貼文沒有可使用的可見範圍。";
+"No Post at This Address" = "此網址沒有貼文";
 "No Posts to Show" = "沒有可顯示的貼文";
 "No Results" = "沒有結果";
 "No Rooms with This Hashtag" = "沒有使用這個主題標籤的聊天室";
@@ -670,6 +683,7 @@
 "Only readers of this event’s board can see your post." = "只有能閱讀這個活動留言板的人看得到你的貼文。";
 "Only you can read this note." = "只有你看得到這則備註。";
 "Open %@" = "開啟 %@";
+"Open an Address" = "開啟網址";
 "Open Media %lld" = "開啟媒體 %lld";
 "Open Media" = "開啟媒體";
 "Open My Post" = "開啟我的貼文";
@@ -678,6 +692,7 @@
 "Open Rooms" = "開放中的聊天室";
 "Open Settings" = "開啟設定";
 "Open Voice Room" = "開啟語音聊天室";
+"Open Without Copying" = "不拷貝直接開啟";
 "Open in Browser" = "在瀏覽器中開啟";
 "Open mycroblog and sign in before sharing a post." = "分享貼文前，請先開啟 mycroblog 並登入。";
 "Open mycroblog to review the unsent post." = "開啟 mycroblog 以檢查未傳送的貼文。";
@@ -700,6 +715,7 @@
 "Passkeys" = "密碼金鑰";
 "Password" = "密碼";
 "Past" = "過去";
+"Past Events You Organized" = "我主辦的過去活動";
 "Pause Animation" = "暫停動畫";
 "Pause Audio %lld" = "暫停音訊 %lld";
 "Pause Audio" = "暫停音訊";
@@ -993,6 +1009,7 @@
 "The server could not process an attachment." = "伺服器無法處理附件。";
 "The server decides the settings that you cannot change." = "你無法變更的設定由伺服器決定。";
 "The server did not confirm delivery. Check your timeline before retrying." = "伺服器未確認是否已送達。重試前請先查看你的時間軸。";
+"The server does not keep refused posts, so the page asks for the text of this one." = "伺服器不會保留被拒絕的貼文，因此該頁面會要求填寫這則貼文的文字。";
 "The server is closing" = "伺服器即將關閉";
 "The server limits how long posts are kept" = "伺服器限制了貼文的保留時間";
 "The server recorded a new error" = "伺服器記錄到新的錯誤";
@@ -1029,6 +1046,7 @@
 "This section is unavailable to this account or app." = "這個帳號或 App 無法使用此項目。";
 "This server does not allow following remote accounts." = "這個伺服器不允許跟隨其他伺服器的帳號。";
 "This server does not let the app sign in." = "這個伺服器不允許 App 登入。";
+"This server does not let you add yourself to a list." = "此伺服器不允許將自己加入列表。";
 "This server has reached its voice room limit." = "這個伺服器的語音聊天室數量已達上限。";
 "This server may have only some of this account’s posts." = "這個伺服器可能只有這個帳號的部分貼文。";
 "This server no longer offers this timeline." = "這個伺服器已不再提供這個時間軸。";
@@ -1141,6 +1159,7 @@
 "Withdraw this date?" = "要撤回這個日期嗎？";
 "Withdrawn" = "已撤回";
 "Without an Account" = "不使用帳號";
+"Without Boosts" = "不含轉發";
 "Word or phrase" = "字詞或片語";
 "Words and Phrases" = "字詞與片語";
 "World" = "聯邦";
@@ -1155,7 +1174,7 @@
 "You Are Not Subscribed to Anyone" = "你沒有訂閱任何人";
 "You are the host" = "你是主持人";
 "You block the new account, so you still follow the old one." = "你封鎖了新帳號，因此你仍跟隨舊帳號。";
-"You can add only accounts you follow." = "只能加入你跟隨的帳號。";
+"You can add yourself and the accounts you follow." = "可以加入你自己和你跟隨的帳號。";
 "You can no longer attend an event" = "你已無法參加某個活動";
 "You don’t follow this account." = "你沒有跟隨這個帳號。";
 "You have no badges." = "你沒有徽章。";
