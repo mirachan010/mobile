@@ -225,7 +225,10 @@ private struct SearchScreen: View {
                 Label("Followed Hashtags", systemImage: "number")
             }
         }
-        .searchable(text: Binding(get: { text }, set: { if $0 != text { search.text = $0 } }))
+        .searchable(
+            text: Binding(get: { text }, set: { if $0 != text { search.text = $0 } }),
+            placement: .navigationBarDrawer(displayMode: .always)
+        )
         .searchScopes(
             Binding(get: { scope }, set: { search.scope = $0 }), activation: .onSearchPresentation
         ) {
