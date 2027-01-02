@@ -163,7 +163,10 @@ final class PostingStore: Sendable {
             guard let account = self.account(context), !account.needsSignIn else { throw AuthenticationError.signedOut }
             let old = try StoredPost.read(db, where: "id = ?", [draft.id]).first
             if let old {
-                guard old.context == context, old.key == nil, old.draft.storageTarget == draft.storageTarget else {
+                // A draft may become one of its own, which no other draft can be in the place of.
+                guard old.context == context, old.key == nil,
+                    old.draft.storageTarget == draft.storageTarget || draft.storageTarget == "separate:" + draft.id
+                else {
                     throw CancellationError()
                 }
             }

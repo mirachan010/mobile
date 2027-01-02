@@ -12,14 +12,21 @@ struct FeaturedTagsScreen: View {
     var body: some View {
         SettingsForm(model: model, load: { try await tools.featuredTags() }) { tags in
             Section {
-                ForEach(tags, id: \.self) { tag in
+                ForEach(Array(tags.enumerated()), id: \.element) { index, tag in
                     EmojiText("#" + tag)
                         .menuRowSeparator()
                         .contextMenu {
+                            if index > 0 {
+                                Button("Move Up", systemImage: "arrow.up") { move([index], to: index - 1) }
+                            }
+                            if index + 1 < tags.count {
+                                Button("Move Down", systemImage: "arrow.down") { move([index], to: index + 2) }
+                            }
                             Button("Remove", systemImage: "trash", role: .destructive) { remove([tag]) }
                         }
                 }
                 .onDelete { remove($0.map { tags[$0] }) }
+                .onMove(perform: move)
                 if tags.isEmpty { Text("No featured hashtags.").foregroundStyle(.secondary) }
             } footer: {
                 Text("Your profile shows up to \(Self.limit) hashtags.")
@@ -27,10 +34,35 @@ struct FeaturedTagsScreen: View {
         }
         .navigationTitle("Featured hashtags")
         .toolbar {
+            if let tags = model.value, !tags.isEmpty { EditButton() }
             Button("Add Hashtag", systemImage: "plus") { adding = true }
                 .disabled(model.value.map { $0.count >= Self.limit } ?? true)
         }
-        .sheet(isPresented: $adding) { HashtagForm(model: model, tools: tools) }
+        .sheet(isPresented: $adding) {
+            HashtagForm(title: "Add Hashtag", confirm: "Add", known: model.value ?? [], limit: Self.limit) { name in
+                try await model.save { try await tools.setFeaturedTags((model.value ?? []) + [name]) }
+            }
+        }
+    }
+
+    private func move(_ source: IndexSet, to destination: Int) {
+        Self.move(source, to: destination, in: model, using: tools)
+    }
+
+    /// Puts the hashtags at `source` before the one at `destination`, as a list tells of a row that was dragged.
+    static func move(
+        _ source: IndexSet, to destination: Int, in model: SettingsValue<[String]>, using tools: any AccountTools
+    ) {
+        guard let tags = model.value else { return }
+        var moved = tags
+        moved.move(fromOffsets: source, toOffset: destination)
+        let order = moved
+        guard order != tags else { return }
+        model.change {
+            $0 = order
+        } send: {
+            try await tools.setFeaturedTags(order)
+        }
     }
 
     private func remove(_ names: [String]) {
@@ -45,29 +77,39 @@ struct FeaturedTagsScreen: View {
 
     /// The name of a hashtag typed with or without its sign, or nil when it is none or one of `tags`.
     static func name(_ text: String, addingTo tags: [String]) -> String? {
-        let name = text.trimmingCharacters(in: .whitespacesAndNewlines).trimmingPrefix { $0 == "#" || $0 == "＃" }
-        guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }),
-            !tags.contains(where: { $0.lowercased() == name.lowercased() })
+        guard let name = HashtagName.typed(text),
+            !tags.contains(where: { HashtagName.folded($0) == HashtagName.folded(name) })
         else { return nil }
-        return String(name)
+        return name
     }
 }
 
-private struct HashtagForm: View {
-    let model: SettingsValue<[String]>
-    let tools: any AccountTools
+/// Asks for the name of one hashtag that is not among those `known`.
+struct HashtagForm: View {
+    let title: LocalizedStringKey
+    let confirm: LocalizedStringKey
+    let known: [String]
+    /// How many the server takes.
+    let limit: Int
+    var footer: LocalizedStringKey?
+    let add: (String) async throws -> Void
     @State private var text = ""
 
-    private var name: String? { FeaturedTagsScreen.name(text, addingTo: model.value ?? []) }
+    private var name: String? { FeaturedTagsScreen.name(text, addingTo: known) }
 
     var body: some View {
-        SettingsSheet(title: "Add Hashtag", confirm: "Add", changed: !text.isEmpty, valid: name != nil) {
-            guard let name else { return }
-            try await model.save { try await tools.setFeaturedTags((model.value ?? []) + [name]) }
+        SettingsSheet(
+            title: title, confirm: confirm, changed: !text.isEmpty, valid: name != nil && known.count < limit
+        ) {
+            if let name { try await add(name) }
         } fields: {
-            TextField("Hashtag", text: $text)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+            Section {
+                TextField("Hashtag", text: $text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } footer: {
+                if let footer { Text(footer) }
+            }
         }
     }
 }

@@ -1320,3 +1320,6 @@
 "This post has changed on the server. Your edits are still on this device." = "Dieser Beitrag wurde auf dem Server geändert. Deine Änderungen sind noch auf diesem Gerät.";
 "You cannot add it to this post again after you save." = "Nach dem Speichern kannst du es diesem Beitrag nicht wieder hinzufügen.";
 "You will be notified of new posts once the request is accepted." = "Du wirst über neue Beiträge benachrichtigt, sobald die Anfrage angenommen wurde.";
+"Change Mute" = "Stummschaltung ändern";
+"Make It a Separate Post" = "Als eigenen Beitrag verfassen";
+"You can follow up to %lld hashtags." = "Du kannst bis zu %lld Hashtags folgen.";

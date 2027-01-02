@@ -1350,3 +1350,6 @@
 "This post has changed on the server. Your edits are still on this device." = "サーバーの投稿が変更されています。編集中の内容はこのデバイスに残っています。";
 "You cannot add it to this post again after you save." = "保存したあとは、この投稿に引用を付け直せません。";
 "You will be notified of new posts once the request is accepted." = "リクエストが承認されると、新しい投稿の通知が始まります。";
+"Change Mute" = "ミュートの設定を変更";
+"Make It a Separate Post" = "独立した投稿にする";
+"You can follow up to %lld hashtags." = "フォローできるハッシュタグは%lld個までです。";

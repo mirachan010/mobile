@@ -1319,3 +1319,6 @@
 "This post has changed on the server. Your edits are still on this device." = "Cette publication a été modifiée sur le serveur. Vos modifications sont toujours sur cet appareil.";
 "You cannot add it to this post again after you save." = "Après l’enregistrement, vous ne pourrez plus l’ajouter à cette publication.";
 "You will be notified of new posts once the request is accepted." = "Vous serez averti des nouvelles publications une fois la demande acceptée.";
+"Change Mute" = "Modifier la sourdine";
+"Make It a Separate Post" = "En faire une publication distincte";
+"You can follow up to %lld hashtags." = "Vous pouvez suivre jusqu’à %lld hashtags.";

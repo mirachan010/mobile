@@ -7,6 +7,8 @@ struct ComposerScreen: View {
     @Bindable var model: PostComposer
     var client: (any DraftService)?
     var emoji = EmojiCatalog()
+    /// Called with the new place of the draft among those of the account, when it gets another one.
+    var moved: (String) -> Void = { _ in }
 
     private enum Field: Hashable {
         case warning, title, summary, tags
@@ -166,6 +168,7 @@ struct ComposerScreen: View {
             // A new keystroke cancels the debounce, never a write whose returned ETag we need.
             await model.autosave(using: client)
         }
+        .onChange(of: model.draft.storageTarget) { moved(model.draft.storageTarget) }
         .onChange(of: model.draft.media) { before, after in
             // An article autosave replaces the staged cover with the server attachment.
             if model.draft.article != nil, let previous = before.first, after.isEmpty,
@@ -298,7 +301,16 @@ struct ComposerScreen: View {
                         .accessibilityIdentifier("composer-source")
                 } else if model.previewFailed || model.targetUnavailable {
                     Text("The original post is unavailable.").foregroundStyle(.secondary)
-                    Button("Try Again") { previewRequest += 1 }
+                    HStack {
+                        Button("Try Again") { previewRequest += 1 }
+                        if model.canRemoveTarget {
+                            Button(model.draft.quoteID != nil ? "Remove Quote" : "Make It a Separate Post") {
+                                model.removeTarget()
+                                previewRequest += 1
+                            }
+                        }
+                    }
+                    .buttonStyle(.bordered)
                 } else {
                     ProgressView("Loading original post…")
                 }

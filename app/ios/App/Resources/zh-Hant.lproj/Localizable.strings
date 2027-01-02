@@ -1350,3 +1350,6 @@
 "This post has changed on the server. Your edits are still on this device." = "伺服器上的這則貼文已變更。你的編輯內容仍保留在這部裝置上。";
 "You cannot add it to this post again after you save." = "儲存後，就無法再為這則貼文加上該引用。";
 "You will be notified of new posts once the request is accepted." = "請求獲准後，有新貼文時你會收到通知。";
+"Change Mute" = "更改靜音設定";
+"Make It a Separate Post" = "改為獨立貼文";
+"You can follow up to %lld hashtags." = "最多可跟隨 %lld 個主題標籤。";

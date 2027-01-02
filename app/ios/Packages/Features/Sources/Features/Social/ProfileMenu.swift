@@ -6,7 +6,7 @@ nonisolated enum ProfileChoice: Hashable {
     case note, lists
     case boosts(Bool)
     case change(RelationshipAction)
-    case removeFollower, mute
+    case removeFollower, mute, changeMute
     case muteServer(String)
     case block, report
 }
@@ -31,6 +31,9 @@ struct ProfileMenu {
             items.append(
                 Item(choice: .lists, title: String(localized: "Manage Lists"), symbol: "list.bullet", enabled: !pending)
             )
+        }
+        // The server keeps the choice for the follow that a request asks for.
+        if relationship.following || relationship.requested {
             items.append(
                 Item(
                     choice: .boosts(!relationship.showBoosts),
@@ -68,6 +71,7 @@ struct ProfileMenu {
         }
         if relationship.muting {
             items.append(Item(choice: .change(.unmute), title: String(localized: "Unmute"), symbol: "speaker.wave.2"))
+            items.append(Item(choice: .changeMute, title: String(localized: "Change Mute"), symbol: "speaker.slash"))
         } else {
             items.append(Item(choice: .mute, title: String(localized: "Mute"), symbol: "speaker.slash"))
         }

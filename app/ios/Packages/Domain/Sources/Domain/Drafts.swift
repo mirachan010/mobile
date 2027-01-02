@@ -125,6 +125,7 @@ public struct DraftContent: Sendable, Hashable, Codable {
     /// What follows is nil in most drafts, and in all those that an earlier version of the app stored.
     let attachmentOrder: [String]?
     let removesQuote: Bool?
+    let removedTarget: Bool?
 
     init(_ draft: PostDraft) {
         text = draft.text
@@ -143,6 +144,7 @@ public struct DraftContent: Sendable, Hashable, Codable {
         let order = draft.orderedAttachments.map(\.id)
         attachmentOrder = order == (draft.savedMedia ?? []).map(\.id) + draft.media.map(\.id) ? nil : order
         removesQuote = draft.removesQuote == true ? true : nil
+        removedTarget = draft.removedTarget
         // The keys of the policy come in any order.
         policy = draft.policyJSON.map { json in
             (try? JSONSerialization.jsonObject(with: json)).flatMap {
@@ -214,11 +216,7 @@ extension PostDraft {
         eventID = fetched.eventID
         quotesPost = fetched.quotesPost
         removesQuote = nil
-        if quoteID != fetched.quoteID {
-            quoteID = fetched.quoteID
-            quoteVisibility = nil
-            quoteIsRemote = nil
-        }
+        adoptTarget(of: fetched)
         editingArticleID = fetched.editingArticleID
         editingPostID = fetched.editingPostID
         serverID = fetched.serverID

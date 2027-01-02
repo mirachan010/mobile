@@ -193,6 +193,20 @@ final class PostComposer: Identifiable {
         }
     }
 
+    /// Whether the post that the draft quotes or replies to is gone, so that it can only be sent without it.
+    var canRemoveTarget: Bool { targetUnavailable && targetID != nil && !isFinished }
+
+    /// Lets go of that post. A draft that quotes and replies still replies, to a post that is then read again.
+    func removeTarget() {
+        guard canRemoveTarget else { return }
+        var updated = draft
+        updated.removeTarget()
+        source = nil
+        targetUnavailable = false
+        previewFailed = false
+        draft = Self.permitted(updated, for: account)
+    }
+
     static func newQuote(_ item: TimelineItem, as account: SignedInAccount) -> PostDraft? {
         guard item.post.accountID == item.author.id, item.post.canQuote(by: account.accountID) else { return nil }
         var draft = PostDraft()

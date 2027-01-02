@@ -1350,3 +1350,6 @@
 "This post has changed on the server. Your edits are still on this device." = "服务器上的这篇帖子已更改。你的编辑仍保留在此设备上。";
 "You cannot add it to this post again after you save." = "保存后，将无法再为这篇帖子添加该引用。";
 "You will be notified of new posts once the request is accepted." = "请求获批后，有新帖子时你会收到通知。";
+"Change Mute" = "更改静音设置";
+"Make It a Separate Post" = "改为独立帖子";
+"You can follow up to %lld hashtags." = "最多可关注 %lld 个话题标签。";

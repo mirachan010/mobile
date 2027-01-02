@@ -227,10 +227,10 @@ extension APIClient: SocialService {
         return result
     }
 
-    /// Fills in the settings of the mutes among `relationships`, which only the list of the mutes tells. A mute whose
-    /// settings cannot be read keeps none.
+    /// Fills in the settings of the mutes among `relationships` that came without them, which the list of the mutes
+    /// tells. A mute whose settings cannot be read keeps none.
     private func readMutes(of relationships: inout [String: Relationship]) async throws {
-        var left = Set(relationships.filter(\.value.muting).keys)
+        var left = Set(relationships.filter { $0.value.muting && $0.value.mute == nil }.keys)
         var cursor: String?
         while !left.isEmpty {
             guard let page = try? await page(.mutes, cursor: cursor) else {
@@ -524,6 +524,9 @@ extension Relationship {
             followsYou: value.followedBy == true, muting: value.muting == true, blocking: value.blocking == true,
             note: value.note ?? "", subscribed: value.notify == true)
         showBoosts = value.showBoosts ?? true
+        if value.muting == true, let hidden = value.mutingNotifications {
+            mute = MuteDetails(hideNotifications: hidden, expiresAt: value.mutingExpiresAt)
+        }
     }
 }
 

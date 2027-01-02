@@ -220,8 +220,7 @@ public struct Relationship: Codable, Sendable, Hashable {
     public let followsYou: Bool
     public let muting: Bool
     public let blocking: Bool
-    /// The settings of the mute, or nil while they are unknown: the answer of the server to another change than a mute
-    /// tells `muting` alone.
+    /// The settings of the mute, or nil while they are unknown.
     public var mute: MuteDetails?
 
     public let note: String
