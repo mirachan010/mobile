@@ -4,34 +4,48 @@ require "zip"
 platform :android do
   desc "Build a signed Play bundle without uploading it"
   lane :package_beta do
+    package(kinds: %i[bundle])[:bundle]
+  end
+
+  # Compiles once, and signs the result in each kind: a bundle for Google Play, an APK for Firebase. Gives the path of each.
+  private_lane :package do |lane_options|
     number = Beta.number
     key_alias = Beta.required("ANDROID_KEY_ALIAS")
     Beta.required("ANDROID_STORE_PASSWORD")
     Beta.required("ANDROID_KEY_PASSWORD")
-    project = File.join(Beta::ROOT, "app/and")
-    bundle = File.join(project, "app/build/outputs/bundle/release/app-release.aab")
-    FileUtils.mkdir_p(Beta::OUTPUT)
-    signed = File.join(Beta::OUTPUT, "Mycroblog-#{number}.aab")
-
     store = Beta.file("ANDROID_KEYSTORE_PATH")
-    gradle(project_dir: project, task: ":app:bundleRelease", properties: { "betaVersionCode" => number })
-    sh("jarsigner", "-keystore", store, "-storepass:env", "ANDROID_STORE_PASSWORD",
-       "-keypass:env", "ANDROID_KEY_PASSWORD", "-signedjar", signed, bundle, key_alias, log: false)
-    sh("jarsigner", "-verify", signed)
-    UI.success("Signed bundle: #{signed}")
-    signed
+    project = File.join(Beta::ROOT, "app/and")
+    built = File.join(project, "app/build/outputs")
+    FileUtils.mkdir_p(Beta::OUTPUT)
+    tasks = { bundle: ":app:bundleRelease", apk: ":app:assembleRelease" }
+    gradle(project_dir: project, tasks: lane_options[:kinds].map { |kind| tasks.fetch(kind) },
+           properties: { "betaVersionCode" => number })
+    lane_options[:kinds].to_h do |kind|
+      signed = File.join(Beta::OUTPUT, "Mycroblog-#{number}.#{kind == :apk ? "apk" : "aab"}")
+      if kind == :apk
+        signer = Dir[File.join(Beta.required("ANDROID_HOME"), "build-tools/*/apksigner")]
+                 .max_by { |path| Gem::Version.new(File.basename(File.dirname(path)).tr("-", ".")) }
+        UI.user_error!("The Android SDK has no build tools") unless signer
+        sh(signer, "sign", "--ks", store, "--ks-key-alias", key_alias, "--ks-pass", "env:ANDROID_STORE_PASSWORD",
+           "--key-pass", "env:ANDROID_KEY_PASSWORD", "--out", signed,
+           File.join(built, "apk/release/app-release-unsigned.apk"), log: false)
+        # A sign-in returns to the app only when assetlinks.json of mobile.mycroblog.dev has the certificate printed here.
+        sh(signer, "verify", "--print-certs", signed)
+      else
+        sh("jarsigner", "-keystore", store, "-storepass:env", "ANDROID_STORE_PASSWORD",
+           "-keypass:env", "ANDROID_KEY_PASSWORD", "-signedjar", signed,
+           File.join(built, "bundle/release/app-release.aab"), key_alias, log: false)
+        sh("jarsigner", "-verify", signed)
+      end
+      UI.success("Signed: #{signed}")
+      [kind, signed]
+    end
   end
 
   desc "Distribute to the Google Play internal testing track only"
   lane :beta do
-    credentials = Beta.file("PLAY_CREDENTIALS_PATH")
-    bundle = package_beta
-    upload_to_play_store(
-      package_name: Beta::APP_ID, json_key: credentials, aab: bundle,
-      track: "internal", release_status: "completed", skip_upload_apk: true,
-      skip_upload_metadata: true, skip_upload_images: true,
-      skip_upload_screenshots: true, skip_upload_changelogs: true
-    )
+    release = Beta.play_build
+    upload_to_play_store(**release, aab: package(kinds: %i[bundle])[:bundle])
   end
 
   desc "Upload the texts of the listing, without a build or a release"
@@ -57,33 +71,27 @@ platform :android do
     submit(track: "alpha")
   end
 
-  desc "Distribute a signed APK to the team and the external testers of Firebase App Distribution"
-  lane :external do
-    firebase(external: true)
+  desc "Distribute a signed APK to the team in Firebase App Distribution"
+  lane :firebase do
+    release = Beta.firebase({ android_artifact_type: "APK" })
+    firebase_app_distribution(**release, android_artifact_path: package(kinds: %i[apk])[:apk])
   end
 
-  desc "Distribute a signed APK to the team in Firebase App Distribution"
-  lane :firebase do |lane_options|
-    number = Beta.number
-    key_alias = Beta.required("ANDROID_KEY_ALIAS")
-    Beta.required("ANDROID_STORE_PASSWORD")
-    Beta.required("ANDROID_KEY_PASSWORD")
-    store = Beta.file("ANDROID_KEYSTORE_PATH")
-    release = Beta.firebase({ android_artifact_type: "APK" }, external: lane_options[:external] == true)
-    project = File.join(Beta::ROOT, "app/and")
-    FileUtils.mkdir_p(Beta::OUTPUT)
-    signed = File.join(Beta::OUTPUT, "Mycroblog-#{number}.apk")
+  desc "Give a build that Firebase App Distribution has to the external testers"
+  lane :external do
+    Beta.firebase_external
+    UI.success("Gave build #{Beta.number} to the external testers")
+  end
 
-    gradle(project_dir: project, task: ":app:assembleRelease", properties: { "betaVersionCode" => number })
-    signer = Dir[File.join(Beta.required("ANDROID_HOME"), "build-tools/*/apksigner")]
-             .max_by { |path| Gem::Version.new(File.basename(File.dirname(path)).tr("-", ".")) }
-    UI.user_error!("The Android SDK has no build tools") unless signer
-    sh(signer, "sign", "--ks", store, "--ks-key-alias", key_alias, "--ks-pass", "env:ANDROID_STORE_PASSWORD",
-       "--key-pass", "env:ANDROID_KEY_PASSWORD", "--out", signed,
-       File.join(project, "app/build/outputs/apk/release/app-release-unsigned.apk"), log: false)
-    # A sign-in returns to the app only when assetlinks.json of mobile.mycroblog.dev has the certificate printed here.
-    sh(signer, "verify", "--print-certs", signed)
-    firebase_app_distribution(**release, android_artifact_path: signed)
+  desc "Build once, for the team in Firebase App Distribution and for the internal track of Google Play"
+  lane :both do
+    release = Beta.firebase({ android_artifact_type: "APK" })
+    play = Beta.play_build
+    built = package(kinds: %i[apk bundle])
+    Beta.send_to(
+      "Firebase" => -> { firebase_app_distribution(**release, android_artifact_path: built.fetch(:apk)) },
+      "Google Play" => -> { upload_to_play_store(**play, aab: built.fetch(:bundle)) }
+    )
   end
 end
 

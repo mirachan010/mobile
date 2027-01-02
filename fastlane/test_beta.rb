@@ -151,6 +151,7 @@ Beta::APPLE_IMAGE_WAIT.each_key { |name| raise "fastlane does not read #{name}" 
 ENV["PLAY_CREDENTIALS_PATH"] = __FILE__
 play = Beta.google_play.keys + %i[skip_upload_changelogs version_code track_promote_to track_promote_release_status
                                    skip_upload_metadata] + Beta::PLAY_IMAGES.keys
+play += Beta.play_build.keys + [:aab]
 raise "Unknown options of supply" unless (play - known.call(Supply::Options)).empty?
 ENV.delete("PLAY_CREDENTIALS_PATH")
 locales = Deliver::Loader.language_folders(Beta::LISTING, false).map(&:basename)
@@ -193,8 +194,17 @@ Tempfile.create("credentials") do |file|
   file.flush
   ENV["FIREBASE_CREDENTIALS_PATH"] = file.path
   raise unless Beta.firebase({})[:groups] == "internal"
-  raise unless Beta.firebase({}, external: true)[:groups] == "internal,external"
 end
+ENV["BETA_BUILD_NUMBER"] = "17"
+release = Struct.new(:name, :build_version)
+given = []
+firebase = Object.new
+firebase.define_singleton_method(:list_project_app_releases) { |app, page_size:| Struct.new(:releases).new([release.new("#{app}/releases/b", "18"), release.new("#{app}/releases/a", "17")]) }
+firebase.define_singleton_method(:distribute_project_app_release) { |name, request| given << [name, request.group_aliases] }
+Beta.firebase_external(firebase)
+raise unless given == [["projects/1/apps/1:1:android:1/releases/a", ["external"]]]
+ENV["BETA_BUILD_NUMBER"] = "19"
+expect_error(/no build 19/) { Beta.firebase_external(firebase) }
 ENV["BETA_BUILD_NUMBER"] = "17"
 external = Beta.testflight_external("key")
 raise unless external.values_at(:groups, :build_number, :distribute_only, :app_platform) == [["External"], "17", true, "ios"]

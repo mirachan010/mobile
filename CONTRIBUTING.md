@@ -192,14 +192,15 @@ first. It runs beside the first one, which the tests keep using.
 Run **Beta** from GitHub Actions on `main`. Select `ios` or `android` and give a positive build number greater
 than the last upload for the platform, and a destination:
 
-- `both` builds iOS once and sends the same build, under one number, to Firebase and to TestFlight. When one upload
-  fails, the other still goes through and the run fails: run the failed destination alone with the same number.
+- `both` builds once and sends the build, under one number, to Firebase and to the store's internal testing: TestFlight, or
+  Google Play's internal track, which gets a bundle where Firebase gets an APK. When one upload fails, the other still goes
+  through and the run fails: run the failed destination alone with the same number.
 - `firebase` sends an Ad Hoc IPA or a signed APK to the group `internal` of Firebase App Distribution.
 - `store` sends the build to TestFlight internal testing or Google Play's internal track.
-- `external` reaches the people whose application was accepted (below). For Android it builds an APK for the groups
-  `internal` and `external` of Firebase. For iOS it builds nothing: give the number of a build that TestFlight has, and
-  it goes to the group `External`. Apple reviews the first build of each version before the testers get it. The lane fills
-  in the test information from the listing, and the contact and sign-in of the review.
+- `external` reaches the people whose application was accepted (below). It builds nothing: give the number of a build that
+  Firebase (Android) or TestFlight (iOS) has, and it goes to the group `external` of Firebase or `External` of TestFlight.
+  Apple reviews the first build of each version before the testers get it. The lane fills in the test information from the
+  listing, and the contact and sign-in of the review.
 - `closed` sends a build to the closed test of Google Play, only for Android. It builds nothing: give the number of a build
   that the internal track has. Google reviews it before the testers get it.
 - `none` uploads nothing. iOS verifies signing and discards the IPA when the runner exits. Android saves the signed
@@ -237,7 +238,7 @@ when there is none. To use another value, set the variable below: the absolute p
 | `beta-android` | `mobile-android-store-password` | `ANDROID_STORE_PASSWORD` |
 | `beta-android` | `mobile-android-key-password` | `ANDROID_KEY_PASSWORD` |
 
-Google Play takes no key either: for `store` and `closed`, the workflow logs in as the service account of the variable
+Google Play takes no key either: for `store`, `both` and `closed`, the workflow logs in as the service account of the variable
 `PLAY_SERVICE_ACCOUNT` of `beta-android`, which mycroblog/infra manages. A local lane reads the Google credentials file
 that `PLAY_CREDENTIALS_PATH` names.
 
