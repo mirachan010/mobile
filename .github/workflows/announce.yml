@@ -1,0 +1,81 @@
+name: Announce
+
+# Posts from @mobile@mycroblog.com what TestFlight, the App Store and Google Play say of the builds and their reviews
+# (tools/announce/). CONTRIBUTING.md has the setup.
+
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        type: boolean
+        description: Post what is new. Without it, the run only lists the states.
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # the logins to Google Cloud and mycroblog.com, which take no key
+
+# Two runs at once would post the same news twice.
+concurrency:
+  group: announce
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    if: github.ref == 'refs/heads/main'
+    environment: announce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The environment itself may read its own secrets of Secret Manager (mycroblog/infra, service/gcp/mobile-secrets.tf).
+      - name: Log in to read the key of App Store Connect
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: mycroblog
+          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+      - id: keys
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |-
+            asc-key:mycroblog/mobile-asc-key
+            asc-key-id:mycroblog/mobile-asc-key-id
+            asc-issuer-id:mycroblog/mobile-asc-issuer-id
+      - id: play
+        name: Log in to Google Play
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - id: read
+        name: Read the stores
+        env:
+          ASC_PRIVATE_KEY: ${{ steps.keys.outputs.asc-key }}
+          ASC_KEY_ID: ${{ steps.keys.outputs.asc-key-id }}
+          ASC_ISSUER_ID: ${{ steps.keys.outputs.asc-issuer-id }}
+          PLAY_ACCESS_TOKEN: ${{ steps.play.outputs.access_token }}
+          STATES: ${{ runner.temp }}/states.json
+        run: node tools/announce/stores.mjs "$STATES"
+      # A store that did not answer fails the run, and does not keep back the news of the other one.
+      - id: mycroblog
+        if: ${{ !cancelled() && steps.read.outcome != 'skipped' && inputs.post }}
+        uses: mycroblog/auth-action@7c2a2cbb9180e05ea29cce6fe712a50c72fb06c1 # v1.0.0
+        with:
+          server: https://mycroblog.com
+          client-id: ${{ vars.ANNOUNCE_CLIENT_ID }}
+      - name: Post what is new
+        if: ${{ !cancelled() && steps.mycroblog.outcome == 'success' }}
+        uses: mycroblog/script-action@100c6fe667753565316d5ca99baee7203ae7ea2f # v0.5.5
+        env:
+          STATES: ${{ runner.temp }}/states.json
+        with:
+          server: https://mycroblog.com
+          access-token: ${{ steps.mycroblog.outputs.access-token }}
+          script: |
+            await require("./tools/announce/posts.mjs").announce({ my, mykit, states: require(process.env.STATES) });
