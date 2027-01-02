@@ -88,6 +88,13 @@ module Beta
       skip_upload_images: true, skip_upload_screenshots: true }
   end
 
+  # What the upload of a build to the internal track takes, besides the bundle.
+  def self.play_build
+    { package_name: APP_ID, json_key: file("PLAY_CREDENTIALS_PATH"), track: "internal", release_status: "completed",
+      skip_upload_apk: true, skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true,
+      skip_upload_changelogs: true }
+  end
+
   # What the uploads of the pictures change in the options above.
   APPLE_IMAGES = { skip_metadata: true, skip_screenshots: false, overwrite_screenshots: true,
                    screenshots_path: File.join(ROOT, "fastlane/screenshots"), submit_for_review: false,
@@ -175,12 +182,29 @@ module Beta
   end
 
   # What an upload to Firebase App Distribution takes on both platforms, besides its `artifact`.
-  # `external` adds those who applied on the site (ADR-0014) to the team.
-  def self.firebase(artifact, external: false)
+  def self.firebase(artifact)
     FastlaneCore::Shell.prepend(PrivateLinks)
     notes = IO.popen(["git", "-C", ROOT, "log", "-1", "--format=%h %s"], &:read).strip
-    { app: required("FIREBASE_APP_ID"), groups: external ? "internal,external" : "internal", release_notes: notes,
+    { app: required("FIREBASE_APP_ID"), groups: "internal", release_notes: notes,
       service_credentials_file: file("FIREBASE_CREDENTIALS_PATH") }.merge(artifact)
+  end
+
+  # Gives a build that Firebase has to those who applied on the site (ADR-0014).
+  def self.firebase_external(api = nil)
+    require "google/apis/firebaseappdistribution_v1"
+    require "googleauth"
+    types = Google::Apis::FirebaseappdistributionV1
+    app = required("FIREBASE_APP_ID")
+    unless api
+      api = types::FirebaseAppDistributionService.new
+      api.authorization = File.open(file("FIREBASE_CREDENTIALS_PATH")) do |key|
+        Google::Auth::DefaultCredentials.make_creds(json_key_io: key, scope: "https://www.googleapis.com/auth/cloud-platform")
+      end
+    end
+    releases = api.list_project_app_releases("projects/#{app.split(":")[1]}/apps/#{app}", page_size: 100).releases || []
+    release = releases.find { |one| one.build_version == number }
+    raise "Firebase has no build #{number}: run both or firebase first" unless release
+    api.distribute_project_app_release(release.name, types::GoogleFirebaseAppdistroV1DistributeReleaseRequest.new(group_aliases: ["external"]))
   end
 
   # What gives a build that TestFlight has to the external testers. Apple reviews the first build of a version.

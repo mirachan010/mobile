@@ -10,11 +10,11 @@ on:
         required: true
       build_number:
         type: string
-        description: New positive build number for this platform, or the one of a build that the store has for external on iOS and closed on Android
+        description: New positive build number for this platform, or for external and closed the one of a build that is there already
         required: true
       destination:
         type: choice
-        description: Firebase App Distribution, the store's internal testing (TestFlight or Google Play), both from one build (iOS), the external testers (on iOS with a build that TestFlight has), Google Play's closed test (with a build of its internal test), or no upload
+        description: Firebase App Distribution, the store's internal testing (TestFlight or Google Play), both from one build, the external testers (with a build that TestFlight or Firebase has), Google Play's closed test (with a build of its internal test), or no upload
         options: [both, firebase, store, external, closed, none]
         required: true
 
@@ -43,11 +43,6 @@ jobs:
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       FASTLANE_OPT_OUT_USAGE: '1'
     steps:
-      - if: inputs.platform == 'android' && inputs.destination == 'both'
-        working-directory: .
-        run: |
-          echo '::error::Only iOS goes to both at once: run firebase and store for Android.'
-          exit 1
       - if: inputs.platform == 'ios' && inputs.destination == 'closed'
         working-directory: .
         run: |
@@ -60,11 +55,11 @@ jobs:
       - if: inputs.platform == 'ios' && inputs.destination != 'external'
         name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app"
-      - if: inputs.platform == 'android' && inputs.destination != 'closed' || inputs.platform == 'ios' && inputs.destination != 'external'
+      - if: ${{ !contains(fromJSON('["external", "closed"]'), inputs.destination) }}
         uses: ./mobile/.github/actions/setup
         with:
           tools: ${{ inputs.platform == 'ios' && 'xcodegen' || 'java' }}
-      - if: inputs.platform == 'android' && inputs.destination != 'closed'
+      - if: inputs.platform == 'android' && !contains(fromJSON('["external", "closed"]'), inputs.destination)
         uses: ./mobile/.github/actions/android
         with:
           emulator: 'false'
@@ -111,13 +106,13 @@ jobs:
             ${{ inputs.destination == 'external' && 'review-phone:mycroblog/mobile-ios-review-phone' || '' }}
             ${{ inputs.destination == 'external' && 'review-password:mycroblog/mobile-ios-review-password' || '' }}
       - id: android-files
-        if: inputs.platform == 'android' && inputs.destination != 'closed'
+        if: inputs.platform == 'android' && !contains(fromJSON('["external", "closed"]'), inputs.destination)
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           encoding: base64
           secrets: keystore:mycroblog/mobile-android-keystore
       - id: android-text
-        if: inputs.platform == 'android' && inputs.destination != 'closed'
+        if: inputs.platform == 'android' && !contains(fromJSON('["external", "closed"]'), inputs.destination)
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: |-
@@ -125,11 +120,17 @@ jobs:
             store-password:mycroblog/mobile-android-store-password
             key-password:mycroblog/mobile-android-key-password
       - id: google
-        if: contains(fromJSON('["firebase", "both"]'), inputs.destination) || inputs.platform == 'android' && contains(fromJSON('["external", "store", "closed"]'), inputs.destination)
+        if: contains(fromJSON('["firebase", "both"]'), inputs.destination) || inputs.platform == 'android' && inputs.destination == 'external'
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ inputs.platform == 'android' && contains(fromJSON('["store", "closed"]'), inputs.destination) && vars.PLAY_SERVICE_ACCOUNT || vars.FIREBASE_SERVICE_ACCOUNT }}
+          service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
+      - id: play
+        if: inputs.platform == 'android' && contains(fromJSON('["store", "both", "closed"]'), inputs.destination)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
       - name: Build for iOS
         if: inputs.platform == 'ios'
         env:
@@ -160,7 +161,7 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ steps.android-text.outputs.store-password }}
           ANDROID_KEY_PASSWORD: ${{ steps.android-text.outputs.key-password }}
           FIREBASE_CREDENTIALS_PATH: ${{ steps.google.outputs.credentials_file_path }}
-          PLAY_CREDENTIALS_PATH: ${{ steps.google.outputs.credentials_file_path }}
+          PLAY_CREDENTIALS_PATH: ${{ steps.play.outputs.credentials_file_path }}
         run: ruby fastlane/ci.rb android "$BETA_LANE"
       - name: Save the bundle for manual Play setup
         if: inputs.platform == 'android' && inputs.destination == 'none'
@@ -172,7 +173,7 @@ jobs:
           path: mobile/.tmp/beta/*.aab
       # A stack trace of the shrunk app is readable only with the mapping of its build.
       - name: Save the R8 mapping
-        if: inputs.platform == 'android' && inputs.destination != 'closed'
+        if: inputs.platform == 'android' && !contains(fromJSON('["external", "closed"]'), inputs.destination)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mapping-android-${{ inputs.build_number }}
