@@ -1046,6 +1046,7 @@
 "This section is unavailable to this account or app." = "このアカウントまたはアプリでは、この項目を利用できません。";
 "This server does not allow following remote accounts." = "このサーバーでは他のサーバーのアカウントをフォローできません。";
 "This server does not let the app sign in." = "このサーバーではアプリからのログインが許可されていません。";
+"This server does not let you add yourself to a list." = "このサーバーでは、自分自身をリストに追加できません。";
 "This server has reached its voice room limit." = "このサーバーで開けるボイスルームの上限に達しました。";
 "This server may have only some of this account’s posts." = "このサーバーには、このアカウントの投稿の一部しか届いていない場合があります。";
 "This server no longer offers this timeline." = "このサーバーではこのタイムラインの提供が終了しました。";
@@ -1173,7 +1174,7 @@
 "You Are Not Subscribed to Anyone" = "新着投稿の通知を受け取っているアカウントはありません";
 "You are the host" = "あなたはホストです";
 "You block the new account, so you still follow the old one." = "引っ越し先をブロックしているため、元のアカウントのフォローを続けています。";
-"You can add only accounts you follow." = "追加できるのはフォロー中のアカウントだけです。";
+"You can add yourself and the accounts you follow." = "自分自身と、フォロー中のアカウントを追加できます。";
 "You can no longer attend an event" = "イベントに参加できなくなりました";
 "You don’t follow this account." = "フォローしていないアカウントです。";
 "You have no badges." = "バッジはありません。";

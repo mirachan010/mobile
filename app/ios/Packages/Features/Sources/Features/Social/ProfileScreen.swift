@@ -75,7 +75,10 @@ struct ProfileScreen: View {
                     }
                     metadata(profile)
                     if own {
-                        Button("Edit Profile") { editing = true }.disabled(profile.editor == nil)
+                        ViewThatFits(in: .horizontal) {
+                            HStack { ownControls(profile) }
+                            VStack(alignment: .leading) { ownControls(profile) }
+                        }
                     } else if let relationship {
                         controls(relationship)
                     }
@@ -307,6 +310,11 @@ struct ProfileScreen: View {
     /// account that has moved can only be left.
     static func offersFollow(following: Bool, restricted: Bool, details: ProfileDetails) -> Bool {
         !details.unavailable && (following || (!restricted && details.moved == nil))
+    }
+
+    @ViewBuilder private func ownControls(_ profile: AccountProfile) -> some View {
+        Button("Edit Profile") { editing = true }.disabled(profile.editor == nil)
+        Button("Manage Lists") { lists = true }
     }
 
     @ViewBuilder private func controls(_ relationship: Relationship) -> some View {

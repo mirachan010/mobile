@@ -1026,6 +1026,7 @@
 "This section is unavailable to this account or app." = "Esta seção não está disponível para esta conta ou app.";
 "This server does not allow following remote accounts." = "Este servidor não permite seguir contas de outros servidores.";
 "This server does not let the app sign in." = "Este servidor não permite o login pelo app.";
+"This server does not let you add yourself to a list." = "Este servidor não permite adicionar você mesmo a uma lista.";
 "This server has reached its voice room limit." = "Este servidor atingiu o limite de salas de voz.";
 "This server may have only some of this account’s posts." = "Este servidor pode ter só uma parte dos posts desta conta.";
 "This server no longer offers this timeline." = "Este servidor não oferece mais esta linha do tempo.";
@@ -1152,7 +1153,7 @@
 "You Are Not Subscribed to Anyone" = "Você não recebe notificações de posts de ninguém";
 "You are the host" = "Você é o host";
 "You block the new account, so you still follow the old one." = "Você bloqueia a nova conta, por isso continua seguindo a antiga.";
-"You can add only accounts you follow." = "Você só pode adicionar contas que segue.";
+"You can add yourself and the accounts you follow." = "Você pode adicionar a si mesmo e as contas que segue.";
 "You can no longer attend an event" = "Você não pode mais participar de um evento";
 "You don’t follow this account." = "Você não segue esta conta.";
 "You have no badges." = "Você não tem insígnias.";

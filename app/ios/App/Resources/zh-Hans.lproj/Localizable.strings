@@ -1046,6 +1046,7 @@
 "This section is unavailable to this account or app." = "此账号或应用无法使用这个部分。";
 "This server does not allow following remote accounts." = "此服务器不允许关注其他服务器的账号。";
 "This server does not let the app sign in." = "此服务器不允许本应用登录。";
+"This server does not let you add yourself to a list." = "此服务器不允许将自己添加到列表。";
 "This server has reached its voice room limit." = "此服务器的语音房间数量已达上限。";
 "This server may have only some of this account’s posts." = "此服务器可能只有此账号的部分帖子。";
 "This server no longer offers this timeline." = "此服务器已不再提供这条时间线。";
@@ -1173,7 +1174,7 @@
 "You Are Not Subscribed to Anyone" = "你没有订阅任何人的新帖通知";
 "You are the host" = "你是主持人";
 "You block the new account, so you still follow the old one." = "你屏蔽了新账号，因此仍关注旧账号。";
-"You can add only accounts you follow." = "你只能添加已关注的账号。";
+"You can add yourself and the accounts you follow." = "你可以添加自己和已关注的账号。";
 "You can no longer attend an event" = "你已无法参加某个活动";
 "You don’t follow this account." = "你没有关注此账号。";
 "You have no badges." = "你没有徽章。";
