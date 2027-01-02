@@ -115,6 +115,13 @@
             #expect(item.profileID == nil)
         }
 
+        @Test func onlyTheNewsOfADecisionOpensThePageOfTheServer() {
+            let about = NotificationKind.allCases.filter {
+                NotificationItem(id: "1", kind: $0.rawValue, createdAt: .now, isRead: false).isAboutDecision
+            }
+            #expect(Set(about) == [.moderationNotice, .appealDecided, .hookAppealDecided])
+        }
+
         @Test func everyTypeOfTheServerHasItsWordsAndANewOneIsUnknown() {
             func item(_ kind: String) -> NotificationItem {
                 NotificationItem(id: "1", kind: kind, createdAt: .now, isRead: false)

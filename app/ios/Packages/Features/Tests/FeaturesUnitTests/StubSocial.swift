@@ -26,6 +26,8 @@ final class StubSocial: SocialService {
     var serverDrafts: [String: PostDraft] = [:]
     /// The source of every article. Without one the server cannot be reached.
     var article: PostDraft?
+    /// Why a preview of a post is refused while there is no ``article``.
+    var previewFailure = TimelineLoadError.unreachable
     /// What an edit of every post starts with. Without one the server cannot be reached.
     var editedPost: PostDraft?
     /// The post as the server answers it to an action on it.
@@ -81,7 +83,7 @@ final class StubSocial: SocialService {
     }
 
     @MainActor func preview(_ id: String) async throws -> TimelineItem {
-        guard article != nil else { throw TimelineLoadError.unreachable }
+        guard article != nil else { throw previewFailure }
         let post = Post(id: id, accountID: "me", createdAt: .now, content: [])
         return TimelineItem(id: id, post: post, author: Self.person("me"))
     }
