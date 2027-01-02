@@ -7,6 +7,7 @@ abort "Invalid beta lane" unless Beta::KINDS.key?(lane)
 
 files = case platform
         when "ios"
+          abort "Only Google Play has a closed test" if lane == "closed"
           values = lane == "external" ? {} : { "IOS_DISTRIBUTION_P12" => "certificate.p12" }
           Beta::KINDS.fetch(lane).product(Beta::BUNDLES.keys).each do |kind, target|
             values[Beta.profile_key(kind, target)] = "#{kind}-#{target}.mobileprovision"
@@ -15,12 +16,12 @@ files = case platform
           values
         when "android"
           abort "Only iOS goes to both at once" if lane == "both"
-          { "ANDROID_KEYSTORE" => "upload.keystore" }
+          lane == "closed" ? {} : { "ANDROID_KEYSTORE" => "upload.keystore" }
         else
           abort "Invalid platform"
         end
 
-if platform == "android"
+if platform == "android" && lane != "closed"
   settings = Beta.firebase_settings(ENV.delete("FIREBASE_LOCAL_XML"))
   File.write(Beta::FIREBASE_SETTINGS, settings)
 end

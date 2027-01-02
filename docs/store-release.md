@@ -171,11 +171,8 @@ Firebase のテスターと内部テストは、この人数に入りません�
 4. Play Console の「ユーザーと権限」で `play-upload@mycroblog-mobile-7316.iam.gserviceaccount.com` を招待し、テスト版をリリースする
    権限を付ける。以後の **Beta** は `store` を使える。
 5. 下の「Play Console で答えること」を埋め、`bundle exec fastlane android listing` で文言、`bundle exec fastlane android images` で画像を送る。
-6. クローズドテストのトラックに出す。最初のリリースは Play Console から作る。
-
-   ```bash
-   BETA_BUILD_NUMBER=<ビルド番号> bundle exec fastlane android submit track:alpha
-   ```
+6. クローズドテストに出す。Play Console で「クローズド テスト - Alpha」の国とテスターを決めてから、内部テストにあるビルドの番号で **Beta** を
+   `android`、`closed` で実行する。審査にもそのまま出る。
 
 7. テスターに参加用のリンクを送る。12 人を割ると条件を満たさなくなるので、15〜20 人を集める。期間中は意見を集め、
    直した点を書き留める。次の申請で聞かれる。
