@@ -12,6 +12,7 @@ import dev.mycroblog.core.model.ActionKind
 import dev.mycroblog.core.model.DraftFocus
 import dev.mycroblog.core.model.DraftMedia
 import dev.mycroblog.core.model.HomeTimeline
+import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostFailure
 import dev.mycroblog.core.model.PostVisibility
@@ -443,6 +444,40 @@ class PostRepositoryTest {
         status = HttpStatusCode.Created
         assertTrue(posts.send(replacement))
         assertTrue(posts.observe(context).first().isEmpty())
+    }
+
+    private suspend fun refused(): OutgoingPost {
+        status = HttpStatusCode(422, "Unprocessable Entity")
+        assertTrue(posts.send(posts.enqueue(context, null, PostDraft("rejected", language = "en"))))
+        return posts.observe(context).first().single()
+    }
+
+    @Test
+    fun theDecisionStaysWithItsPostOverARestart() = runBlocking<Unit> {
+        val before = refused()
+        assertEquals("ref", before.draft.refusalId)
+        val readers = ReaderRepository(engine, preferences.store)
+        val timelines = TimelineSync(engine, cache, readers, accounts)
+        val restarted =
+            PostRepository(engine, accounts, timelines, ThreadSync(engine, cache, accounts), storage) { now }
+        restarted.resume()
+        assertEquals(before, restarted.observe(context).first().single())
+    }
+
+    @Test
+    fun theDecisionGoesWhenThePostIsSentAgain() = runBlocking<Unit> {
+        val held = refused()
+        posts.retry(context, held.id)
+        val retried = posts.observe(context).first().single()
+        assertNull(retried.failure)
+        assertEquals(held.draft.copy(refusalId = null), retried.draft)
+        // Without an edit, the editor sends the same words as a new post.
+        status = HttpStatusCode(422, "Unprocessable Entity")
+        assertTrue(posts.send(retried.id))
+        val again = posts.observe(context).first().single()
+        assertEquals("ref", again.draft.refusalId)
+        posts.enqueue(context, null, again.draft, "unsent:${again.id}")
+        assertNull(posts.observe(context).first().single().draft.refusalId)
     }
 
     @Test
