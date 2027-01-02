@@ -84,5 +84,8 @@
         <item quantity="other">%1$d minutos</item>
     </plurals>
     <string name="quote_remove_title">Remover a citação de vez?</string>
-    <string name="quote_remove_message">Ao salvar, esta publicação deixa de citar a outra, e a citação não pode ser recuperada.</string>
+    <string name="quote_remove_message">Ao salvar, este post deixa de citar o outro, e a citação não pode ser recuperada.</string>
+    <string name="article_leave_title">Transformar este artigo em post?</string>
+    <string name="article_leave_message">O título, o resumo e as hashtags são removidos. O texto e a capa continuam.</string>
+    <string name="article_leave">Transformar</string>
 </resources>

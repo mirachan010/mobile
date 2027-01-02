@@ -91,7 +91,6 @@
     <string name="tags_explain">Your profile shows the hashtags you choose, at most %1$d.</string>
     <string name="tags_remove">Remove #%1$s</string>
     <string name="tags_twice">This hashtag is already on your profile.</string>
-    <string name="tags_wrong">A hashtag has no spaces, commas or #.</string>
     <string name="badges_empty">You have no badges</string>
     <string name="badges_explain">Choose the badges other people see on your profile.</string>
     <string name="listing_show">Show me in the supporter list</string>
@@ -211,4 +210,7 @@
     </plurals>
     <string name="membership_renews">Renews</string>
     <string name="membership_ends">Ends</string>
+    <string name="tags_wrong">Use letters, digits and underscores, with at least one letter.</string>
+    <string name="tags_up">Move #%1$s up</string>
+    <string name="tags_down">Move #%1$s down</string>
 </resources>

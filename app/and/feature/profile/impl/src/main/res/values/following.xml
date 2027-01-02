@@ -7,4 +7,5 @@
     <string name="community_hide_boosts">Hide boosts on Home</string>
     <string name="community_show_boosts">Show boosts on Home</string>
     <string name="community_subscribe_waiting">Notify me about posts once accepted</string>
+    <string name="profile_mute_change">Change mute settings</string>
 </resources>

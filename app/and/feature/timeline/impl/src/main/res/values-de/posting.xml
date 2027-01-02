@@ -82,4 +82,7 @@
     </plurals>
     <string name="quote_remove_title">Zitat endgültig entfernen?</string>
     <string name="quote_remove_message">Nach dem Speichern zitiert dieser Beitrag den anderen nicht mehr. Das Zitat lässt sich nicht wiederherstellen.</string>
+    <string name="article_leave_title">Artikel in einen Beitrag umwandeln?</string>
+    <string name="article_leave_message">Titel, Zusammenfassung und Hashtags werden entfernt. Text und Titelbild bleiben.</string>
+    <string name="article_leave">In Beitrag umwandeln</string>
 </resources>

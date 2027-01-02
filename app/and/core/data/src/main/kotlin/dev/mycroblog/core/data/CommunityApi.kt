@@ -51,6 +51,12 @@ private fun Announcement.entry() = CommunityEntry(
     ),
 )
 
+/** The hashtag [name] in a path, where the one called "search" keeps its `#`: without it the path is that of a search. */
+private fun tagPath(name: String): String {
+    val bare = name.trim().removePrefix("#")
+    return pathValue(if (bare.equals("search", ignoreCase = true)) "#$bare" else bare)
+}
+
 internal suspend fun HttpClient.community(feed: SocialFeed, cursor: String?): CommunityResponse {
     val users = AccountsClient(this)
     val lists = ListsClient(this)
@@ -121,8 +127,7 @@ internal suspend fun HttpClient.community(feed: SocialFeed, cursor: String?): Co
                     },
                 )
             } else {
-                val name = feed.value.removePrefix("#")
-                val tag = posts.getTag(pathValue(if (name.equals("search", true)) "#$name" else name)).socialResult()
+                val tag = posts.getTag(tagPath(feed.value)).socialResult()
                 val info = CommunityDetails.Hashtag(tag.name, url = tag.url.toString(), following = tag.following)
                 CommunityResponse(listOf(CommunityEntry(tag.name, info)))
             }
@@ -259,7 +264,7 @@ internal suspend fun HttpClient.manageCommunity(kind: SocialKind, action: Commun
             val id = UUID.fromString(action.id)
             // The follow endpoint can also start a follow. Avoid doing so from a stale profile.
             val current = users.getRelationships(listOf(id)).socialResult().items.first { it.id == id }
-            if (current.following != true) return current
+            if (current.following != true && current.requested != true) return current
             return users.followAccount(FollowAccountRequest(showBoosts = action.enabled), id, key).socialResult()
         }
 
@@ -285,7 +290,7 @@ internal suspend fun HttpClient.manageCommunity(kind: SocialKind, action: Commun
         }
 
         is CommunityAction.Hashtag -> {
-            val tag = pathValue(action.name.trim().removePrefix("#"))
+            val tag = tagPath(action.name)
             if (action.follow) posts.followTag(tag, key).socialResult() else posts.unfollowTag(tag, key).socialResult()
         }
 

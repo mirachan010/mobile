@@ -7,4 +7,5 @@
     <string name="community_hide_boosts">Boosts auf der Startseite ausblenden</string>
     <string name="community_show_boosts">Boosts auf der Startseite anzeigen</string>
     <string name="community_subscribe_waiting">Nach der Annahme über Beiträge benachrichtigen</string>
+    <string name="profile_mute_change">Stummschaltung ändern</string>
 </resources>

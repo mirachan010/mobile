@@ -6,5 +6,6 @@
     <string name="community_federation">你的服务器不允许新增对其他服务器账号的关注。</string>
     <string name="community_hide_boosts">在首页隐藏转发</string>
     <string name="community_show_boosts">在首页显示转发</string>
-    <string name="community_subscribe_waiting">对方接受后通知我新帖子</string>
+    <string name="community_subscribe_waiting">对方接受后，有新帖子时通知我</string>
+    <string name="profile_mute_change">更改静音设置</string>
 </resources>

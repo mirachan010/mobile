@@ -79,4 +79,7 @@
     </plurals>
     <string name="quote_remove_title">要永久移除引用嗎？</string>
     <string name="quote_remove_message">儲存後，這則貼文將不再引用對方的貼文，且無法復原。</string>
+    <string name="article_leave_title">要將這篇文章改為貼文嗎？</string>
+    <string name="article_leave_message">標題、摘要和主題標籤將被移除。內文和封面會保留。</string>
+    <string name="article_leave">改為貼文</string>
 </resources>

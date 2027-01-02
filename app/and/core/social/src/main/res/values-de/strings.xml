@@ -59,4 +59,6 @@
     </plurals>
     <string name="notice_person">%1$s</string>
     <string name="inline_emoji_directory_search">Nach Code oder Kategorie suchen</string>
+    <string name="social_mute_save">Speichern</string>
+    <string name="social_mute_until">Bis %1$s</string>
 </resources>

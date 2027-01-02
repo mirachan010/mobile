@@ -84,5 +84,8 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
     <string name="quote_remove_title">Retirer la citation définitivement ?</string>
-    <string name="quote_remove_message">Une fois l’enregistrement fait, ce message ne citera plus l’autre et la citation ne pourra pas être rétablie.</string>
+    <string name="quote_remove_message">Une fois l’enregistrement fait, cette publication ne citera plus l’autre, et la citation ne pourra pas être rétablie.</string>
+    <string name="article_leave_title">Transformer cet article en publication ?</string>
+    <string name="article_leave_message">Le titre, le résumé et les hashtags sont supprimés. Le texte et la couverture restent.</string>
+    <string name="article_leave">Transformer</string>
 </resources>

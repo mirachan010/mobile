@@ -70,4 +70,7 @@
     <string name="community_open_event">開啟活動</string>
     <string name="community_favourites">最愛</string>
     <string name="community_close">關閉</string>
+    <string name="community_tag_hint">還沒有貼文使用過的主題標籤也可以跟隨。</string>
+    <string name="community_tag_wrong">只能使用文字、數字和底線，且至少包含一個文字。</string>
+    <string name="community_tags_full">跟隨主題標籤的上限為 %1$d。若要跟隨新的，請先取消跟隨一個。</string>
 </resources>

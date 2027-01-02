@@ -92,7 +92,6 @@
     <string name="tags_explain">選んだハッシュタグを%1$d個までプロフィールに表示できます。</string>
     <string name="tags_remove">#%1$sを外す</string>
     <string name="tags_twice">このハッシュタグは追加済みです。</string>
-    <string name="tags_wrong">ハッシュタグに空白、カンマ、#は使えません。</string>
     <string name="badges_empty">バッジはありません</string>
     <string name="badges_explain">プロフィールで他の人に見せるバッジを選べます。</string>
     <string name="listing_show">支援者一覧に自分を表示</string>
@@ -205,4 +204,7 @@
     </plurals>
     <string name="membership_renews">次回の更新日</string>
     <string name="membership_ends">終了日</string>
+    <string name="tags_wrong">文字、数字、アンダースコアだけが使えます。文字が1つ以上必要です。</string>
+    <string name="tags_up">#%1$sを上に移動</string>
+    <string name="tags_down">#%1$sを下に移動</string>
 </resources>

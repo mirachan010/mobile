@@ -58,9 +58,11 @@ import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.readingColumn
 import dev.mycroblog.core.model.CommunityAction
 import dev.mycroblog.core.model.CommunityDetails
+import dev.mycroblog.core.model.MAX_FOLLOWED_TAGS
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
+import dev.mycroblog.core.model.isHashtag
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.FeedRows
 import dev.mycroblog.core.social.SocialList
@@ -285,8 +287,12 @@ private fun FollowHashtag(reader: ReaderContext, feed: SocialFeed, model: Social
     var entered by rememberSaveable { mutableStateOf("") }
     val name = entered.trim().removePrefix("#")
     val form = rememberForm(model, "hashtag") { entered = "" }
+    val page by remember(reader, feed) { model.observe(reader, feed) }.collectAsStateWithLifecycle()
+    val full = (page?.tools?.size ?: 0) >= MAX_FOLLOWED_TAGS
+    val wrong = name.isNotEmpty() && !isHashtag(name)
+    val ready = name.isNotEmpty() && !wrong && !full && !form.sending
     fun follow() {
-        if (name.isNotEmpty() && !form.sending) {
+        if (ready) {
             model.manage(reader, feed, CommunityAction.Hashtag(name, true), form.name)
         }
     }
@@ -295,12 +301,19 @@ private fun FollowHashtag(reader: ReaderContext, feed: SocialFeed, model: Social
         entered,
         { entered = it },
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        enabled = !form.sending,
+        enabled = !form.sending && !full,
         singleLine = true,
         label = { Text(stringResource(R.string.community_tag)) },
         prefix = { Text("#") },
-        isError = failure != null,
-        supportingText = if (failure == null) null else ({ ErrorText(failure) }),
+        isError = wrong || failure != null,
+        supportingText = {
+            when {
+                full -> Text(stringResource(R.string.community_tags_full, MAX_FOLLOWED_TAGS))
+                wrong -> Text(stringResource(R.string.community_tag_wrong))
+                failure != null -> ErrorText(failure)
+                else -> Text(stringResource(R.string.community_tag_hint))
+            }
+        },
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
@@ -308,7 +321,7 @@ private fun FollowHashtag(reader: ReaderContext, feed: SocialFeed, model: Social
         ),
         keyboardActions = KeyboardActions(onDone = { follow() }),
         trailingIcon = {
-            TextButton(onClick = ::follow, enabled = name.isNotEmpty() && !form.sending) {
+            TextButton(onClick = ::follow, enabled = ready) {
                 Text(stringResource(R.string.community_follow))
             }
         },

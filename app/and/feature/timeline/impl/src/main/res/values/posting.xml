@@ -82,4 +82,7 @@
     </plurals>
     <string name="quote_remove_title">Remove the quote for good?</string>
     <string name="quote_remove_message">Once you save, this post no longer quotes the other one, and the quote cannot be put back.</string>
+    <string name="article_leave_title">Turn this article into a post?</string>
+    <string name="article_leave_message">Its title, summary and hashtags are removed. The text and the cover stay.</string>
+    <string name="article_leave">Turn into a post</string>
 </resources>

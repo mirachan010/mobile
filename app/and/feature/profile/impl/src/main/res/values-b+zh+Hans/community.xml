@@ -70,4 +70,7 @@
     <string name="community_open_event">打开活动</string>
     <string name="community_favourites">喜欢</string>
     <string name="community_close">关闭</string>
+    <string name="community_tag_hint">还没有帖子使用过的话题标签也可以关注。</string>
+    <string name="community_tag_wrong">只能使用文字、数字和下划线，且至少包含一个文字。</string>
+    <string name="community_tags_full">关注话题标签的上限为 %1$d。要关注新的，请先取消关注一个。</string>
 </resources>

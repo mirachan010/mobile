@@ -71,4 +71,7 @@
     <string name="community_open_event">イベントを開く</string>
     <string name="community_favourites">お気に入り</string>
     <string name="community_close">閉じる</string>
+    <string name="community_tag_hint">まだ誰も使っていないハッシュタグもフォローできます。</string>
+    <string name="community_tag_wrong">文字、数字、アンダースコアだけが使えます。文字が1つ以上必要です。</string>
+    <string name="community_tags_full">フォローできるハッシュタグの上限は%1$dです。新しくフォローするには、どれかのフォローを解除してください。</string>
 </resources>

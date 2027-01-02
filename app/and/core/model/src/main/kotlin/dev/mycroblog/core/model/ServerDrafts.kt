@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ArticleDraft(val title: String = "", val summary: String = "", val tags: String = "") {
     val hashtags: List<String> get() = tags.split(' ', ',', '\n').filter { it.isNotBlank() }
+
+    /** Whether it holds nothing that a post could not. */
+    val isEmpty: Boolean get() = title.isBlank() && summary.isBlank() && hashtags.isEmpty()
 }
 
 /** What makes a post an article. Its [body] is empty where the server sent the summary alone. */

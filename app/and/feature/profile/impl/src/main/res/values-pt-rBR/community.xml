@@ -70,4 +70,7 @@
     <string name="community_open_event">Abrir evento</string>
     <string name="community_favourites">Favoritos</string>
     <string name="community_close">Fechar</string>
+    <string name="community_tag_hint">Você pode seguir uma hashtag que nenhum post usou ainda.</string>
+    <string name="community_tag_wrong">Use letras, números e sublinhados, com pelo menos uma letra.</string>
+    <string name="community_tags_full">O limite de hashtags seguidas é %1$d. Deixe de seguir uma para seguir outra.</string>
 </resources>

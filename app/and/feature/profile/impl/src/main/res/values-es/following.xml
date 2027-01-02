@@ -6,5 +6,6 @@
     <string name="community_federation">Tu servidor no permite nuevos seguimientos en otros servidores.</string>
     <string name="community_hide_boosts">Ocultar impulsos en Inicio</string>
     <string name="community_show_boosts">Mostrar impulsos en Inicio</string>
-    <string name="community_subscribe_waiting">Avisarme de las publicaciones cuando acepte</string>
+    <string name="community_subscribe_waiting">Avisarme de sus publicaciones cuando acepte</string>
+    <string name="profile_mute_change">Cambiar los ajustes del silencio</string>
 </resources>
