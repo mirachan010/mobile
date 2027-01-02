@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
@@ -275,7 +277,8 @@ private fun ComposeFields(
             TextButton(view::cancelWork) { Text(stringResource(android.R.string.cancel)) }
         }
     }
-    Attachments(draft.media, view::file, view.defaults.requireDescriptions, enabled) { items ->
+    val cover = stringResource(R.string.attachment_cover).takeIf { article != null }
+    Attachments(draft.media, view::file, view.defaults.requireDescriptions, enabled, cover) { items ->
         view.edit(draft.copy(media = items, sensitive = draft.sensitive && (items.isNotEmpty() || article != null)))
     }
     if (view.defaults.requiresAlt(draft)) Problem(stringResource(R.string.compose_alt_required))
@@ -295,11 +298,14 @@ private fun WarningField(
     warn: (Boolean) -> Unit,
 ) {
     val requester = remember { FocusRequester() }
+    val whole = remember { BringIntoViewRequester() }
     var focused by rememberSaveable { mutableStateOf(!opened) }
     LaunchedEffect(Unit) {
         if (!focused) {
             requester.requestFocus()
             focused = true
+            // The cursor alone would leave the label under the top bar.
+            whole.bringIntoView()
         }
     }
     OutlinedTextField(
@@ -316,7 +322,7 @@ private fun WarningField(
                 view.edit(draft.copy(spoilerText = ""))
             }) { Icon(Icons.Filled.Close, stringResource(R.string.compose_warning_remove)) }
         },
-        modifier = Modifier.fillMaxWidth().focusRequester(requester),
+        modifier = Modifier.bringIntoViewRequester(whole).padding(top = 8.dp).fillMaxWidth().focusRequester(requester),
         enabled = enabled,
         singleLine = true,
     )

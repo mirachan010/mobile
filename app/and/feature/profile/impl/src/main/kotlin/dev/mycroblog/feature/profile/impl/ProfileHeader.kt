@@ -357,10 +357,10 @@ private fun Activity(profile: SocialProfile, navigate: (NavKey) -> Unit) {
         }
     }
     if (details.events.isEmpty()) return
-    Row(verticalAlignment = Alignment.Bottom) {
-        SectionHeader(stringResource(R.string.profile_upcoming), Modifier.weight(1f))
+    Row {
+        SectionHeader(stringResource(R.string.profile_upcoming), Modifier.weight(1f).alignByBaseline())
         if (profile.organizes) {
-            TextButton(onClick = { navigate(profile.eventsKey) }, Modifier.padding(end = 4.dp)) {
+            TextButton(onClick = { navigate(profile.eventsKey) }, Modifier.alignByBaseline().padding(end = 4.dp)) {
                 Text(stringResource(R.string.profile_all_events))
             }
         }

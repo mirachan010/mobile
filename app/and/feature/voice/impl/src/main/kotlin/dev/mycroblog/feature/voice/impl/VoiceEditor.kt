@@ -126,7 +126,9 @@ private fun RoomForm(
     FormScreen(
         title = stringResource(if (new) R.string.voice_start_a_room else R.string.voice_edit_room),
         confirm = stringResource(if (new) R.string.voice_start else R.string.voice_save),
-        changed = value != original,
+        // The app writes the post of a new room until the person does.
+        changed = value.copy(post = original.post, postLanguage = original.postLanguage) != original ||
+            post != null || chosen != null || !publishes,
         canConfirm = valid && model.free && (new || value != original),
         onConfirm = { model.submit(value) },
         onClose = close,

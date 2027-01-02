@@ -10,6 +10,7 @@
     <string name="drafts_conflict">サーバー上の下書きが更新されています。編集内容をコピーとして保存するか、破棄して読み込み直してください。</string>
     <string name="drafts_copy">コピーを保存</string>
     <string name="drafts_cover">カバー画像を追加</string>
+    <string name="attachment_cover">カバー画像</string>
     <string name="drafts_default">アカウントの標準設定</string>
     <string name="drafts_delete">削除</string>
     <string name="drafts_edit">編集</string>

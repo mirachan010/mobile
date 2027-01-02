@@ -9,6 +9,7 @@
     <string name="drafts_conflict">Der Entwurf auf dem Server hat sich geändert. Speichere deine Änderungen als Kopie oder verwirf sie und lade neu.</string>
     <string name="drafts_copy">Kopie speichern</string>
     <string name="drafts_cover">Titelbild hinzufügen</string>
+    <string name="attachment_cover">Titelbild</string>
     <string name="drafts_default">Kontostandard</string>
     <string name="drafts_delete">Löschen</string>
     <string name="drafts_edit">Bearbeiten</string>

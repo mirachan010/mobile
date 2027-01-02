@@ -9,6 +9,7 @@
     <string name="drafts_conflict">伺服器上的草稿已變更。請將你的編輯內容另存為副本，或捨棄後重新載入。</string>
     <string name="drafts_copy">儲存副本</string>
     <string name="drafts_cover">加入封面圖片</string>
+    <string name="attachment_cover">封面</string>
     <string name="drafts_default">帳號預設值</string>
     <string name="drafts_delete">刪除</string>
     <string name="drafts_edit">編輯</string>

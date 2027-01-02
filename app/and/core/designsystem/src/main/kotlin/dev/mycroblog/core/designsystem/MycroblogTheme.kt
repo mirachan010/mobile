@@ -162,6 +162,9 @@ fun rememberMinute(key: Any?): Long {
     return now
 }
 
+/** How far the clock of a device may be behind that of a server before a time is shown as one to come. */
+private const val CLOCK_SKEW = 5 * DateUtils.MINUTE_IN_MILLIS
+
 /** How long ago [timestamp] was, short enough for the end of a row; the date once it is more than a week old. */
 @Composable
 fun relativeTime(timestamp: Long): String {
@@ -170,7 +173,7 @@ fun relativeTime(timestamp: Long): String {
     val now = rememberMinute(timestamp)
     val moment = stringResource(R.string.time_now)
     return remember(timestamp, now, zone, locale) {
-        if (now - timestamp in 0 until DateUtils.MINUTE_IN_MILLIS) {
+        if (now - timestamp in -CLOCK_SKEW until DateUtils.MINUTE_IN_MILLIS) {
             moment
         } else if (now - timestamp in 0..DateUtils.WEEK_IN_MILLIS) {
             DateUtils.getRelativeTimeSpanString(

@@ -9,6 +9,7 @@
     <string name="drafts_conflict">El borrador del servidor cambió. Guarda tus cambios como copia o descártalos y vuelve a cargar.</string>
     <string name="drafts_copy">Guardar una copia</string>
     <string name="drafts_cover">Añadir imagen de portada</string>
+    <string name="attachment_cover">Portada</string>
     <string name="drafts_default">Predeterminado de la cuenta</string>
     <string name="drafts_delete">Eliminar</string>
     <string name="drafts_edit">Editar</string>

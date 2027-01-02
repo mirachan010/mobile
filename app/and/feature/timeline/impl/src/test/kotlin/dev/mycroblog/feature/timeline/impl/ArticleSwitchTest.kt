@@ -82,6 +82,7 @@ class ArticleSwitchTest {
             assertEquals(listOf(picture), view.draft?.media)
             assertEquals(true, view.draft?.sensitive)
         }
+        compose.onNodeWithText("Cover").assertExists()
         // Nothing of the article was written yet, so there is nothing to ask about.
         flip()
         compose.onNodeWithText(question).assertDoesNotExist()
