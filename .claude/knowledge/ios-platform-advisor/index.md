@@ -4,7 +4,7 @@ How iOS, iPadOS, iPhone Duo behave.
 
 | File | Holds |
 | --- | --- |
-| `duo-and-layout.md` | Duo, size classes, windows, scenes, bars, navigation |
+| `duo-and-layout.md` | Duo, size classes, windows, scenes, bars |
 | `duo-simulator.md` | Simulator: hinge, screenshots |
 | `duo-turns.md` | Turns, folds |
 | `push.md` | APNs, permission, taps, CryptoKit |
@@ -27,7 +27,7 @@ How iOS, iPadOS, iPhone Duo behave.
 | `timeline-and-storage.md` | GRDB, DB location, ScrollPosition, refreshable, UserDefaults, privacy manifest |
 | `swiftui-text-and-links.md` | Text, AttributedString, SFSafariViewController |
 | `scroll-grdb-api.md` | onScrollGeometryChange, onGeometryChange, GRDB API, AsyncImage cache |
-| `lazy-stacks.md` | LazyVStack, prefetch, ScrollPosition, performance |
+| `lazy-stacks.md` | LazyVStack, prefetch, performance |
 | `split-view-and-media.md` | Split view, zoom and pan, AVKit, audio session |
 | `viewer-uikit-audio-hig.md` | Zoom, AVPlayerLayer, audio, modality |
 | `media-playback.md` | AVPlayer state, session, Slider |
@@ -62,3 +62,4 @@ How iOS, iPadOS, iPhone Duo behave.
 | `paste.md` | Paste, privacy, providers |
 | `empty-states.md` | Empty states |
 | `video-frames.md` | Poster frames, HDR |
+| `crashlytics.md` | Crashlytics |

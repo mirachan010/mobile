@@ -7,7 +7,7 @@ Android and Jetpack behavior. Read this file, then the files of the question.
 | `architecture-and-navigation.md` | Architecture, Navigation 3, adaptive, predictive back, state |
 | `entry-points.md` | Shares, Direct Share, App Links, notifications, actions, badges |
 | `background-and-push.md` | WorkManager, foreground services, user-initiated transfers, FCM |
-| `fcm-delivery.md` | FCM priority, ttl, collapse keys, AndroidConfigV2 |
+| `fcm-delivery.md`, `crashlytics.md` | FCM priority, ttl, collapse keys; Crashlytics |
 | `auth-app-links.md` | assetlinks.json, App Links, Auth Tab, Custom Tabs for OAuth |
 | `auth-testing-and-storage.md` | Auth Tab results, Play images, adb reverse, UI Automator on web, security-crypto |
 | `auth-tab-api.md`, `auth-tab-verification.md` | Auth Tab API and verification |
@@ -37,8 +37,7 @@ Android and Jetpack behavior. Read this file, then the files of the question.
 | `emoji-fonts.md` | emoji2, bundled font, emojipicker, color fonts |
 | `touch-targets.md` | Controls under 48dp: hit expansion, parent gestures, accessibility bounds, M3 button minimums |
 | `media-viewer-media3.md` | transformable zoom, immersive bars, Media3 Compose player, audio focus, repeat |
-| `video-frames.md` | Video posters |
-| `media3-playback.md` | Player state, focus |
+| `media3-playback.md`, `video-frames.md` | Player state, focus, video posters |
 | `screen-transitions.md` | M3 transition patterns, motion springs, Navigation 3 transition specs, reduced motion |
 | `entry-lifecycle-nav3.md` | Nav3 entry disposal |
 | `robolectric-rendering.md`, `screenshot-test-app.md` | JVM screenshots |
