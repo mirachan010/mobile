@@ -128,6 +128,15 @@ module Beta
     xml
   end
 
+  # The Firebase project that gets the reports of crashes, for the settings of the iOS app. Android reads FIREBASE_LOCAL_XML.
+  # Without the key the app makes no reports.
+  def self.ios_crashes
+    key = ENV["FIREBASE_API_KEY"].to_s
+    return {} if key.empty?
+    { "FIREBASE_APP_ID" => required("FIREBASE_APP_ID"), "FIREBASE_API_KEY" => key,
+      "FIREBASE_PROJECT_ID" => "mycroblog-mobile-7316" }
+  end
+
   IOS = File.join(ROOT, "app/ios")
   # The signed bundles, by target: the variable of the profile, without the kind, and the place in the IPA.
   BUNDLES = {
@@ -283,6 +292,7 @@ module Beta
           settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) BETA_WITHOUT_PUSH"
         end
         settings["CODE_SIGN_ENTITLEMENTS"] = "MycroblogBeta.entitlements"
+        settings.merge!(ios_crashes)
       end
       settings["CURRENT_PROJECT_VERSION"] = build
       settings["CODE_SIGN_STYLE"] = "Manual"

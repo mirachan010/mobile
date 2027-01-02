@@ -504,6 +504,18 @@ public struct RootView: View {
             ) {
                 if let resolvingNotification { Task { await resolve(resolvingNotification) } }
             }
+            .alert(
+                "Send a Crash Report?",
+                // Only an answer ends it: the reports stay on the device until then.
+                isPresented: Binding(get: { session.answerCrashReport != nil }, set: { _ in })
+            ) {
+                Button("Send") { session.answerCrashReport?(true) }
+                Button("Don't Send", role: .cancel) { session.answerCrashReport?(false) }
+            } message: {
+                Text(
+                    "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)."
+                )
+            }
             .alert("Could Not Sign Out", isPresented: $signOutFailed) {
                 Button("OK", role: .cancel) {}
             } message: {

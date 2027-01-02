@@ -37,4 +37,8 @@
     <string name="sign_in_expired_message">%1$sのログインの有効期限が切れたため、通知も停止しています。</string>
     <string name="sign_in_again">ログイン</string>
     <string name="sign_in_later">あとで</string>
+    <string name="crash_report_title">クラッシュの記録を送りますか？</string>
+    <string name="crash_report_message">mycroblogが予期せず終了しました。記録には、アプリのどこで起きたか、エラーの内容、端末の機種、OSのバージョンが入ります。あなたやアカウントの情報は付け加えません。記録はGoogle（Firebase Crashlytics）を通して私たちに届きます。</string>
+    <string name="crash_report_send">送る</string>
+    <string name="crash_report_decline">送らない</string>
 </resources>

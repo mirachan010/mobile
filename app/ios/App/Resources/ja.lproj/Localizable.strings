@@ -1355,3 +1355,7 @@
 "Dark Skin Tone" = "濃い肌の色";
 "%lld results" = "%lld件の結果";
 "%lld unread notifications" = "未読の通知%lld件";
+"Send a Crash Report?" = "クラッシュの記録を送りますか？";
+"Send" = "送る";
+"Don't Send" = "送らない";
+"mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblogが予期せず終了しました。記録には、アプリのどこで起きたか、エラーの内容、端末の機種、OSのバージョンが入ります。あなたやアカウントの情報は付け加えません。記録はGoogle（Firebase Crashlytics）を通して私たちに届きます。";

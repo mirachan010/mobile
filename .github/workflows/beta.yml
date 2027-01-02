@@ -151,6 +151,7 @@ jobs:
           IOS_REVIEW_PASSWORD: ${{ steps.ios-text.outputs.review-password }}
           FIREBASE_CREDENTIALS_PATH: ${{ steps.google.outputs.credentials_file_path }}
           IOS_BETA_PUSH: ${{ vars.IOS_BETA_PUSH }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
         run: ruby fastlane/ci.rb ios "$BETA_LANE"
       - name: Build for Android
         if: inputs.platform == 'android'

@@ -18,6 +18,9 @@ settings:
     CODE_SIGN_STYLE: Automatic
 
 packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
   LiveKitWebRTC:
     url: https://github.com/livekit/webrtc-xcframework
     exactVersion: 150.7871.10
@@ -78,6 +81,9 @@ targets:
       - package: Domain
       - package: AppData
       - package: LiveKitWebRTC
+      # The reports of crashes. Only this product: no Analytics.
+      - package: Firebase
+        product: FirebaseCrashlytics
     settings:
       base:
         PRODUCT_NAME: Mycroblog
@@ -96,6 +102,10 @@ targets:
         # The keys INFOPLIST_KEY_ cannot set: plain http to the local my (localhost, 127.0.0.1) and to no other host.
         INFOPLIST_FILE: App/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: mycroblog
+        # The Firebase project that gets the reports of crashes. The Beta workflow fills them in; without them there are none.
+        FIREBASE_APP_ID: ""
+        FIREBASE_API_KEY: ""
+        FIREBASE_PROJECT_ID: ""
         # HTTPS, web push and the encrypted media of WebRTC use standard algorithms only. Those of WebRTC are not the
         # ones of iOS, so a release in France needs a declaration there, uploaded to App Store Connect, and YES here.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"

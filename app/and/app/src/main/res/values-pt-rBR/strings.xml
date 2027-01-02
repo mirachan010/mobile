@@ -38,4 +38,8 @@
     <string name="sign_in_expired_message">Seu login em %1$s expirou, e as notificações foram interrompidas.</string>
     <string name="sign_in_again">Entrar</string>
     <string name="sign_in_later">Mais tarde</string>
+    <string name="crash_report_title">Enviar um relatório de falha?</string>
+    <string name="crash_report_message">O mycroblog fechou inesperadamente. O relatório informa em que parte do app isso aconteceu, a mensagem de erro, o modelo do seu dispositivo e a versão do sistema. Não acrescentamos nada sobre você ou suas contas. Ele chega até nós pelo Google (Firebase Crashlytics).</string>
+    <string name="crash_report_send">Enviar</string>
+    <string name="crash_report_decline">Não enviar</string>
 </resources>

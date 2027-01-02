@@ -58,6 +58,8 @@ class MainActivity : DisplayActivity() {
 
     @Inject lateinit var emoji: EmojiLibrary
 
+    @Inject lateinit var crashes: CrashReports
+
     private val root by viewModels<RootViewModel>()
     private val requestPush = mutableStateOf<(() -> Unit)?>(null)
     private val device by lazy {
@@ -111,6 +113,7 @@ class MainActivity : DisplayActivity() {
         // A recreated activity is handed the intent it was first started with, which was handled then.
         if (savedInstanceState == null) handleLink(intent)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { reads.follow() } }
+        crashes.check()
         val uriHandler = CustomTabsUriHandler(this)
         setContent {
             PrepareEmoji(emoji)
@@ -122,6 +125,7 @@ class MainActivity : DisplayActivity() {
                         viewModel = root,
                         device = device.takeIf { push.configured },
                     )
+                    CrashReportDialog(crashes)
                 }
             }
         }

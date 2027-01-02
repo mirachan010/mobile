@@ -90,6 +90,13 @@ end
 raise unless spec.dig("targets", "Mycroblog", "settings", "base", "SWIFT_ACTIVE_COMPILATION_CONDITIONS").include?("BETA_WITHOUT_PUSH")
 rights = Beta.ios_entitlements(push: false)
 info = Plist.parse_xml(File.join(Beta::IOS, spec.dig("targets", "Mycroblog", "settings", "base", "INFOPLIST_FILE")))
+# Crashlytics sends nothing by itself, and a build without its key makes no reports.
+raise unless info["FirebaseCrashlyticsCollectionEnabled"] == false
+app_settings = ->(one) { one.dig("targets", "Mycroblog", "settings", "base").slice("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID").values }
+raise unless app_settings.(spec).all?(&:empty?)
+ENV.update("FIREBASE_APP_ID" => "1:2:ios:3", "FIREBASE_API_KEY" => "key")
+raise unless app_settings.(Beta.ios_spec(profiles, "42", push: false).first) == ["1:2:ios:3", "key", "mycroblog-mobile-7316"]
+%w[FIREBASE_APP_ID FIREBASE_API_KEY].each { |name| ENV.delete(name) }
 # The embedded WebRTC framework references both capture APIs, even in audio-only rooms.
 %w[NSCameraUsageDescription NSMicrophoneUsageDescription].each do |key|
   raise "Missing purpose string for #{key}" if info[key].to_s.strip.empty?

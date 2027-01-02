@@ -37,4 +37,8 @@
     <string name="sign_in_expired_message">Deine Anmeldung bei %1$s ist abgelaufen, und du erhältst von dort keine Benachrichtigungen mehr.</string>
     <string name="sign_in_again">Anmelden</string>
     <string name="sign_in_later">Später</string>
+    <string name="crash_report_title">Absturzbericht senden?</string>
+    <string name="crash_report_message">mycroblog wurde unerwartet beendet. Der Bericht enthält die Stelle in der App, die Fehlermeldung, dein Gerätemodell und deine Systemversion. Wir fügen nichts über dich oder deine Konten hinzu. Er erreicht uns über Google (Firebase Crashlytics).</string>
+    <string name="crash_report_send">Senden</string>
+    <string name="crash_report_decline">Nicht senden</string>
 </resources>

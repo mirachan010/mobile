@@ -1355,3 +1355,7 @@
 "Dark Skin Tone" = "深肤色";
 "%lld results" = "%lld 个结果";
 "%lld unread notifications" = "%lld 条未读通知";
+"Send a Crash Report?" = "发送崩溃报告？";
+"Send" = "发送";
+"Don't Send" = "不发送";
+"mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog 意外关闭。报告包含出错的位置、错误信息、设备型号和系统版本。我们不会添加任何关于你或你账号的信息。报告通过 Google（Firebase Crashlytics）发送给我们。";
