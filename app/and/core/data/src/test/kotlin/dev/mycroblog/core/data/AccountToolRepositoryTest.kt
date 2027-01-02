@@ -13,6 +13,7 @@ import dev.mycroblog.core.model.Interaction
 import dev.mycroblog.core.model.MembershipState
 import dev.mycroblog.core.model.NoticeChannel
 import dev.mycroblog.core.model.NoticeKind
+import dev.mycroblog.core.model.PostVisibility
 import dev.mycroblog.core.model.PreferenceChange
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.TimelineFailure
@@ -32,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -119,6 +122,30 @@ class AccountToolRepositoryTest {
         assertNull(tools.change(context, PreferenceChange.PostLanguage(null)).postLanguage)
 
         assertEquals(listOf("ja", "und").map { """{"default_post_language":"$it"}""" }, sent)
+    }
+
+    @Test
+    fun theDefaultsOfAServerOfOnePersonLeaveOutTheLocalAudience() {
+        for (single in listOf(false, true)) {
+            signedIn {
+                val instance = Json.parseToJsonElement(FakeMy.instanceFixture()).jsonObject
+                body = JsonObject(instance + ("single_user" to JsonPrimitive(single))).toString()
+                accounts.refresh()
+                body = PREFERENCES
+                assertEquals(single, accounts.accounts.first().single().navigation?.singleUser)
+                val offered = tools.preferences(context).audiences
+                assertEquals(!single, PostVisibility.LOCAL in offered)
+                assertEquals(offered, tools.change(context, PreferenceChange.AutoInsert(true)).audiences)
+            }
+        }
+    }
+
+    @Test
+    fun theFeaturedTagsAreSentInTheirOrder() = signedIn {
+        fun tag(name: String) = """{"name":"$name","url":"https://my.example/tags/$name","statuses_count":0}"""
+        body = """{"items":[${tag("dogs")},${tag("cats")}]}"""
+        assertEquals(listOf("dogs", "cats"), tools.setFeaturedTags(context, listOf("dogs", "cats")))
+        assertEquals("""{"names":["dogs","cats"]}""", sent.single())
     }
 
     @Test

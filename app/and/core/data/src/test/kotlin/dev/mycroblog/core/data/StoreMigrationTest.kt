@@ -82,6 +82,22 @@ class StoreMigrationTest {
         assertEquals(1, dao.social("me", "list").size)
     }
 
+    /** Version 11 kept the decisions on an account and the unsent appeal of a refused post, which no screen shows. */
+    @Test
+    fun theDecisionsAndTheUnsentAppealAreForgottenAndTheOtherListsStay() = opened(
+        11,
+        listOf(
+            social("MODERATION", "decision"),
+            social("REFUSAL_DRAFT", "appeal"),
+            social("BOOKMARKS:", "post"),
+            "INSERT INTO timeline_entries VALUES('me', 'home', 0, 'post')",
+        ),
+    ) { dao ->
+        for (feed in listOf("MODERATION", "REFUSAL_DRAFT")) assertTrue(feed, dao.social("me", feed).isEmpty())
+        assertEquals(1, dao.social("me", "BOOKMARKS:").size)
+        assertEquals(listOf("post"), dao.ids("me", "home"))
+    }
+
     private fun social(feed: String, post: String) =
         "INSERT INTO social (context, feed, position, id, post_id, unread, loaded_at) " +
             "VALUES('me', '$feed', 0, '$post', '$post', 0, 0)"
