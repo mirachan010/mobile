@@ -303,6 +303,28 @@ Set it up once, in this order:
 
 The Site workflow (below) deploys the page together with the site.
 
+### The posts of `@mobile@mycroblog.com`
+
+**Announce** posts when a build reaches the testers or the store, and when it goes to review or is approved, from
+[`@mobile@mycroblog.com`](https://mycroblog.com/@mobile) (`tools/announce/`). It reads TestFlight, the App Store and Google
+Play, and posts the states that the account has not told yet: the first line of its posts is its memory, so do not edit
+that line or delete the latest post of a track. Internal testing is posted unlisted, and a rejection goes only to
+`@rosylilly` as a direct message. **Beta** posts a release to the external testers of Firebase, which Firebase does not
+tell. Start **Announce** without `post` to only list the states.
+
+The workflows keep no token of the account: the server gives one to the jobs of the environment `announce`, which takes
+only `main`. Set it up once:
+
+1. Apply `service/gcp`, `service/cloudflare`, `service/github` and `app/mobile` of
+   [mycroblog/infra](https://github.com/mycroblog/infra). They make the environment, what it may read, and the address
+   `mobile@mycroblog.dev`.
+2. Sign up as `mobile` on <https://mycroblog.com> with that address, and mark the account as a bot.
+3. With that account, register a public app under **Settings → Apps** with the scopes `read:accounts`, `read:statuses` and
+   `write:statuses`.
+4. Add a trust policy for GitHub Actions to the app: the owner `mycroblog` (ID `346242925`), the repository `mobile` (ID
+   `1473348515`), the environment `announce`, and the same scopes.
+5. Put the client ID of the app, which is no secret, in the variable `ANNOUNCE_CLIENT_ID` of this repository.
+
 ### The site
 
 The login files on `mobile.mycroblog.dev` and the page that introduces the apps come from `site/`, independent of the push
