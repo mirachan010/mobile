@@ -4,6 +4,9 @@ name: Announce
 # (tools/announce/). CONTRIBUTING.md has the setup.
 
 on:
+  # Off the full and the half hour, when GitHub starts the most runs and delays them.
+  schedule:
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs:
       post:
@@ -64,7 +67,7 @@ jobs:
         run: node tools/announce/stores.mjs "$STATES"
       # A store that did not answer fails the run, and does not keep back the news of the other one.
       - id: mycroblog
-        if: ${{ !cancelled() && steps.read.outcome != 'skipped' && inputs.post }}
+        if: ${{ !cancelled() && steps.read.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.post) }}
         uses: mycroblog/auth-action@7c2a2cbb9180e05ea29cce6fe712a50c72fb06c1 # v1.0.0
         with:
           server: https://mycroblog.com
