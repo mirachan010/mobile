@@ -13,8 +13,10 @@ struct MycroblogApp: App {
     private let session: ReaderSession
     private let badge: UnreadBadge
     private let launch: Task<Void, Never>
+    @State private var checkedCrashes = false
 
     init() {
+        CrashReports.start()
         #if DEBUG
             RecordedMy.start()
             let lookup = RecordedMy.isPlaying ? RemoteInstanceLookup(session: .shared) : RemoteInstanceLookup()
@@ -67,12 +69,25 @@ struct MycroblogApp: App {
                 }
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
+                    askAboutCrashes()
                     refresh()
                     await delegate.outbox?.resumeShares()
                 }
                 #if DEBUG
                     .modifier(RecordedMy.Curtain(launch: launch))
                 #endif
+        }
+    }
+
+    /// Asks once in a launch, and only in one that a person sees.
+    private func askAboutCrashes() {
+        guard !checkedCrashes else { return }
+        checkedCrashes = true
+        CrashReports.check { [session] answer in
+            session.answerCrashReport = { send in
+                session.answerCrashReport = nil
+                answer(send)
+            }
         }
     }
 

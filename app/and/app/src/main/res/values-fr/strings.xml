@@ -38,4 +38,8 @@
     <string name="sign_in_expired_message">Votre connexion pour %1$s a expiré et ses notifications sont arrêtées.</string>
     <string name="sign_in_again">Se connecter</string>
     <string name="sign_in_later">Plus tard</string>
+    <string name="crash_report_title">Envoyer un rapport de plantage ?</string>
+    <string name="crash_report_message">mycroblog s’est fermé de façon inattendue. Le rapport indique l’endroit de l’app concerné, le message d’erreur, le modèle de votre appareil et la version du système. Nous n’ajoutons rien sur vous ni sur vos comptes. Il nous parvient par Google (Firebase Crashlytics).</string>
+    <string name="crash_report_send">Envoyer</string>
+    <string name="crash_report_decline">Ne pas envoyer</string>
 </resources>

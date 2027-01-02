@@ -15,6 +15,17 @@
 			</array>
 		</dict>
 	</array>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>MycroblogFirebase</key>
+	<dict>
+		<key>AppID</key>
+		<string>$(FIREBASE_APP_ID)</string>
+		<key>APIKey</key>
+		<string>$(FIREBASE_API_KEY)</string>
+		<key>ProjectID</key>
+		<string>$(FIREBASE_PROJECT_ID)</string>
+	</dict>
 	<key>UIAppFonts</key>
 	<array>
 		<string>NotoColorEmoji.ttf</string>

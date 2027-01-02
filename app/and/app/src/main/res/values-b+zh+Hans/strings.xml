@@ -36,4 +36,8 @@
     <string name="sign_in_expired_message">你在 %1$s 的登录已失效，通知也已停止。</string>
     <string name="sign_in_again">登录</string>
     <string name="sign_in_later">稍后</string>
+    <string name="crash_report_title">发送崩溃报告？</string>
+    <string name="crash_report_message">mycroblog 意外关闭。报告包含出错的位置、错误信息、设备型号和系统版本。我们不会添加任何关于你或你账号的信息。报告通过 Google（Firebase Crashlytics）发送给我们。</string>
+    <string name="crash_report_send">发送</string>
+    <string name="crash_report_decline">不发送</string>
 </resources>

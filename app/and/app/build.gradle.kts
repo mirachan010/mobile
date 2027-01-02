@@ -21,6 +21,7 @@ android {
         // Each test starts from a fresh app, whatever an earlier test, run or drive session left on the device.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
+    buildFeatures.resValues = true
     buildTypes.getByName("release") {
         isMinifyEnabled = true
         isShrinkResources = true
@@ -60,6 +61,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.work.runtime)
+    // Mira keeps crash reporting disabled: no Crashlytics SDK in the APK.
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)

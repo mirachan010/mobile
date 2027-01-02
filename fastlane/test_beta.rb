@@ -90,6 +90,13 @@ end
 raise unless spec.dig("targets", "Mycroblog", "settings", "base", "SWIFT_ACTIVE_COMPILATION_CONDITIONS").include?("BETA_WITHOUT_PUSH")
 rights = Beta.ios_entitlements(push: false)
 info = Plist.parse_xml(File.join(Beta::IOS, spec.dig("targets", "Mycroblog", "settings", "base", "INFOPLIST_FILE")))
+# Crashlytics sends nothing by itself, and a build without its key makes no reports.
+raise unless info["FirebaseCrashlyticsCollectionEnabled"] == false
+app_settings = ->(one) { one.dig("targets", "Mycroblog", "settings", "base").slice("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID").values }
+raise unless app_settings.(spec).all?(&:empty?)
+ENV.update("FIREBASE_APP_ID" => "1:2:ios:3", "FIREBASE_API_KEY" => "key")
+raise unless app_settings.(Beta.ios_spec(profiles, "42", push: false).first) == ["1:2:ios:3", "key", "mycroblog-mobile-7316"]
+%w[FIREBASE_APP_ID FIREBASE_API_KEY].each { |name| ENV.delete(name) }
 # The embedded WebRTC framework references both capture APIs, even in audio-only rooms.
 %w[NSCameraUsageDescription NSMicrophoneUsageDescription].each do |key|
   raise "Missing purpose string for #{key}" if info[key].to_s.strip.empty?
@@ -151,6 +158,7 @@ Beta::APPLE_IMAGE_WAIT.each_key { |name| raise "fastlane does not read #{name}" 
 ENV["PLAY_CREDENTIALS_PATH"] = __FILE__
 play = Beta.google_play.keys + %i[skip_upload_changelogs version_code track_promote_to track_promote_release_status
                                    skip_upload_metadata] + Beta::PLAY_IMAGES.keys
+play += Beta.play_build.keys + [:aab]
 raise "Unknown options of supply" unless (play - known.call(Supply::Options)).empty?
 ENV.delete("PLAY_CREDENTIALS_PATH")
 locales = Deliver::Loader.language_folders(Beta::LISTING, false).map(&:basename)
@@ -193,8 +201,17 @@ Tempfile.create("credentials") do |file|
   file.flush
   ENV["FIREBASE_CREDENTIALS_PATH"] = file.path
   raise unless Beta.firebase({})[:groups] == "internal"
-  raise unless Beta.firebase({}, external: true)[:groups] == "internal,external"
 end
+ENV["BETA_BUILD_NUMBER"] = "17"
+release = Struct.new(:name, :build_version)
+given = []
+firebase = Object.new
+firebase.define_singleton_method(:list_project_app_releases) { |app, page_size:| Struct.new(:releases).new([release.new("#{app}/releases/b", "18"), release.new("#{app}/releases/a", "17")]) }
+firebase.define_singleton_method(:distribute_project_app_release) { |name, request| given << [name, request.group_aliases] }
+Beta.firebase_external(firebase)
+raise unless given == [["projects/1/apps/1:1:android:1/releases/a", ["external"]]]
+ENV["BETA_BUILD_NUMBER"] = "19"
+expect_error(/no build 19/) { Beta.firebase_external(firebase) }
 ENV["BETA_BUILD_NUMBER"] = "17"
 external = Beta.testflight_external("key")
 raise unless external.values_at(:groups, :build_number, :distribute_only, :app_platform) == [["External"], "17", true, "ios"]

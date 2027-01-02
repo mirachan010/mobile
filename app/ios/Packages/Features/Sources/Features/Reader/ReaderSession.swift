@@ -117,6 +117,8 @@ public final class ReaderSession {
 
     /// Asks for the permission to show notifications, while iOS has not asked yet.
     public var requestPush: (() -> Void)?
+    /// Sends the reports of earlier crashes, or deletes them, while the reader is asked about them.
+    public var answerCrashReport: ((_ send: Bool) -> Void)?
     /// Applies the topics of push notifications that this device chose.
     public var pushTopicsChanged: (() -> Void)?
     /// Registers this device for notifications anew, and tells whether that worked.

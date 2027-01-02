@@ -15,13 +15,12 @@ files = case platform
           values["ASC_KEY"] = "AuthKey.p8" if %w[beta both external].include?(lane)
           values
         when "android"
-          abort "Only iOS goes to both at once" if lane == "both"
-          lane == "closed" ? {} : { "ANDROID_KEYSTORE" => "upload.keystore" }
+          %w[external closed].include?(lane) ? {} : { "ANDROID_KEYSTORE" => "upload.keystore" }
         else
           abort "Invalid platform"
         end
 
-if platform == "android" && lane != "closed"
+if platform == "android" && !%w[external closed].include?(lane)
   settings = Beta.firebase_settings(ENV.delete("FIREBASE_LOCAL_XML"))
   File.write(Beta::FIREBASE_SETTINGS, settings)
 end

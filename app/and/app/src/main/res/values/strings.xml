@@ -50,4 +50,8 @@
     <string name="mira_list_tab_help">Choose which lists appear in the navigation bar. Turning a tab off does not delete the list. List management is still available in More.</string>
     <string name="mira_list_overview">List overview</string>
     <string name="destination_mixed">Mixed</string>
+    <string name="crash_report_title">Send a crash report?</string>
+    <string name="crash_report_message">mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics).</string>
+    <string name="crash_report_send">Send</string>
+    <string name="crash_report_decline">Don\'t send</string>
 </resources>

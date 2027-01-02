@@ -1355,3 +1355,7 @@
 "Dark Skin Tone" = "深膚色";
 "%lld results" = "%lld 筆結果";
 "%lld unread notifications" = "%lld 則未讀通知";
+"Send a Crash Report?" = "傳送當機報告？";
+"Send" = "傳送";
+"Don't Send" = "不傳送";
+"mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog 意外關閉。報告包含出錯的位置、錯誤訊息、裝置型號和系統版本。我們不會加入任何關於你或你帳號的資訊。報告會透過 Google（Firebase Crashlytics）傳送給我們。";

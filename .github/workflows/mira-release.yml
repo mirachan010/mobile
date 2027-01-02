@@ -74,6 +74,7 @@ jobs:
             --tests dev.mycroblog.app.navigation.NavigationLayoutTest \
             --tests dev.mycroblog.app.navigation.LauncherIconsTest \
             --tests dev.mycroblog.app.PushNotificationsTest \
+            --tests dev.mycroblog.app.CrashReportsTest \
             --tests dev.mycroblog.app.SignInTabFailureTest \
             --tests dev.mycroblog.app.navigation.OpensAlertTest \
             :core:model:test \
@@ -95,6 +96,7 @@ jobs:
             --tests dev.mycroblog.core.data.SocialListsTest \
             --tests dev.mycroblog.core.data.OutboxDeliveryTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
+            --tests dev.mycroblog.feature.timeline.impl.ComposeScreenTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             --tests dev.mycroblog.feature.timeline.impl.ComposerFunctionsTest \

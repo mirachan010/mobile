@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.outlined.Preview
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -113,11 +114,19 @@ internal fun ComposeRoute(viewModel: ComposeViewModel, onClose: () -> Unit, onDr
     val enabled = !viewModel.finishing && !viewModel.closed
     val body = remember { FocusRequester() }
     val compact = LocalTimelineComposerPane.current
+    // Opened by its tool. A draft that has a warning shows the field without it.
+    var warning by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = { ComposeBar(viewModel, draft, enabled, onDrafts) },
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { if (draft != null) Toolbar(viewModel, draft, enabled, body, takePhoto) },
+        bottomBar = {
+            if (draft !=
+                null
+            ) {
+                Toolbar(viewModel, draft, enabled, body, warning, { warning = it }, takePhoto)
+            }
+        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val failure = viewModel.failure
@@ -126,7 +135,7 @@ internal fun ComposeRoute(viewModel: ComposeViewModel, onClose: () -> Unit, onDr
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readingColumn()
                         .padding(if (compact) 8.dp else 16.dp),
                     verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 12.dp),
-                ) { ComposeFields(viewModel, draft, enabled, body) }
+                ) { ComposeFields(viewModel, draft, enabled, body, warning, { warning = it }) }
 
                 failure != null -> StateMessage(
                     stringResource(failure),
@@ -150,12 +159,20 @@ fun InlinePostEditor(key: ComposeKey, onDrafts: () -> Unit, modifier: Modifier =
         key = "mira-quick-post",
         creationCallback = { factory -> factory.create(key) },
     )
+    InlinePostEditorContent(view, onDrafts, modifier)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+internal fun InlinePostEditorContent(view: ComposeViewModel, onDrafts: () -> Unit, modifier: Modifier = Modifier) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var warning by rememberSaveable { mutableStateOf(false) }
     val body = remember { FocusRequester() }
     val takePhoto = rememberPhotoCapture(view)
     LaunchedEffect(view.closed, view.finishing) {
         if (view.closed && !view.finishing) {
             expanded = false
+            warning = false
             view.restartInline()
         }
     }
@@ -177,7 +194,7 @@ fun InlinePostEditor(key: ComposeKey, onDrafts: () -> Unit, modifier: Modifier =
                 }
             } else {
                 // Never hide content warnings, attachments, schedules, articles or a recovered edited post.
-                val hasExtras = draft.spoilerText.isNotEmpty() || draft.media.isNotEmpty() ||
+                val hasExtras = warning || draft.spoilerText.isNotEmpty() || draft.media.isNotEmpty() ||
                     draft.poll != null || draft.article != null || draft.scheduledAt != null ||
                     draft.quotedStatusId != null || draft.missingTarget || view.editing || view.conflict
                 val details = expanded || hasExtras
@@ -204,8 +221,8 @@ fun InlinePostEditor(key: ComposeKey, onDrafts: () -> Unit, modifier: Modifier =
                         Column(
                             Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) { ComposeFields(view, draft, enabled, body, autoFocus = false) }
-                        Toolbar(view, draft, enabled, body, takePhoto)
+                        ) { ComposeFields(view, draft, enabled, body, warning, { warning = it }, autoFocus = false) }
+                        Toolbar(view, draft, enabled, body, warning, { warning = it }, takePhoto)
                         if (!view.editing && !view.board) {
                             TextButton({ view.saveRemote() }, enabled = canSend) {
                                 Text(stringResource(R.string.drafts_upload))
@@ -346,6 +363,8 @@ private fun ComposeFields(
     draft: PostDraft,
     enabled: Boolean,
     body: FocusRequester,
+    warning: Boolean,
+    warn: (Boolean) -> Unit,
     autoFocus: Boolean = true,
 ) {
     val article = draft.article
@@ -370,6 +389,11 @@ private fun ComposeFields(
     if (view.needsApproval) Hint(stringResource(R.string.compose_approval))
     if (draft.missingTarget) Hint(stringResource(R.string.compose_missing_target))
     if (article != null) ArticleFields(article, enabled) { view.edit(draft.copy(article = it)) }
+    if (article == null &&
+        (warning || draft.spoilerText.isNotEmpty())
+    ) {
+        WarningField(view, draft, enabled, warning, warn)
+    }
     BodyFields(view, draft, enabled, body, autoFocus)
     if (view.work != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -386,6 +410,43 @@ private fun ComposeFields(
     if (view.autoSaved) Hint(stringResource(R.string.compose_autosaved))
 }
 
+/** What readers see before they open the post. It takes the cursor when its tool opens it. */
+@Composable
+private fun WarningField(
+    view: ComposeViewModel,
+    draft: PostDraft,
+    enabled: Boolean,
+    opened: Boolean,
+    warn: (Boolean) -> Unit,
+) {
+    val requester = remember { FocusRequester() }
+    var focused by rememberSaveable { mutableStateOf(!opened) }
+    LaunchedEffect(Unit) {
+        if (!focused) {
+            requester.requestFocus()
+            focused = true
+        }
+    }
+    OutlinedTextField(
+        value = draft.spoilerText,
+        onValueChange = {
+            // The field stays while it is being emptied.
+            warn(true)
+            view.edit(draft.copy(spoilerText = it))
+        },
+        label = { Text(stringResource(R.string.compose_warning)) },
+        trailingIcon = {
+            IconButton({
+                warn(false)
+                view.edit(draft.copy(spoilerText = ""))
+            }) { Icon(Icons.Filled.Close, stringResource(R.string.compose_warning_remove)) }
+        },
+        modifier = Modifier.fillMaxWidth().focusRequester(requester),
+        enabled = enabled,
+        singleLine = true,
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BodyFields(
@@ -395,27 +456,6 @@ private fun BodyFields(
     requester: FocusRequester,
     autoFocus: Boolean = true,
 ) {
-    var warning by rememberSaveable { mutableStateOf(draft.spoilerText.isNotEmpty()) }
-    if (draft.article == null && (warning || draft.spoilerText.isNotEmpty())) {
-        OutlinedTextField(
-            value = draft.spoilerText,
-            onValueChange = {
-                // The field stays while it is being emptied; its button closes it.
-                warning = true
-                view.edit(draft.copy(spoilerText = it))
-            },
-            label = { Text(stringResource(R.string.compose_warning)) },
-            trailingIcon = {
-                IconButton({
-                    warning = false
-                    view.edit(draft.copy(spoilerText = ""))
-                }) { Icon(Icons.Filled.Close, stringResource(R.string.compose_warning_remove)) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            singleLine = true,
-        )
-    }
     var focused by rememberSaveable { mutableStateOf(false) }
     val focus = autoFocus && (!view.direct || view.replying) && draft.article == null
     LaunchedEffect(focus) {
@@ -455,6 +495,8 @@ private fun Toolbar(
     draft: PostDraft,
     enabled: Boolean,
     body: FocusRequester,
+    warning: Boolean,
+    warn: (Boolean) -> Unit,
     takePhoto: () -> Unit,
 ) {
     val article = draft.article != null
@@ -521,6 +563,17 @@ private fun Toolbar(
                             },
                         ) { Icon(Icons.Outlined.Poll, stringResource(R.string.drafts_poll)) }
                     }
+                }
+                if (!article) {
+                    val warned = warning || draft.spoilerText.isNotEmpty()
+                    IconToggleButton(
+                        checked = warned,
+                        enabled = enabled,
+                        onCheckedChange = {
+                            warn(it)
+                            if (!it) view.edit(draft.copy(spoilerText = ""))
+                        },
+                    ) { Icon(Icons.Outlined.VisibilityOff, stringResource(R.string.compose_warning)) }
                 }
                 Tool(Icons.Outlined.EmojiEmotions, R.string.compose_emoji, enabled) { emoji = true }
             }
