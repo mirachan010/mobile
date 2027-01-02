@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,13 +48,19 @@ class VoiceAnnouncementTest {
         override suspend fun emoji(reader: ReaderContext) = emptyList<PickerEmoji>()
     }
 
-    /** Opens the form of a new room, fills in its name, and has [choose] change the rest before the room is started. */
-    private fun started(choose: () -> Unit): VoiceSettings {
+    private fun editing(close: () -> Unit = {}, use: () -> Unit) {
         val reader = ReaderContext("https://my.example", "me")
         val active = ActiveVoice(rooms, { VoiceSessionTest.Audio() }, unused(), VoiceSessionTest.Host(), unused())
         val model = VoiceEditorViewModel(reader, null, rooms, active, composer)
         Robolectric.buildActivity(EditorActivity::class.java).use { screen ->
-            screen.setup().get().setContent { MaterialTheme { VoiceEditor(reader, model, true, {}) {} } }
+            screen.setup().get().setContent { MaterialTheme { VoiceEditor(reader, model, true, close) {} } }
+            use()
+        }
+    }
+
+    /** Opens the form of a new room, fills in its name, and has [choose] change the rest before the room is started. */
+    private fun started(choose: () -> Unit): VoiceSettings {
+        editing {
             compose.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Room")
             choose()
             compose.onNode(hasText("Start") and hasClickAction()).performClick()
@@ -77,5 +84,19 @@ class VoiceAnnouncementTest {
             compose.onNode(hasText("Icelandic", substring = true) and !hasSetTextAction()).performClick()
         }
         assertEquals("is", settings.postLanguage)
+    }
+
+    @Test
+    fun aFormThatNobodyTouchedClosesWithoutAQuestion() {
+        var closed = 0
+        editing({ closed++ }) {
+            compose.onNodeWithContentDescription("Close").performClick()
+            compose.waitForIdle()
+            assertEquals(1, closed)
+            compose.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Room")
+            compose.onNodeWithContentDescription("Close").performClick()
+            compose.onNodeWithText("Discard your changes?").assertExists()
+            assertEquals(1, closed)
+        }
     }
 }

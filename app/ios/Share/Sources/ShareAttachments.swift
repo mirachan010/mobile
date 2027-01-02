@@ -24,18 +24,6 @@ extension NSItemProvider {
         }
     }
 
-    @MainActor func sharedText() async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            _ = loadObject(ofClass: NSString.self) { @Sendable object, _ in
-                guard let text = object as? String else {
-                    continuation.resume(throwing: ShareInput.Failure.unsupported)
-                    return
-                }
-                continuation.resume(returning: text)
-            }
-        }
-    }
-
     @MainActor func copyMedia(_ type: UTType, staged: Int, using delivery: ShareDelivery) async throws -> SharedMedia {
         try await withCheckedThrowingContinuation { continuation in
             _ = loadFileRepresentation(forTypeIdentifier: type.identifier) { @Sendable file, _ in

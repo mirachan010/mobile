@@ -229,6 +229,7 @@ extension SignedInAccount {
 
 struct EventDates: View {
     @Environment(\.timeZone) private var viewerZone
+    @Environment(\.locale) private var locale
     let dates: EventTime
     let zone: String
     var state: EventState = .scheduled
@@ -239,22 +240,32 @@ struct EventDates: View {
             if state == .unscheduled {
                 Label("Date Poll Open", systemImage: "calendar.badge.clock")
             } else {
-                dateLine
+                dateLine(in: viewerZone)
                 if let location = TimeZone(identifier: zone),
                     let name = location.nameWhenForeign(device: viewerZone)
                 {
                     EmojiText(name).font(.caption).foregroundStyle(.secondary)
-                    dateLine.environment(\.timeZone, location).foregroundStyle(.secondary)
+                    dateLine(in: location).foregroundStyle(.secondary)
                 }
             }
         }
     }
 
-    private var dateLine: some View {
-        Text(
-            "\(dates.start, format: .dateTime.year().month().day().hour().minute()) – \(dates.end, format: .dateTime.month().day().hour().minute())"
-        )
-        .font(.subheadline)
+    private func dateLine(in zone: TimeZone) -> some View {
+        Text("\(dates.start(in: zone, locale: locale)) – \(dates.end(in: zone, locale: locale))").font(.subheadline)
+    }
+}
+
+/// Times as text and not as a format of `Text`, which takes the time zone around it in place of its own. VoiceOver
+/// reads a row as one text, made with the time zone around the row.
+extension EventTime {
+    func start(in zone: TimeZone, locale: Locale) -> String {
+        start.formatted(
+            Date.FormatStyle(locale: locale, timeZone: zone).year().month().day().hour().minute())
+    }
+
+    func end(in zone: TimeZone, locale: Locale) -> String {
+        end.formatted(Date.FormatStyle(locale: locale, timeZone: zone).month().day().hour().minute())
     }
 }
 

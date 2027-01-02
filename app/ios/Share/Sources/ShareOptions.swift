@@ -7,6 +7,7 @@ import SwiftUI
 struct SharePoll: View {
     @Binding var poll: DraftPollSettings?
     @State private var choosingTime = false
+    @FocusState private var writing: Bool
 
     /// The poll, which may be removed while its fields have the keyboard.
     private func settings(_ last: DraftPollSettings) -> Binding<DraftPollSettings> {
@@ -18,7 +19,7 @@ struct SharePoll: View {
             if let poll {
                 let value = settings(poll)
                 ForEach(poll.options.indices, id: \.self) { index in
-                    TextField("Choice \(index + 1)", text: option(index, of: value))
+                    TextField("Choice \(index + 1)", text: option(index, of: value)).focused($writing)
                 }
                 if poll.options.count < 4 {
                     Button("Add Choice", systemImage: "plus") { value.wrappedValue.options.append("") }
@@ -27,6 +28,8 @@ struct SharePoll: View {
                     Button("Remove Last Choice") { value.wrappedValue.options.removeLast() }
                 }
                 ShareDuration(choices: .poll, minutes: value.minutes, isCustom: $choosingTime)
+                    // The keyboard would cover the rows that come.
+                    .onChange(of: choosingTime) { if choosingTime { writing = false } }
                 Toggle("Allow Multiple Choices", isOn: value.multiple)
                 Toggle("Hide Results Until Closed", isOn: value.hideTotals)
                 if !poll.isValid {

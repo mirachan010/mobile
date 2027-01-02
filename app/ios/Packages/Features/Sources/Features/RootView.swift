@@ -236,6 +236,9 @@ public struct RootView: View {
                 .badge(layout.menu.reduce(0) { $0 + badge($1) })
             }
         }
+        // Tabs that change in place come back in another order in the vertical bar of the iPhone Duo, and a badge stays
+        // where it was. What a tab shows is kept apart from the tabs.
+        .id(layout.bar)
         .tabViewStyle(.sidebarAdaptable)
         .sidebarOnTheInnerDisplay()
         .modifier(

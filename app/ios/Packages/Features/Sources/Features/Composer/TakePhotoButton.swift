@@ -6,36 +6,34 @@ import UniformTypeIdentifiers
 /// The system camera returns a confirmed still. Nothing is saved to the photo library.
 struct TakePhotoButton: View {
     let usePhoto: (Data) -> Void
-    @State private var requesting = false
+    @State private var requested = false
+
+    var body: some View {
+        if TakesPhoto.isAvailable {
+            Button("Take Photo", systemImage: "camera") { requested = true }
+                .disabled(requested)
+                .modifier(TakesPhoto(isRequested: $requested, usePhoto: usePhoto))
+        }
+    }
+}
+
+/// Opens the camera over the view once a photo is requested, with the permission it needs.
+struct TakesPhoto: ViewModifier {
+    @Binding var isRequested: Bool
+    let usePhoto: (Data) -> Void
     @State private var presenting = false
     @State private var captured: UIImage?
     @State private var denied = false
     @State private var failed = false
 
-    private var available: Bool {
+    static var isAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
             && UIImagePickerController.availableMediaTypes(for: .camera)?.contains(UTType.image.identifier) == true
     }
 
-    var body: some View {
-        if available {
-            Button("Take Photo", systemImage: "camera") {
-                requesting = true
-                Task {
-                    defer { requesting = false }
-                    var status = AVCaptureDevice.authorizationStatus(for: .video)
-                    if status == .notDetermined {
-                        _ = await AVCaptureDevice.requestAccess(for: .video)
-                        status = AVCaptureDevice.authorizationStatus(for: .video)
-                    }
-                    guard status == .authorized else {
-                        denied = true
-                        return
-                    }
-                    if available { presenting = true } else { failed = true }
-                }
-            }
-            .disabled(requesting)
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isRequested) { if isRequested { open() } }
             .fullScreenCover(isPresented: $presenting, onDismiss: finish) {
                 StillCamera { image in
                     captured = image
@@ -56,6 +54,21 @@ struct TakePhotoButton: View {
                 Text("Allow camera access in Settings or choose an existing photo.")
             }
             .alert("Could Not Capture Photo", isPresented: $failed) { Button("OK") {} }
+    }
+
+    private func open() {
+        Task {
+            defer { isRequested = false }
+            var status = AVCaptureDevice.authorizationStatus(for: .video)
+            if status == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .video)
+                status = AVCaptureDevice.authorizationStatus(for: .video)
+            }
+            guard status == .authorized else {
+                denied = true
+                return
+            }
+            if Self.isAvailable { presenting = true } else { failed = true }
         }
     }
 

@@ -63,6 +63,7 @@ private struct AccountListEditor: View {
     let model: SocialModel
     let list: AccountList
     @State private var name: String
+    @FocusState private var writing: Bool
     @State private var key = UUID().uuidString
     @State private var asking = false
     @State private var saving = false
@@ -82,6 +83,8 @@ private struct AccountListEditor: View {
             AlignedForm {
                 Section {
                     TextField("List name", text: $name)
+                        .focused($writing)
+                        .onAppear { writing = true }
                 } footer: {
                     Text("Up to 50 characters.")
                 }

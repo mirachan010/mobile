@@ -170,6 +170,7 @@ targets:
       - path: ReaderTests
       - path: App/Sources/VoiceWire.swift
       - path: Share/Sources/ShareInput.swift
+      - path: Share/Sources/SharedText.swift
       - path: Share/Tests
       - path: Packages/Features/Tests/FeaturesUnitTests/StubLookup.swift
       - path: Packages/Features/Tests/FeaturesUnitTests/StubSocial.swift

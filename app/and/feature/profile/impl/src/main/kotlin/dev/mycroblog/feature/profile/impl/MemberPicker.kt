@@ -80,6 +80,8 @@ internal fun MemberPicker(reader: ReaderContext, members: SocialFeed, model: Soc
     }
     val chosen = chosenMembers(reader, members, model)
     fun change(id: String, add: Boolean) {
+        // The answer for the reader is final, and is read by now.
+        chosen.asked.keys.removeAll { it != id && chosen.failure(it) == TimelineFailure.NotOwnMember }
         chosen.set(id, add)
         model.manage(reader, members, CommunityAction.Membership(members.value, id, add), FORM)
     }
@@ -116,7 +118,7 @@ internal fun MemberPicker(reader: ReaderContext, members: SocialFeed, model: Soc
                 )
                 val refused = chosen.asked.filterKeys { chosen.failure(it) != null }
                 refused.keys.firstNotNullOfOrNull { chosen.failure(it) }?.let {
-                    FailureBanner(it, { refused.forEach(::change) })
+                    FailureBanner(it, { refused.forEach(::change) }.takeIf { _ -> it != TimelineFailure.NotOwnMember })
                 }
                 val feed = if (query.isEmpty()) {
                     SocialFeed(SocialKind.FOLLOWING, checkNotNull(reader.accountId))

@@ -94,6 +94,7 @@ struct HashtagForm: View {
     var footer: LocalizedStringKey?
     let add: (String) async throws -> Void
     @State private var text = ""
+    @FocusState private var writing: Bool
 
     private var name: String? { FeaturedTagsScreen.name(text, addingTo: known) }
 
@@ -105,6 +106,8 @@ struct HashtagForm: View {
         } fields: {
             Section {
                 TextField("Hashtag", text: $text)
+                    .focused($writing)
+                    .onAppear { writing = true }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             } footer: {
@@ -220,6 +223,7 @@ struct MutedDomainsScreen: View {
 private struct MuteServerForm: View {
     let mute: (String) async throws -> Void
     @State private var text = ""
+    @FocusState private var writing: Bool
 
     var body: some View {
         let host = MutedDomainsScreen.host(text)
@@ -228,6 +232,8 @@ private struct MuteServerForm: View {
         } fields: {
             Section {
                 TextField("Server address", text: $text, prompt: Text(verbatim: "example.com"))
+                    .focused($writing)
+                    .onAppear { writing = true }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)

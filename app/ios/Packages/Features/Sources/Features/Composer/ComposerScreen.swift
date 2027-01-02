@@ -21,6 +21,7 @@ struct ComposerScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var previewRequest = 0
     @State private var firstAppearance = true
     @State private var options = false
@@ -33,11 +34,13 @@ struct ComposerScreen: View {
     @State private var uploadingImage = false
     @State private var selection: TextSelection?
     @State private var emojiSelection: TextSelection?
+    @State private var choosingPhotos = false
+    @State private var takingPhoto = false
     @State private var choosingFile = false
-    @State private var picked: [PhotosPickerItem] = []
     @State private var closing = false
     @State private var removingQuote = false
     @State private var placing: FocalPoint?
+    @ScaledMetric(relativeTo: .largeTitle) private var removeTarget: CGFloat = 44
     @ScaledMetric private var visibilityHeight: CGFloat = 44
     @ScaledMetric(relativeTo: .title3) private var textHeight: CGFloat = 180
 
@@ -75,7 +78,12 @@ struct ComposerScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if !leavesRoomToWrite { actionBar } }
+            .modifier(
+                AddsMedia(
+                    model: model, choosingPhotos: $choosingPhotos, takingPhoto: $takingPhoto,
+                    choosingFile: $choosingFile)
+            )
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,6 +93,11 @@ struct ComposerScreen: View {
                             closingTitle, isPresented: $closing, titleVisibility: .visible
                         ) { closingActions(keepRole: nil) }
                         .disabled(model.isFinishing)
+                }
+                if leavesRoomToWrite {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
+                    }
                 }
             }
             .sheet(isPresented: $pickingEmoji, onDismiss: { writing = true }) {
@@ -192,7 +205,7 @@ struct ComposerScreen: View {
     }
 
     private var sendTitle: LocalizedStringKey {
-        if model.draft.isEdit { return "Save Changes" }
+        if model.draft.isEdit { return "Save" }
         return model.draft.scheduledAt == nil ? "Post" : "Schedule"
     }
 
@@ -221,6 +234,12 @@ struct ComposerScreen: View {
             ?? model.scheduling.proposedSchedule(at: opened)
     }
 
+    /// Whether the tools wait until the keyboard is gone. On a phone on its side it leaves no more than a line of the
+    /// largest text, which the tools would cover.
+    private var leavesRoomToWrite: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact && (field != nil || writing)
+    }
+
     private func hideKeyboard() {
         field = nil
         writing = false
@@ -245,43 +264,68 @@ struct ComposerScreen: View {
         return model.draft.replyTo == nil ? "New Post" : "Reply"
     }
 
+    /// Who posts and who sees it, in one line, or in two where the large text leaves no room for the whole address.
     private var author: some View {
-        HStack(spacing: 10) {
-            HandleText(address: model.account.address)
-                .lineLimit(1).truncationMode(.middle)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            if model.draft.eventID != nil {
-                Label(PostAudience.board.title, systemImage: PostAudience.board.symbol)
-            } else if model.visibilities.isEmpty || model.visibilities == [model.draft.visibility] {
-                Label(model.draft.visibility.title, systemImage: model.draft.visibility.symbol)
-            } else {
-                Menu {
-                    ForEach(model.visibilities, id: \.self) { visibility in
-                        Button {
-                            model.draft.visibility = visibility
-                        } label: {
-                            Label(
-                                visibility.title,
-                                systemImage: visibility == model.draft.visibility ? "checkmark" : visibility.symbol)
-                        }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        address.fixedSize()
+                        Spacer(minLength: 0)
+                        audience
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Label(model.draft.visibility.title, systemImage: model.draft.visibility.symbol)
-                        Image(systemName: "chevron.down").font(.caption2.bold())
+                    VStack(alignment: .leading, spacing: 4) {
+                        address
+                        audience
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Color.accentColor.opacity(0.1), in: Capsule())
-                    .frame(minHeight: visibilityHeight)
                 }
-                .accessibilityLabel("Visibility")
-                .accessibilityValue(Text(model.draft.visibility.title))
-                .accessibilityIdentifier("post-visibility")
-                .layoutPriority(1)
+            } else {
+                HStack(spacing: 10) {
+                    address.lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    audience
+                }
             }
         }
         .font(.subheadline.weight(.medium))
+        // About twice the usual size. Larger still, it would take the room of what is written.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    private var address: some View {
+        HandleText(address: model.account.address).foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder private var audience: some View {
+        if model.draft.eventID != nil {
+            Label(PostAudience.board.title, systemImage: PostAudience.board.symbol)
+        } else if model.visibilities.isEmpty || model.visibilities == [model.draft.visibility] {
+            Label(model.draft.visibility.title, systemImage: model.draft.visibility.symbol)
+        } else {
+            Menu {
+                ForEach(model.visibilities, id: \.self) { visibility in
+                    Button {
+                        model.draft.visibility = visibility
+                    } label: {
+                        Label(
+                            visibility.title,
+                            systemImage: visibility == model.draft.visibility ? "checkmark" : visibility.symbol)
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Label(model.draft.visibility.title, systemImage: model.draft.visibility.symbol)
+                    Image(systemName: "chevron.down").font(.caption2.bold())
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(Color.accentColor.opacity(0.1), in: Capsule())
+                .frame(minHeight: visibilityHeight)
+            }
+            .accessibilityLabel("Visibility")
+            .accessibilityValue(Text(model.draft.visibility.title))
+            .accessibilityIdentifier("post-visibility")
+            .layoutPriority(1)
+        }
     }
 
     @ViewBuilder private var context: some View {
@@ -390,75 +434,109 @@ struct ComposerScreen: View {
 
     private var warning: some View {
         HStack {
-            TextField("Content warning", text: $model.draft.spoilerText, axis: .vertical)
+            WrappingField(title: "Content warning", text: $model.draft.spoilerText)
                 .focused($field, equals: .warning)
-            if model.draft.spoilerText.isEmpty {
-                Button("Close", systemImage: "xmark.circle.fill") {
-                    showingWarning = false
-                    writing = true
-                }.labelStyle(.iconOnly)
+                .padding(.vertical, 12)
+            Button("Remove Content Warning", systemImage: "xmark.circle.fill") {
+                model.draft.spoilerText = ""
+                showingWarning = false
+                writing = true
             }
+            .labelStyle(.iconOnly)
+            .foregroundStyle(.secondary)
+            .frame(minWidth: max(44, removeTarget), minHeight: max(44, removeTarget))
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("remove-warning")
         }
-        .padding(12).background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.leading, 12).background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var actionBar: some View {
         VStack(spacing: 0) {
             Divider()
-            // The largest text leaves no room for the tools beside the button.
-            let layout =
-                dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-            layout {
-                tools
+            // Every tool is in sight: the button goes under them where its title leaves no room beside them.
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
-                    remainingCount
-                    sendButton
+                    tools
+                    Spacer(minLength: 0)
+                    sending
+                }
+                VStack(alignment: .trailing, spacing: 4) {
+                    tools.frame(maxWidth: .infinity, alignment: .leading)
+                    sending
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .frame(maxWidth: 740)
         }
         .background(.regularMaterial)
+        // Like the bars of the system it grows no further, which leaves the room to what is written. A touch that stays
+        // on a tool shows it large.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var sending: some View {
+        HStack(spacing: 4) {
+            remainingCount
+            sendButton
+        }
     }
 
     private var tools: some View {
         HStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    mediaButtons
-                    if client != nil {
-                        Button("Add Emoji", systemImage: "face.smiling") {
-                            emojiSelection = selection
-                            hideKeyboard()
-                            pickingEmoji = true
-                        }
-                    }
-                    if model.draft.article == nil {
-                        Button("Content warning", systemImage: "exclamationmark.shield") {
-                            showingWarning = true
-                            field = .warning
-                        }
-                    }
+            mediaMenu
+            if client != nil {
+                tool("Add Emoji", "face.smiling") {
+                    emojiSelection = selection
+                    hideKeyboard()
+                    pickingEmoji = true
                 }
             }
-            .scrollIndicators(.hidden)
-            .fixedSize(horizontal: false, vertical: true)
-            .labelStyle(.iconOnly)
-            .buttonStyle(ComposerIconStyle())
-            Divider().frame(height: 24)
-            Button("Post Options", systemImage: "slider.horizontal.3") {
+            if model.draft.article == nil {
+                tool("Content warning", "exclamationmark.shield") {
+                    showingWarning = true
+                    field = .warning
+                }
+                .accessibilityIdentifier("add-warning")
+            }
+            tool("Post Options", "slider.horizontal.3") {
                 hideKeyboard()
                 options = true
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(ComposerIconStyle())
             .accessibilityIdentifier("post-options")
             if field != nil || writing {
-                Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
-                    .labelStyle(.iconOnly).buttonStyle(ComposerIconStyle())
+                tool("Hide Keyboard", "keyboard.chevron.compact.down", action: hideKeyboard)
             }
         }
+        .fixedSize()
+    }
+
+    private func tool(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .buttonStyle(ComposerIconStyle())
+            .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
+    }
+
+    /// The kinds of media behind one button, so that the other tools stay in sight beside it.
+    private var mediaMenu: some View {
+        let title: LocalizedStringKey = model.draft.article == nil ? "Add media" : "Cover Image"
+        return Menu {
+            Button("Photos and Videos", systemImage: "photo.on.rectangle") { choosingPhotos = true }
+                .accessibilityIdentifier("post-photos")
+            if TakesPhoto.isAvailable {
+                Button("Take Photo", systemImage: "camera") { takingPhoto = true }
+                    .accessibilityIdentifier("take-photo")
+            }
+            Button("Choose File", systemImage: "folder") { choosingFile = true }
+        } label: {
+            Label(title, systemImage: "photo.on.rectangle").labelStyle(.iconOnly)
+        }
+        .menuOrder(.fixed)
+        .buttonStyle(ComposerIconStyle())
+        .disabled(!model.canAttach)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: "photo.on.rectangle") }
+        .accessibilityIdentifier("add-media")
     }
 
     @ViewBuilder private var remainingCount: some View {
@@ -486,54 +564,6 @@ struct ComposerScreen: View {
         .layoutPriority(1)
         .disabled(!model.canSend || uploadingImage || model.isFinishing)
         .accessibilityIdentifier("post-send")
-    }
-
-    @ViewBuilder private var mediaButtons: some View {
-        HStack(spacing: 0) {
-            PhotosPicker(
-                selection: $picked, maxSelectionCount: max(1, model.attachmentRoom),
-                selectionBehavior: .ordered,
-                matching: model.draft.article == nil ? .any(of: [.images, .videos]) : .images,
-                preferredItemEncoding: .compatible
-            ) {
-                Label(
-                    model.draft.article == nil ? LocalizedStringKey("Photos and Videos") : "Cover Image",
-                    systemImage: "photo.on.rectangle")
-            }
-            .accessibilityIdentifier("post-photos")
-            TakePhotoButton { jpeg in
-                model.importMedia([
-                    {
-                        let url = try await CameraPhoto.write(jpeg)
-                        return try ImportedMedia(url: url, temporary: true)
-                    }
-                ])
-            }
-            .accessibilityIdentifier("take-photo")
-            Button("Add media", systemImage: "paperclip") { choosingFile = true }
-        }
-        .disabled(!model.canAttach)
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            model.importMedia(
-                items.map { item in
-                    {
-                        guard let file = try await item.loadTransferable(type: PickedMedia.self) else {
-                            throw CocoaError(.fileReadUnknown)
-                        }
-                        return try await ImportedMedia.convert(file.url, temporary: true)
-                    }
-                })
-        }
-        .fileImporter(
-            isPresented: $choosingFile,
-            allowedContentTypes: model.draft.article == nil ? ImportedMedia.everything : ImportedMedia.images,
-            allowsMultipleSelection: model.attachmentRoom > 1
-        ) { result in
-            guard case .success(let urls) = result else { return }
-            model.importMedia(urls.map { url in { try await ImportedMedia.convert(url, temporary: false) } })
-        }
     }
 
     private var settings: some View {
@@ -860,16 +890,66 @@ extension PostComposer.Keeping {
     }
 }
 
-private struct ComposerIconStyle: ButtonStyle {
-    @ScaledMetric private var size: CGFloat = 44
+/// The pickers that the menu of media opens. They belong to the bar, since a menu is gone once an item was chosen.
+private struct AddsMedia: ViewModifier {
+    let model: PostComposer
+    @Binding var choosingPhotos: Bool
+    @Binding var takingPhoto: Bool
+    @Binding var choosingFile: Bool
+    @State private var picked: [PhotosPickerItem] = []
 
+    private var isArticle: Bool { model.draft.article != nil }
+
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(
+                isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: max(1, model.attachmentRoom),
+                selectionBehavior: .ordered, matching: isArticle ? .images : .any(of: [.images, .videos]),
+                preferredItemEncoding: .compatible
+            )
+            .modifier(
+                TakesPhoto(isRequested: $takingPhoto) { jpeg in
+                    model.importMedia([
+                        {
+                            let url = try await CameraPhoto.write(jpeg)
+                            return try ImportedMedia(url: url, temporary: true)
+                        }
+                    ])
+                }
+            )
+            .onChange(of: picked) { _, items in
+                guard !items.isEmpty else { return }
+                picked = []
+                model.importMedia(
+                    items.map { item in
+                        {
+                            guard let file = try await item.loadTransferable(type: PickedMedia.self) else {
+                                throw CocoaError(.fileReadUnknown)
+                            }
+                            return try await ImportedMedia.convert(file.url, temporary: true)
+                        }
+                    })
+            }
+            .fileImporter(
+                isPresented: $choosingFile,
+                allowedContentTypes: isArticle ? ImportedMedia.images : ImportedMedia.everything,
+                allowsMultipleSelection: model.attachmentRoom > 1
+            ) { result in
+                guard case .success(let urls) = result else { return }
+                model.importMedia(urls.map { url in { try await ImportedMedia.convert(url, temporary: false) } })
+            }
+    }
+}
+
+private struct ComposerIconStyle: ButtonStyle {
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 44
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.title3)
             .foregroundStyle(Color.accentColor)
-            .frame(minWidth: size, minHeight: size)
+            .frame(minWidth: max(44, size), minHeight: max(44, size))
             .contentShape(Rectangle())
             .opacity(enabled ? (configuration.isPressed ? 0.5 : 1) : 0.35)
     }
@@ -892,6 +972,22 @@ private struct AttachmentMove {
     let later: (() -> Void)?
 }
 
+/// A field whose title wraps while it is empty. The prompt of a `TextField` is one line, which large text cuts off.
+private struct WrappingField: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text(title).foregroundStyle(.tertiary).allowsHitTesting(false).accessibilityHidden(true)
+            }
+            TextField(title, text: $text, prompt: Text(verbatim: " "), axis: .vertical)
+                .accessibilityLabel(title)
+        }
+    }
+}
+
 /// An attachment with its picture, its description and a menu of what can be done with it.
 private struct AttachmentRow<Field: Hashable>: View {
     let source: DraftThumbnail.Source
@@ -907,15 +1003,21 @@ private struct AttachmentRow<Field: Hashable>: View {
     let remove: () -> Void
     @ScaledMetric private var size: CGFloat = 80
     @ScaledMetric private var target: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        // The largest text leaves no room for the description beside the picture.
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        layout {
             DraftThumbnail(source: source, outbox: outbox, client: client)
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.caption).foregroundStyle(.secondary)
-                TextField("Media description", text: $description, axis: .vertical)
+                WrappingField(title: "Media description", text: $description)
                     .lineLimit(2...5)
                     .focused(field, equals: focusValue)
             }
