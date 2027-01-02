@@ -71,7 +71,7 @@ class PostRepository(
         if (failed == null) {
             dao.save(DraftEntity(context.key, draftId.orEmpty(), json.encodeToString(draft)))
         } else {
-            check(dao.editFailed(context.key, failed, json.encodeToString(draft.copy(refusalId = null))) == 1)
+            check(dao.editFailed(context.key, failed, json.encodeToString(draft)) == 1)
         }
         old?.let { storage.removeFiles(context.key, it, draft) }
         Unit
@@ -313,12 +313,7 @@ class PostRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: PostRefused) {
-            dao.refuse(
-                id,
-                e.failure.name,
-                e.reason,
-                json.encodeToString(current(id, draft).copy(refusalId = e.decision)),
-            )
+            dao.refuse(id, e.failure.name, e.reason, json.encodeToString(current(id, draft)))
             true
         } catch (_: Exception) {
             retryAfter.value?.let { retryAtMillis(it, now()) }?.let { dao.delayRetry(id, it) }

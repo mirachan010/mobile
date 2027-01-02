@@ -53,7 +53,6 @@ data class PostDraft(
     val editedFrom: PostDraft? = null,
     /** When the person wants it published, or null for now. */
     val scheduledAt: Long? = null,
-    val refusalId: String? = null,
     val incoming: Boolean = false,
     val sharedReply: String? = null,
     val sharedAudience: PostVisibility? = null,

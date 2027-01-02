@@ -769,7 +769,7 @@ class ComposeViewModel @AssistedInject constructor(
     }
 
     private fun deliver(delivery: Delivery) = finish(R.string.compose_queue_error) {
-        val value = checkNotNull(draft).copy(refusalId = null)
+        val value = checkNotNull(draft)
         val shared = if (editing) value else value.copy(sharedAudience = value.visibility)
         outbox.enqueue(context, replyId, shared, draftId, delivery)
     }

@@ -15,5 +15,4 @@
     <string name="outbox_discard_title">要捨棄這則貼文嗎？</string>
     <string name="outbox_discard_message">其文字和附件會從這部裝置移除。</string>
     <string name="outbox_action_failed">伺服器未接受此操作。</string>
-    <string name="outbox_status">帳號狀態與申訴</string>
 </resources>

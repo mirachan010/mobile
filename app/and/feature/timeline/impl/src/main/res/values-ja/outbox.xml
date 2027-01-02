@@ -16,5 +16,4 @@
     <string name="outbox_discard_title">この投稿を破棄しますか？</string>
     <string name="outbox_discard_message">本文と添付ファイルがこの端末から削除されます。</string>
     <string name="outbox_action_failed">サーバーがこの操作を受け付けませんでした。</string>
-    <string name="outbox_status">アカウントの状態と異議申し立て</string>
 </resources>
