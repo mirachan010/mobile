@@ -4,10 +4,11 @@ require "zip"
 platform :android do
   desc "Build a signed Play bundle without uploading it"
   lane :package_beta do
-    package(kinds: %i[bundle])[:bundle]
+    package(kinds: %i[bundle], upload: false)[:bundle]
   end
 
   # Compiles once, and signs the result in each kind: a bundle for Google Play, an APK for Firebase. Gives the path of each.
+  # The mapping makes the reports of crashes readable, so it goes to Crashlytics before the build goes to anyone.
   private_lane :package do |lane_options|
     number = Beta.number
     key_alias = Beta.required("ANDROID_KEY_ALIAS")
@@ -18,8 +19,12 @@ platform :android do
     built = File.join(project, "app/build/outputs")
     FileUtils.mkdir_p(Beta::OUTPUT)
     tasks = { bundle: ":app:bundleRelease", apk: ":app:assembleRelease" }
+    require "securerandom"
+    crashes = { "crashMappingId" => SecureRandom.hex(16) }
+    crashes["crashAppId"] = Beta.required("FIREBASE_APP_ID") unless lane_options[:upload] == false
     gradle(project_dir: project, tasks: lane_options[:kinds].map { |kind| tasks.fetch(kind) },
-           properties: { "betaVersionCode" => number })
+           properties: { "betaVersionCode" => number, **crashes })
+    gradle(project_dir: project, task: ":app:uploadCrashMapping", properties: crashes) if crashes["crashAppId"]
     lane_options[:kinds].to_h do |kind|
       signed = File.join(Beta::OUTPUT, "Mycroblog-#{number}.#{kind == :apk ? "apk" : "aab"}")
       if kind == :apk
@@ -98,7 +103,7 @@ end
 platform :ios do
   desc "Archive the app and both extensions without uploading: for TestFlight, or with adhoc:true for named devices"
   lane :package_beta do |lane_options|
-    package(kinds: [lane_options[:adhoc] == true ? :adhoc : :appstore]).values.first
+    package(kinds: [lane_options[:adhoc] == true ? :adhoc : :appstore], upload: false).values.first
   end
 
   # Archives once and exports the archive with each kind of profile. Gives the path of the IPA of each kind.
@@ -139,22 +144,36 @@ platform :ios do
         File.write("MycroblogBeta.yml", YAML.dump(built.fetch(kinds.first)[1]))
         sh("xcodegen", "generate", "--spec", "MycroblogBeta.yml")
       end
-      kinds.to_h do |kind|
+      sources = File.join(Beta::OUTPUT, "packages")
+      archive = File.join(Beta::OUTPUT, "Mycroblog-#{number}.xcarchive")
+      ipas = kinds.to_h do |kind|
         ipa = build_app(
           project: File.join(Beta::IOS, "MycroblogBeta.xcodeproj"), scheme: "Mycroblog",
           configuration: "Release", export_options: built.fetch(kind)[2],
           export_method: kind == :adhoc ? "release-testing" : "app-store-connect",
-          archive_path: File.join(Beta::OUTPUT, "Mycroblog-#{number}.xcarchive"),
+          archive_path: archive, cloned_source_packages_path: sources,
           skip_build_archive: kind != kinds.first,
           skip_profile_detection: true, output_directory: Beta::OUTPUT, output_name: "Mycroblog-#{number}-#{kind}.ipa"
         )
         check_signed(ipa: ipa, profiles: built.fetch(kind).first, rights: rights)
         [kind, ipa]
       end
+      upload_symbols(archive: archive, sources: sources) unless lane_options[:upload] == false
+      ipas
     ensure
       installed.each { |path| FileUtils.rm_f(path) }
       delete_keychain(name: keychain) if created
     end
+  end
+
+  # The symbols make the reports of crashes readable, so they go to Crashlytics before the build goes to anyone.
+  private_lane :upload_symbols do |lane_options|
+    app = Beta.ios_crashes["FIREBASE_APP_ID"]
+    next UI.important("Without FIREBASE_API_KEY this build makes no reports of crashes") unless app
+    symbols = Dir[File.join(lane_options[:archive], "dSYMs/*.dSYM")]
+    UI.user_error!("The archive has no dSYMs") if symbols.empty?
+    tool = File.join(lane_options[:sources], "checkouts/firebase-ios-sdk/Crashlytics/upload-symbols")
+    symbols.each { |path| sh(tool, "-ai", app, "-p", "ios", path) }
   end
 
   # What is only known of the signed app: its texts, its declarations, and the profile and the rights it got.

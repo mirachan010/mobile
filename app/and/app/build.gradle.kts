@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Names the R8 mapping of a build, by which Crashlytics finds it. Its Gradle plugin would make the name and upload the
+// mapping, but only with the google-services plugin and its file.
+val crashMapping = providers.gradleProperty("crashMappingId").orElse("0".repeat(32))
+
 android {
     namespace = "dev.mycroblog.app"
     // Keep every interface language available offline.
@@ -14,11 +18,13 @@ android {
         applicationId = "dev.mycroblog.app"
         versionCode = providers.gradleProperty("betaVersionCode").orNull?.toInt() ?: 1
         versionName = "1.0.0"
+        resValue("string", "com.google.firebase.crashlytics.mapping_file_id", crashMapping.get())
         // The UI-flow tests (ADR-0006 §1), in src/androidTest, on an emulator (task android:test-flow).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each test starts from a fresh app, whatever an earlier test, run or drive session left on the device.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
+    buildFeatures.resValues = true
     buildTypes.getByName("release") {
         isMinifyEnabled = true
         isShrinkResources = true
@@ -58,6 +64,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.serialization.core)
     ksp(libs.androidx.hilt.compiler)
@@ -82,6 +89,32 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestUtil(libs.androidx.test.orchestrator)
     androidTestUtil(libs.androidx.test.services)
+}
+
+val crashTools = configurations.create("crashTools")
+dependencies { crashTools(libs.firebase.crashlytics.buildtools) }
+
+// For the Beta workflow, after the build that got the same crashMappingId.
+tasks.register<JavaExec>("uploadCrashMapping") {
+    description = "Uploads the R8 mapping of the built release, which makes the traces of its crashes readable"
+    val mapping = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    val name = layout.buildDirectory.file("crash-mapping/id.xml")
+    val id = crashMapping
+    classpath = crashTools
+    mainClass = "com.google.firebase.crashlytics.buildtools.Buildtools"
+    args(
+        "-uploadMappingFile",
+        mapping.get().asFile.path,
+        "-resourceFile",
+        name.get().asFile.path,
+        "-googleAppId",
+        providers.gradleProperty("crashAppId").getOrElse(""),
+    )
+    doFirst {
+        name.get().asFile.apply { parentFile.mkdirs() }.writeText(
+            """<resources><string name="com.google.firebase.crashlytics.mapping_file_id">${id.get()}</string></resources>""",
+        )
+    }
 }
 
 val storeFixtures = layout.settingsDirectory.dir("../../shared/fixtures/store")

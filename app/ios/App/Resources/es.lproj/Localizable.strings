@@ -1325,3 +1325,7 @@
 "Medium Skin Tone" = "Tono de piel medio";
 "Medium-Dark Skin Tone" = "Tono de piel medio oscuro";
 "Dark Skin Tone" = "Tono de piel oscuro";
+"Send a Crash Report?" = "¿Enviar un informe de fallo?";
+"Send" = "Enviar";
+"Don't Send" = "No enviar";
+"mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog se cerró de forma inesperada. El informe indica en qué parte de la app ocurrió, el mensaje de error, el modelo de tu dispositivo y la versión del sistema. No añadimos nada sobre ti ni sobre tus cuentas. Nos llega a través de Google (Firebase Crashlytics).";

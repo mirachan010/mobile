@@ -46,4 +46,8 @@
     <string name="sign_in_expired_message">Your sign-in for %1$s has ended, and its notifications have stopped.</string>
     <string name="sign_in_again">Sign in</string>
     <string name="sign_in_later">Later</string>
+    <string name="crash_report_title">Send a crash report?</string>
+    <string name="crash_report_message">mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics).</string>
+    <string name="crash_report_send">Send</string>
+    <string name="crash_report_decline">Don\'t send</string>
 </resources>

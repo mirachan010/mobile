@@ -171,6 +171,8 @@
         <!-- A configured build obtains its first token after permission is granted. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <!-- A report of a crash waits for the person's answer (CrashReports). -->
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <service
             android:name=".PushService"
             android:exported="false">

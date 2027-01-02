@@ -247,6 +247,10 @@ that `PLAY_CREDENTIALS_PATH` names.
   last two. The provider is also the one of the login to Secret Manager, for every destination. iOS signs a
   build for Firebase with the Ad Hoc profiles, and any other with those of the App Store. A new device needs new profiles, which
   `scripts/ios-devices` makes (below), and a new build. The certificate of the Android keystore must be in assetlinks.json for sign-in.
+- **Crashlytics** gets the R8 mapping or the dSYMs of each build that goes out, which make its reports readable. The app asks
+  before it sends a report. Android reads the project from `firebase_local.xml`. For iOS, `beta-ios` needs the variable
+  `FIREBASE_API_KEY`, the API key of the Apple app in Firebase; without it the build makes no reports. Every IPA holds the
+  key, so it is no secret.
 - **TestFlight** uses an Apple Distribution certificate with its private key in a password-protected P12.
   Create App Store profiles for `dev.mycroblog.app`, `dev.mycroblog.app.share` and
   `dev.mycroblog.app.notification-service`, respectively. All three use `group.dev.mycroblog.app`.
