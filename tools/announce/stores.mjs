@@ -50,7 +50,8 @@ async function get(who, url, token, fetch) {
   const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
   const text = await response.text();
   if (!response.ok) throw new Error(`${who} ${response.status}: ${text.replace(/\s+/g, " ").slice(0, 300)}`);
-  return JSON.parse(text);
+  // Google answers with nothing at all for a track that has no release.
+  return text ? JSON.parse(text) : {};
 }
 
 const known = (states) => states.filter(({ event }) => event);

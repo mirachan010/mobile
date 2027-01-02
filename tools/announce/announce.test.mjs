@@ -60,11 +60,13 @@ test("each track says what its newest build or version is at", async () => {
 });
 
 test("an expired build and a state that is no news say nothing", async () => {
-  const { states } = await stores({
+  const { states, errors } = await stores({
     builds: builds([23, "IN_BETA_TESTING", "IN_BETA_TESTING", true], [22, "READY_FOR_BETA_TESTING", "READY_FOR_BETA_SUBMISSION"]),
+    internal: new Response(""),
     alpha: releases([24, "DRAFT"]),
     production: releases([24, "NOT_SENT_FOR_REVIEW"]),
   });
+  assert.deepEqual(errors, []);
   assert.deepEqual(states, []);
 });
 
