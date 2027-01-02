@@ -11,8 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -84,7 +83,7 @@ class OwnMemberTest {
                 }
             }
             // The floating button hides its text from the merged tree.
-            compose.onAllNodesWithText("Add a member", useUnmergedTree = true).onLast().performClick()
+            compose.onNodeWithContentDescription("Add a member").performClick()
             test(activity.social)
         }
 

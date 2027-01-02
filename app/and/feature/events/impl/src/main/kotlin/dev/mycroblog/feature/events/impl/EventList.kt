@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.HowToVote
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,9 +42,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.Avatar
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.LocalReaderActions
 import dev.mycroblog.core.designsystem.LocalTimeZone
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.label
 import dev.mycroblog.core.designsystem.post.RunsText
 import dev.mycroblog.core.designsystem.readingColumn
@@ -84,12 +83,7 @@ internal fun EventScreen.EventList() {
         },
         button = {
             if (creates) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(R.string.event_create)) },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    onClick = { navigate(EventEditorKey()) },
-                )
+                FloatingAction(Icons.Filled.Add, stringResource(R.string.event_create), { navigate(EventEditorKey()) })
             }
         },
     ) {

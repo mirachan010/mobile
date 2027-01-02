@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,10 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mycroblog.core.designsystem.ConfirmDialog
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.MenuAction
 import dev.mycroblog.core.designsystem.OverflowMenu
 import dev.mycroblog.core.designsystem.RowDialog
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.rowDialogKind
 import dev.mycroblog.core.designsystem.rowDialogs
 import dev.mycroblog.core.model.EventFeed
@@ -95,12 +94,7 @@ internal fun EventScreen.Board(id: String) {
         R.string.event_board,
         button = {
             if (writes) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(R.string.event_post)) },
-                    icon = { Icon(Icons.Outlined.Edit, null) },
-                    onClick = { compose(null) },
-                )
+                FloatingAction(Icons.Outlined.Edit, stringResource(R.string.event_post), { compose(null) })
             }
         },
     ) {

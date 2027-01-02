@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HowToVote
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,11 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.ConfirmDialog
+import dev.mycroblog.core.designsystem.FloatingAction
 import dev.mycroblog.core.designsystem.FormDialog
 import dev.mycroblog.core.designsystem.FormScreen
 import dev.mycroblog.core.designsystem.MenuAction
 import dev.mycroblog.core.designsystem.OverflowMenu
-import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.designsystem.label
 import dev.mycroblog.core.model.EventCandidateInfo
 import dev.mycroblog.core.model.EventChange
@@ -86,12 +85,7 @@ internal fun EventScreen.Candidates(id: String) {
         R.string.event_dates,
         button = {
             if (adds) {
-                ExtendedFloatingActionButton(
-                    modifier = Modifier.besideReading(),
-                    text = { Text(stringResource(R.string.event_add_date)) },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    onClick = { adding = true },
-                )
+                FloatingAction(Icons.Filled.Add, stringResource(R.string.event_add_date), { adding = true })
             }
         },
     ) {
