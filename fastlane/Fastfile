@@ -52,6 +52,11 @@ platform :android do
                          track_promote_release_status: "completed", skip_upload_metadata: true)
   end
 
+  desc "Send a build of the internal track to review for the closed test"
+  lane :closed do
+    submit(track: "alpha")
+  end
+
   desc "Distribute a signed APK to the team and the external testers of Firebase App Distribution"
   lane :external do
     firebase(external: true)
