@@ -108,6 +108,7 @@
 "All Readers" = "所有可以查看的人";
 "All posts tagged #%@" = "带有 #%@ 的所有帖子";
 "All" = "全部";
+"All Events" = "所有活动";
 "Allow Multiple Choices" = "允许多选";
 "Allow Speaking" = "允许发言";
 "Allow adding photos in Settings to save media." = "要保存媒体，请在“设置”中允许添加照片。";
@@ -399,7 +400,9 @@
 "Field name" = "字段名称";
 "Field value" = "字段内容";
 "Filter name" = "过滤器名称";
+"Filter Posts" = "筛选帖子";
 "Find" = "查找";
+"Finds the post or the account at this address, also on another server." = "查找此网址对应的帖子或账号，也包括其他服务器上的。";
 "Focal Point" = "焦点";
 "Follow Back" = "回关";
 "Follow Hashtag" = "关注话题标签";
@@ -450,6 +453,7 @@
 "In the App" = "应用内";
 "In the Room" = "房间内";
 "In timelines" = "时间线显示";
+"Include Boosts" = "包含转发";
 "In the App and by Email" = "应用内和电子邮件";
 "Include each recipient’s @handle in your message." = "请在私信中填写每位收件人的 @用户名。";
 "Insert Image" = "插入图片";
@@ -464,6 +468,7 @@
 "Invited Only" = "仅限受邀者";
 "Invited" = "已邀请";
 "It comes back when a new message arrives." = "收到新私信时，它会重新出现。";
+"It may have been deleted, or not be visible to you." = "它可能已被删除，或对你不可见。";
 "It waited a day for you to sign in again." = "已等待你重新登录一天，未能发送。";
 "Its text and media are deleted from this device." = "其文字和媒体将从此设备删除。";
 "Join with Microphone Off" = "关闭麦克风加入";
@@ -508,6 +513,7 @@
 "Local" = "本站";
 "Locked" = "关注需批准";
 "Look up" = "查找";
+"Look Up" = "查找";
 "Looking up %@…" = "正在查找 %@…";
 "Lower Hand" = "放下手";
 "Make Co-host" = "设为联合主持人";
@@ -617,6 +623,7 @@
 "No participants joined" = "没有参与者加入";
 "No Participants to Show" = "没有可显示的参与者";
 "No permitted audience is available for this post." = "此帖子没有允许使用的可见范围。";
+"No Post at This Address" = "此网址没有帖子";
 "No Posts to Show" = "没有可显示的帖子";
 "No Results" = "没有结果";
 "No Rooms with This Hashtag" = "没有带此话题标签的房间";
@@ -673,6 +680,7 @@
 "Only readers of this event’s board can see your post." = "只有能查看此活动留言板的人才能看到你的帖子。";
 "Only you can read this note." = "只有你能看到此备注。";
 "Open %@" = "打开 %@";
+"Open an Address" = "打开网址";
 "Open Media %lld" = "打开媒体 %lld";
 "Open Media" = "打开媒体";
 "Open My Post" = "打开我的帖子";
@@ -703,6 +711,7 @@
 "Passkeys" = "通行密钥";
 "Password" = "密码";
 "Past" = "过往";
+"Past Events You Organized" = "我组织的过往活动";
 "Pause Animation" = "暂停动画";
 "Pause Audio %lld" = "暂停音频 %lld";
 "Pause Audio" = "暂停音频";
@@ -1144,6 +1153,7 @@
 "Withdraw this date?" = "移除此日期？";
 "Withdrawn" = "已撤回";
 "Without an Account" = "不使用账号";
+"Without Boosts" = "不含转发";
 "Word or phrase" = "词语或短语";
 "Words and Phrases" = "词语和短语";
 "World" = "跨站";

@@ -91,6 +91,7 @@
 "All Readers" = "Alle, die sie lesen können";
 "All posts tagged #%@" = "Alle Beiträge mit #%@";
 "All" = "Alle";
+"All Events" = "Alle Events";
 "Allow Multiple Choices" = "Mehrfachauswahl erlauben";
 "Allow Speaking" = "Sprechen erlauben";
 "Allow adding photos in Settings to save media." = "Erlaube in den Einstellungen das Hinzufügen von Fotos, um Medien zu speichern.";
@@ -382,7 +383,9 @@
 "Field name" = "Feldname";
 "Field value" = "Feldwert";
 "Filter name" = "Filtername";
+"Filter Posts" = "Beiträge filtern";
 "Find" = "Suchen";
+"Finds the post or the account at this address, also on another server." = "Findet den Beitrag oder das Konto unter dieser Adresse, auch auf einem anderen Server.";
 "Focal Point" = "Fokuspunkt";
 "Follow Back" = "Zurückfolgen";
 "Follow Hashtag" = "Hashtag folgen";
@@ -433,6 +436,7 @@
 "In the App" = "In der App";
 "In the Room" = "Im Raum";
 "In timelines" = "In Timelines";
+"Include Boosts" = "Boosts einschließen";
 "In the App and by Email" = "In der App und per E-Mail";
 "Include each recipient’s @handle in your message." = "Nenne in deiner Nachricht das @Handle aller, die sie erhalten sollen.";
 "Insert Image" = "Bild einfügen";
@@ -447,6 +451,7 @@
 "Invited Only" = "Nur Eingeladene";
 "Invited" = "Eingeladen";
 "It comes back when a new message arrives." = "Sie erscheint wieder, wenn eine neue Nachricht eintrifft.";
+"It may have been deleted, or not be visible to you." = "Er wurde vielleicht gelöscht oder ist für dich nicht sichtbar.";
 "It waited a day for you to sign in again." = "Der Beitrag hat einen Tag darauf gewartet, dass du dich erneut anmeldest.";
 "Its text and media are deleted from this device." = "Text und Medien werden von diesem Gerät gelöscht.";
 "Join with Microphone Off" = "Mit ausgeschaltetem Mikrofon beitreten";
@@ -491,6 +496,7 @@
 "Local" = "Lokal";
 "Locked" = "Geschützt";
 "Look up" = "Suchen";
+"Look Up" = "Nachschlagen";
 "Looking up %@…" = "%@ wird gesucht …";
 "Lower Hand" = "Hand senken";
 "Make Co-host" = "Zum Co-Host machen";
@@ -600,6 +606,7 @@
 "No participants joined" = "Niemand ist beigetreten";
 "No Participants to Show" = "Keine Teilnehmenden vorhanden";
 "No permitted audience is available for this post." = "Für diesen Beitrag ist keine erlaubte Sichtbarkeit verfügbar.";
+"No Post at This Address" = "Kein Beitrag unter dieser Adresse";
 "No Posts to Show" = "Keine Beiträge vorhanden";
 "No Results" = "Keine Ergebnisse";
 "No Rooms with This Hashtag" = "Keine Räume mit diesem Hashtag";
@@ -656,6 +663,7 @@
 "Only readers of this event’s board can see your post." = "Nur wer die Pinnwand dieses Events liest, kann deinen Beitrag sehen.";
 "Only you can read this note." = "Nur du kannst diese Notiz lesen.";
 "Open %@" = "%@ öffnen";
+"Open an Address" = "Adresse öffnen";
 "Open Media %lld" = "Medium %lld öffnen";
 "Open Media" = "Medien öffnen";
 "Open My Post" = "Meinen Beitrag öffnen";
@@ -686,6 +694,7 @@
 "Passkeys" = "Passkeys";
 "Password" = "Passwort";
 "Past" = "Vergangen";
+"Past Events You Organized" = "Deine vergangenen Events";
 "Pause Animation" = "Animation anhalten";
 "Pause Audio %lld" = "Audio %lld pausieren";
 "Pause Audio" = "Audio pausieren";
@@ -1123,6 +1132,7 @@
 "Withdraw this date?" = "Diesen Termin entfernen?";
 "Withdrawn" = "Zurückgezogen";
 "Without an Account" = "Ohne Konto";
+"Without Boosts" = "Ohne Boosts";
 "Word or phrase" = "Wort oder Wortgruppe";
 "Words and Phrases" = "Wörter und Wortgruppen";
 "World" = "Föderiert";

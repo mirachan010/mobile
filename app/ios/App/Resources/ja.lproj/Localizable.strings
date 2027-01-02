@@ -108,6 +108,7 @@
 "All Readers" = "すべての読者";
 "All posts tagged #%@" = "#%@ の投稿一覧";
 "All" = "すべて";
+"All Events" = "すべてのイベント";
 "Allow Multiple Choices" = "複数選択を許可";
 "Allow Speaking" = "発言を許可";
 "Allow adding photos in Settings to save media." = "メディアを保存するには、設定で写真の追加を許可してください。";
@@ -399,7 +400,9 @@
 "Field name" = "項目名";
 "Field value" = "値";
 "Filter name" = "フィルター名";
+"Filter Posts" = "投稿を絞り込む";
 "Find" = "検索";
+"Finds the post or the account at this address, also on another server." = "このアドレスの投稿やアカウントを、ほかのサーバーのものも含めて探します。";
 "Focal Point" = "切り抜きの中心";
 "Follow Back" = "フォローバック";
 "Follow Hashtag" = "ハッシュタグをフォロー";
@@ -450,6 +453,7 @@
 "In the App" = "アプリ内";
 "In the Room" = "参加中";
 "In timelines" = "タイムラインでの表示";
+"Include Boosts" = "ブーストを含める";
 "In the App and by Email" = "アプリ内とメール";
 "Include each recipient’s @handle in your message." = "メッセージに宛先全員のユーザー名（@から始まる名前）を含めてください。";
 "Insert Image" = "画像を挿入";
@@ -464,6 +468,7 @@
 "Invited Only" = "招待された人のみ";
 "Invited" = "招待済み";
 "It comes back when a new message arrives." = "新しいメッセージが届くと、また表示されます。";
+"It may have been deleted, or not be visible to you." = "削除されたか、あなたには表示されない投稿かもしれません。";
 "It waited a day for you to sign in again." = "再ログインを1日待ちましたが、送信できませんでした。";
 "Its text and media are deleted from this device." = "本文とメディアがこの端末から削除されます。";
 "Join with Microphone Off" = "マイクをオフにして参加";
@@ -508,6 +513,7 @@
 "Local" = "ローカル";
 "Locked" = "承認制";
 "Look up" = "検索";
+"Look Up" = "探す";
 "Looking up %@…" = "%@を検索中…";
 "Lower Hand" = "手を下ろす";
 "Make Co-host" = "共同ホストにする";
@@ -617,6 +623,7 @@
 "No participants joined" = "参加者はいませんでした";
 "No Participants to Show" = "表示する参加者はいません";
 "No permitted audience is available for this post." = "この投稿に設定できる公開範囲がありません。";
+"No Post at This Address" = "このアドレスに投稿はありません";
 "No Posts to Show" = "表示する投稿はありません";
 "No Results" = "該当する結果はありません";
 "No Rooms with This Hashtag" = "このハッシュタグのルームはありません";
@@ -673,6 +680,7 @@
 "Only readers of this event’s board can see your post." = "このイベントの掲示板を閲覧できる人にのみ表示されます。";
 "Only you can read this note." = "このメモは自分だけが読めます。";
 "Open %@" = "%@を開く";
+"Open an Address" = "アドレスを開く";
 "Open Media %lld" = "メディア%lldを開く";
 "Open Media" = "メディアを開く";
 "Open My Post" = "自分の投稿を開く";
@@ -703,6 +711,7 @@
 "Passkeys" = "パスキー";
 "Password" = "パスワード";
 "Past" = "終了";
+"Past Events You Organized" = "主催した終了済みのイベント";
 "Pause Animation" = "アニメーションを一時停止";
 "Pause Audio %lld" = "音声%lldを一時停止";
 "Pause Audio" = "音声を一時停止";
@@ -1144,6 +1153,7 @@
 "Withdraw this date?" = "この候補日を取り下げますか？";
 "Withdrawn" = "取り下げ済み";
 "Without an Account" = "アカウントなし";
+"Without Boosts" = "ブーストなし";
 "Word or phrase" = "単語またはフレーズ";
 "Words and Phrases" = "単語とフレーズ";
 "World" = "連合";

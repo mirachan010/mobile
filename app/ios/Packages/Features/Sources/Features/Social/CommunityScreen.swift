@@ -523,7 +523,7 @@ struct SocialAccountRow: View {
 
     @ViewBuilder private var action: some View {
         switch feed {
-        case .accounts: QuickFollow(model: model, account: account).buttonStyle(.bordered)
+        case .accounts, .address: QuickFollow(model: model, account: account).buttonStyle(.bordered)
         case .blocks: Button("Unblock") { act(.unblock) }.buttonStyle(.bordered).disabled(saving)
         case .mutes: Button("Unmute") { act(.unmute) }.buttonStyle(.bordered).disabled(saving)
         case .followRequests:

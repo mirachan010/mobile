@@ -15,6 +15,7 @@ struct ProfileScreen: View {
     @State private var lists = false
     @State private var showingNote = false
     @State private var chosenScope: ProfileScope?
+    @State private var chosenBoosts: Bool?
     @State private var updating = false
     @Environment(\.keptScreen) private var kept
     @ScaledMetric(relativeTo: .subheadline) private var targetSize: CGFloat = 44
@@ -37,6 +38,14 @@ struct ProfileScreen: View {
             kept?.state.scope = scope
         }
     }
+    private var boosts: Binding<Bool> {
+        Binding {
+            chosenBoosts ?? (kept?.state.leavesOutBoosts != true)
+        } set: { shown in
+            chosenBoosts = shown
+            kept?.state.leavesOutBoosts = shown ? nil : true
+        }
+    }
     private var own: Bool { id == model.account.accountID }
     private var relationship: Relationship? { model.relationships[id] }
     private var title: String {
@@ -46,7 +55,7 @@ struct ProfileScreen: View {
     }
 
     var body: some View {
-        SocialList(model: model, feed: .accountPosts(id, scope)) {
+        SocialList(model: model, feed: Self.feed(of: id, scope: scope, boosts: boosts.wrappedValue)) {
             if let profile {
                 VStack(alignment: .leading, spacing: 12) {
                     if let header = profile.details.header {
@@ -96,6 +105,11 @@ struct ProfileScreen: View {
                                 EventDates(dates: event.dates, zone: event.settings.zone, state: event.state)
                             }
                         }
+                    }
+                }
+                if Self.offersEvents(of: profile) {
+                    NavigationLink(value: SocialRoute.organizedEvents(id, ended: false)) {
+                        Label("All Events", systemImage: "calendar").frame(minHeight: linkTarget)
                     }
                 }
                 if !person.featuredTags.isEmpty {
@@ -183,8 +197,38 @@ struct ProfileScreen: View {
         }
     }
 
-    /// Scrolls sideways when the segments are wider than the screen.
+    /// The posts that the profile shows in `scope`, with the boosts or without them.
+    static func feed(of id: String, scope: ProfileScope, boosts: Bool) -> SocialFeed {
+        .accountPosts(id, scope, boosts: boosts || !scope.hasBoosts)
+    }
+
+    /// Whether the profile leads to the events of the account. They stay on the server of their organizer, so that it
+    /// knows none of an account of another one.
+    static func offersEvents(of profile: AccountProfile) -> Bool {
+        !profile.account.isRemote && !profile.details.unavailable
+    }
+
     private var scopes: some View {
+        HStack {
+            segments
+            if scope.hasBoosts {
+                Menu {
+                    Toggle("Include Boosts", systemImage: "arrow.2.squarepath", isOn: boosts)
+                } label: {
+                    Label("Filter Posts", systemImage: "line.3.horizontal.decrease")
+                        .labelStyle(.iconOnly)
+                        .symbolVariant(boosts.wrappedValue ? .none : .circle.fill)
+                        .frame(minWidth: linkTarget, minHeight: linkTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityValue(boosts.wrappedValue ? Text(verbatim: "") : Text("Without Boosts"))
+                .accessibilityIdentifier("profile-filter")
+            }
+        }
+    }
+
+    /// Scrolls sideways when the segments are wider than the screen.
+    private var segments: some View {
         ScrollView(.horizontal) {
             Picker("Show", selection: chooseScope) {
                 Text("Posts").tag(ProfileScope.posts)

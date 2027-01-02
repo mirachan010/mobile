@@ -13,6 +13,8 @@ enum EventPart: Codable, Hashable, Sendable {
 enum SocialRoute: Codable, Hashable, Sendable {
     case tab(TopLevelDestination)
     case profile(String)
+    /// The events that an account organizes, or with `ended` those that are over.
+    case organizedEvents(String, ended: Bool)
     case accountSettings
     case followers(String)
     case following(String)
@@ -368,8 +370,10 @@ final class SocialModel {
         case .favourite: touch(.favourites)
         case .unfavourite: await drop(post.id, from: .favourites)
         case .pin, .unpin:
-            touch(.accountPosts(account.accountID, .posts))
-            touch(.accountPosts(account.accountID, .replies))
+            for scope in [ProfileScope.posts, .replies] {
+                touch(.accountPosts(account.accountID, scope))
+                touch(.accountPosts(account.accountID, scope, boosts: false))
+            }
         default: break
         }
         return page.posts.first { $0.id == post.id }
@@ -434,7 +438,7 @@ enum FollowBack { case offered, following, requested }
 extension SocialFeed {
     var displaysPosts: Bool {
         switch self {
-        case .posts, .accountPosts, .hashtag, .bookmarks, .favourites, .list, .eventBoard: true
+        case .posts, .accountPosts, .hashtag, .bookmarks, .favourites, .list, .eventBoard, .address: true
         case .accounts, .followedAccounts, .tags, .followers, .following, .conversations, .members, .blocks, .mutes,
             .followRequests:
             false

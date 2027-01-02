@@ -108,6 +108,7 @@
 "All Readers" = "所有讀者";
 "All posts tagged #%@" = "所有標有 #%@ 的貼文";
 "All" = "全部";
+"All Events" = "所有活動";
 "Allow Multiple Choices" = "允許複選";
 "Allow Speaking" = "允許發言";
 "Allow adding photos in Settings to save media." = "若要儲存媒體，請在「設定」中允許加入照片。";
@@ -399,7 +400,9 @@
 "Field name" = "欄位名稱";
 "Field value" = "欄位內容";
 "Filter name" = "過濾器名稱";
+"Filter Posts" = "篩選貼文";
 "Find" = "搜尋";
+"Finds the post or the account at this address, also on another server." = "尋找此網址對應的貼文或帳號，也包括其他伺服器上的。";
 "Focal Point" = "焦點";
 "Follow Back" = "回跟";
 "Follow Hashtag" = "跟隨主題標籤";
@@ -450,6 +453,7 @@
 "In the App" = "App 內";
 "In the Room" = "在聊天室中";
 "In timelines" = "在時間軸中";
+"Include Boosts" = "包含轉發";
 "In the App and by Email" = "App 內與電子郵件";
 "Include each recipient’s @handle in your message." = "請在訊息中填入每位收件人的 @帳號名稱。";
 "Insert Image" = "插入圖片";
@@ -464,6 +468,7 @@
 "Invited Only" = "僅限受邀者";
 "Invited" = "已邀請";
 "It comes back when a new message arrives." = "收到新訊息時會再次顯示。";
+"It may have been deleted, or not be visible to you." = "它可能已被刪除，或你無法查看。";
 "It waited a day for you to sign in again." = "等你重新登入已超過一天，因此未傳送。";
 "Its text and media are deleted from this device." = "其文字和媒體會從這部裝置刪除。";
 "Join with Microphone Off" = "關閉麥克風並加入";
@@ -508,6 +513,7 @@
 "Local" = "本站";
 "Locked" = "需核准";
 "Look up" = "查詢";
+"Look Up" = "尋找";
 "Looking up %@…" = "正在查詢 %@…";
 "Lower Hand" = "放下手";
 "Make Co-host" = "設為共同主持人";
@@ -617,6 +623,7 @@
 "No participants joined" = "沒有參與者加入";
 "No Participants to Show" = "沒有可顯示的參與者";
 "No permitted audience is available for this post." = "這則貼文沒有可使用的可見範圍。";
+"No Post at This Address" = "此網址沒有貼文";
 "No Posts to Show" = "沒有可顯示的貼文";
 "No Results" = "沒有結果";
 "No Rooms with This Hashtag" = "沒有使用這個主題標籤的聊天室";
@@ -673,6 +680,7 @@
 "Only readers of this event’s board can see your post." = "只有能閱讀這個活動留言板的人看得到你的貼文。";
 "Only you can read this note." = "只有你看得到這則備註。";
 "Open %@" = "開啟 %@";
+"Open an Address" = "開啟網址";
 "Open Media %lld" = "開啟媒體 %lld";
 "Open Media" = "開啟媒體";
 "Open My Post" = "開啟我的貼文";
@@ -703,6 +711,7 @@
 "Passkeys" = "密碼金鑰";
 "Password" = "密碼";
 "Past" = "過去";
+"Past Events You Organized" = "我主辦的過去活動";
 "Pause Animation" = "暫停動畫";
 "Pause Audio %lld" = "暫停音訊 %lld";
 "Pause Audio" = "暫停音訊";
@@ -1144,6 +1153,7 @@
 "Withdraw this date?" = "要撤回這個日期嗎？";
 "Withdrawn" = "已撤回";
 "Without an Account" = "不使用帳號";
+"Without Boosts" = "不含轉發";
 "Word or phrase" = "字詞或片語";
 "Words and Phrases" = "字詞與片語";
 "World" = "聯邦";
