@@ -53,6 +53,8 @@ data class PostDraft(
     val editedFrom: PostDraft? = null,
     /** When the person wants it published, or null for now. */
     val scheduledAt: Long? = null,
+    /** The decision of the server's review that refused it as it is, by which the author can appeal. */
+    val refusalId: String? = null,
     val incoming: Boolean = false,
     val sharedReply: String? = null,
     val sharedAudience: PostVisibility? = null,
@@ -94,6 +96,7 @@ data class PostDraft(
             scheduledAt = null,
             editedPostId = null,
             editedFrom = null,
+            refusalId = null,
             quote = null,
         )
         val source = quote?.takeIf { it.id != null } ?: return copy
@@ -111,6 +114,7 @@ data class PostDraft(
     private val content
         get() = copy(
             editedFrom = null,
+            refusalId = null,
             media = media.map { it.copy(preview = null, attached = false) },
             quote = quote?.let { PostQuote("") },
         )

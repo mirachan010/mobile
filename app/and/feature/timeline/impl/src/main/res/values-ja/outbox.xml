@@ -16,4 +16,9 @@
     <string name="outbox_discard_title">この投稿を破棄しますか？</string>
     <string name="outbox_discard_message">本文と添付ファイルがこの端末から削除されます。</string>
     <string name="outbox_action_failed">サーバーがこの操作を受け付けませんでした。</string>
+    <string name="outbox_appeal">異議を申し立てる</string>
+    <string name="outbox_appeal_title">この投稿の拒否に異議を申し立てますか？</string>
+    <string name="outbox_appeal_message">サーバーのページで申し立てます。拒否された投稿はサーバーに残らないため、ページで本文の入力を求められます。</string>
+    <string name="outbox_appeal_copy">本文をコピーして開く</string>
+    <string name="outbox_appeal_open">開くだけ</string>
 </resources>

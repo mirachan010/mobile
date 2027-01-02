@@ -15,4 +15,9 @@
     <string name="outbox_discard_title">要捨棄這則貼文嗎？</string>
     <string name="outbox_discard_message">其文字和附件會從這部裝置移除。</string>
     <string name="outbox_action_failed">伺服器未接受此操作。</string>
+    <string name="outbox_appeal">申訴</string>
+    <string name="outbox_appeal_title">要對此拒絕提出申訴嗎？</string>
+    <string name="outbox_appeal_message">申訴在伺服器的頁面上進行。伺服器不會保留被拒絕的貼文，因此頁面會要求填寫內文。</string>
+    <string name="outbox_appeal_copy">複製內文並開啟</string>
+    <string name="outbox_appeal_open">僅開啟</string>
 </resources>

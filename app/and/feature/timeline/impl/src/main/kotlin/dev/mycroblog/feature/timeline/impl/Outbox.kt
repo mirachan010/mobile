@@ -1,5 +1,8 @@
 package dev.mycroblog.feature.timeline.impl
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +19,8 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -60,6 +67,7 @@ import dev.mycroblog.core.model.DeliveryKind
 import dev.mycroblog.core.model.DraftMedia
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PendingAction
+import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostFailure
 import dev.mycroblog.core.model.PostOutbox
 import dev.mycroblog.core.model.ReaderContext
@@ -70,6 +78,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What waits to reach the server, and what did not. A tapped favourite shows on its own button, unless it failed. */
@@ -94,6 +103,10 @@ class OutboxViewModel @Inject constructor(private val outbox: PostOutbox, privat
         combine(outbox.observe(context), actions.pending(context)) { posts, pending ->
             OutboxState(posts.filter { it.draft.eventId == null }, pending.filter { it.failed })
         }
+
+    /** One post of the queue, or null when it is there no more. */
+    fun find(context: ReaderContext, id: String): Flow<OutgoingPost?> =
+        outbox.observe(context).map { posts -> posts.find { it.id == id } }
 
     /** The copy on this device of an attachment, for its picture. */
     fun file(context: ReaderContext, media: DraftMedia) = outbox.file(context, media)
@@ -205,10 +218,59 @@ private val DeliveryKind.label: Int
     }
 
 private val DiscardQuestion = rowDialogKind<String>("discard")
+private val AppealQuestion = rowDialogKind<String>("appeal")
+
+/** The page of the server on which the author appeals a [decision] of its review. */
+internal fun appealPage(origin: String, decision: String) =
+    "$origin/settings/account/status/refused-posts/${Uri.encode(decision)}"
+
+/** The words of a refused post, which the server did not keep and asks for in an appeal. */
+internal fun refusedText(draft: PostDraft): String = listOfNotNull(
+    draft.spoilerText.takeIf {
+        draft.article == null
+    },
+    draft.article?.title,
+    draft.article?.summary,
+    draft.text,
+)
+    .filter { it.isNotBlank() }.joinToString("\n\n")
+
+/** Says what the page of an appeal asks for before it opens. */
+@Composable
+private fun AppealDialog(context: ReaderContext, draft: PostDraft, decision: String, close: () -> Unit) {
+    val browser = LocalUriHandler.current
+    val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
+    val text = refusedText(draft)
+    val open = {
+        close()
+        browser.openUri(appealPage(context.origin, decision))
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.outbox_appeal_title)) },
+        text = { Text(stringResource(R.string.outbox_appeal_message)) },
+        confirmButton = {
+            if (text.isNotEmpty()) {
+                TextButton({
+                    clipboard?.setPrimaryClip(ClipData.newPlainText(null, text))
+                    open()
+                }) { Text(stringResource(R.string.outbox_appeal_copy)) }
+            }
+        },
+        dismissButton = {
+            TextButton(close) { Text(stringResource(android.R.string.cancel)) }
+            TextButton(open) { Text(stringResource(R.string.outbox_appeal_open)) }
+        },
+    )
+}
 
 /** What the rows of the queue open. */
 @Composable
 internal fun OutgoingDialogs(context: ReaderContext, viewModel: OutboxViewModel) {
+    RowDialog(AppealQuestion) { id, close ->
+        val post by remember(context, id) { viewModel.find(context, id) }.collectAsStateWithLifecycle(null)
+        post?.draft?.let { draft -> draft.refusalId?.let { AppealDialog(context, draft, it, close) } }
+    }
     RowDialog(DiscardQuestion) { post, close ->
         ConfirmDialog(
             title = stringResource(R.string.outbox_discard_title),
@@ -281,7 +343,12 @@ internal fun OutgoingRow(
                 }
             } else {
                 OverflowMenu(
-                    listOf(
+                    listOfNotNull(
+                        post.draft.refusalId?.let {
+                            MenuAction(stringResource(R.string.outbox_appeal), Icons.Outlined.Gavel) {
+                                dialogs.open(AppealQuestion, post.id)
+                            }
+                        },
                         MenuAction(stringResource(R.string.compose_discard), destructive = true) {
                             dialogs.open(DiscardQuestion, post.id)
                         },

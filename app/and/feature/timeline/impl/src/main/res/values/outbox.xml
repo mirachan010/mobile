@@ -18,4 +18,11 @@
     <string name="outbox_discard_title">Discard this post?</string>
     <string name="outbox_discard_message">Its text and attachments are removed from this device.</string>
     <string name="outbox_action_failed">The server did not accept this action.</string>
+    <!-- Asks the server to look again at a post that its review refused. -->
+    <string name="outbox_appeal">Appeal</string>
+    <string name="outbox_appeal_title">Appeal this refusal?</string>
+    <string name="outbox_appeal_message">You appeal on a page of your server. The server does not keep refused posts, so the page asks for the text of this one.</string>
+    <string name="outbox_appeal_copy">Copy text and open</string>
+    <!-- Opens the page without copying the text. -->
+    <string name="outbox_appeal_open">Open only</string>
 </resources>

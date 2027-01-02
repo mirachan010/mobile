@@ -299,13 +299,17 @@ class OutboxDeliveryTest {
 
     /** An earlier version of the app kept the id of the decision with a refused post. */
     @Test
-    fun aRefusedPostOfAnEarlierVersionCanStillBeEditedAndSent() = runBlocking<Unit> {
+    fun aRefusedPostOfAnEarlierVersionCanStillBeAppealedEditedAndSent() = runBlocking<Unit> {
         val draft = """{"text":"Refused","language":"en","refusalId":"${FakeMy.id(7)}"}"""
         queue.posts().insert(OutboxEntity("old", context.key, null, draft, 0, failure = PostFailure.REJECTED.name))
         val row = posts.observe(context).first().single()
         assertEquals(PostFailure.REJECTED to "Refused", row.failure to row.draft.text)
+        assertEquals(FakeMy.id(7), row.draft.refusalId)
         val held = checkNotNull(posts.load(context, "unsent:old"))
-        assertTrue(posts.send(posts.enqueue(context, null, held.copy(text = "Kinder"), "unsent:old")))
+        posts.save(context, "unsent:old", held.copy(text = "Kinder"))
+        val edited = checkNotNull(posts.load(context, "unsent:old"))
+        assertNull(edited.refusalId)
+        assertTrue(posts.send(posts.enqueue(context, null, edited, "unsent:old")))
         assertEquals(listOf("POST /statuses"), writes().map { it.name })
         assertTrue(posts.observe(context).first().isEmpty())
     }

@@ -15,4 +15,9 @@
     <string name="outbox_discard_title">放弃这条帖子？</string>
     <string name="outbox_discard_message">其文字和附件将从此设备移除。</string>
     <string name="outbox_action_failed">服务器未接受此操作。</string>
+    <string name="outbox_appeal">申诉</string>
+    <string name="outbox_appeal_title">要对此拒绝提出申诉吗？</string>
+    <string name="outbox_appeal_message">申诉在服务器的页面上进行。服务器不会保存被拒绝的帖子，因此页面会要求填写正文。</string>
+    <string name="outbox_appeal_copy">复制正文并打开</string>
+    <string name="outbox_appeal_open">仅打开</string>
 </resources>
