@@ -110,7 +110,9 @@
             #expect(item.accountSection == (ServerFinances.areShown ? .membership : nil))
             #expect(item.profileID == nil)
             item.kind = "moderation_notice"
-            #expect(item.community == .moderation)
+            #expect(item.community == nil)
+            #expect(item.isAboutDecision)
+            #expect(item.profileID == nil)
         }
 
         @Test func everyTypeOfTheServerHasItsWordsAndANewOneIsUnknown() {

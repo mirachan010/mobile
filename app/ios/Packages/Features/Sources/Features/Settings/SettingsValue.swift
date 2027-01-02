@@ -132,17 +132,27 @@ struct ManageInBrowser: View {
 /// A row that opens a page of the server in the browser.
 struct WebRow: View {
     let title: LocalizedStringKey
+    var symbol: String?
     let url: URL
 
     var body: some View {
         Link(destination: url) {
             HStack {
-                Text(title)
+                if let symbol { Label(title, systemImage: symbol) } else { Text(title) }
                 Spacer()
                 Image(systemName: "arrow.up.right.square").accessibilityLabel("Open in Browser")
             }
         }
         .menuRowSeparator()
+    }
+}
+
+extension SignedInAccount {
+    /// The page of the server where the account reads the decisions about it and appeals them, or that of one decision.
+    /// The server answers only its own pages about them.
+    func statusPage(of decision: String? = nil) -> URL {
+        let page = origin.appending(path: "settings/account/status")
+        return decision.map { page.appending(component: $0) } ?? page
     }
 }
 

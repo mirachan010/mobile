@@ -119,8 +119,6 @@
 "Anyone can see this post. It stays off public timelines." = "Alle können diesen Beitrag sehen. In öffentlichen Timelines erscheint er nicht.";
 "App Language in iOS Settings" = "App-Sprache in den iOS-Einstellungen";
 "App Settings" = "App-Einstellungen";
-"Appeal by %@" = "Einspruch möglich bis %@";
-"Appeal · %@" = "Einspruch · %@";
 "Appeal" = "Einspruch";
 "Appearance" = "Darstellung";
 "Applies to every account on this device. The app itself still lists all notifications." = "Gilt für alle Konten auf diesem Gerät. In der App selbst werden weiterhin alle Benachrichtigungen aufgeführt.";
@@ -224,7 +222,6 @@
 "Closure date" = "Datum der Schließung";
 "Co-host" = "Co-Host";
 "Collapse Group" = "Gruppe einklappen";
-"Comment (optional)" = "Kommentar (optional)";
 "Confirm Date" = "Termin festlegen";
 "Confirmed" = "Bestätigt";
 "Connected Apps" = "Verbundene Apps";
@@ -287,7 +284,6 @@
 "Date Poll Open" = "Terminumfrage läuft";
 "Date Poll" = "Terminumfrage";
 "Deactivate Account" = "Konto deaktivieren";
-"Decided %@" = "Entschieden: %@";
 "Decision Overturned" = "Entscheidung aufgehoben";
 "Decision Upheld" = "Entscheidung bestätigt";
 "Decline this request?" = "Diese Anfrage ablehnen?";
@@ -432,7 +428,6 @@
 "Illegal Content" = "Illegale Inhalte";
 "Image" = "Bild";
 "Import Data" = "Daten importieren";
-"In Effect" = "In Kraft";
 "In Person" = "Vor Ort";
 "In the App" = "In der App";
 "In the Room" = "Im Raum";
@@ -469,8 +464,6 @@
 "Leave the current room and join this one muted?" = "Den aktuellen Raum verlassen und diesem stummgeschaltet beitreten?";
 "Leave your current room before joining another." = "Verlasse deinen aktuellen Raum, bevor du einem anderen beitrittst.";
 "Leave" = "Verlassen";
-"Lifted %@" = "Aufgehoben: %@";
-"Lifted" = "Aufgehoben";
 "Light" = "Hell";
 "Limited accounts" = "Eingeschränkte Konten";
 "Link previews" = "Linkvorschauen";
@@ -532,8 +525,6 @@
 "Microphone off" = "Mikrofon aus";
 "Microphone on" = "Mikrofon an";
 "Migration" = "Umzug";
-"Moderated Post %lld" = "Moderierter Beitrag %lld";
-"Moderation History" = "Moderationsverlauf";
 "Moderation appeals" = "Einsprüche gegen Moderation";
 "Moderation notices" = "Hinweise der Moderation";
 "Moderation" = "Moderation";
@@ -686,7 +677,6 @@
 "Organizers" = "Organisation";
 "Organizing" = "Eigene";
 "Original post unavailable. This is a new post." = "Originalbeitrag nicht verfügbar. Dies ist ein neuer Beitrag.";
-"Original post" = "Originalbeitrag";
 "Other" = "Sonstiges";
 "Outbox" = "Postausgang";
 "Page links to this profile" = "Seite verlinkt auf dieses Profil";
@@ -765,12 +755,10 @@
 "Read" = "Gelesen";
 "Reading" = "Lesen";
 "Reason (optional)" = "Grund (optional)";
-"Reason for appeal" = "Begründung des Einspruchs";
 "Reason" = "Grund";
 "Reconnecting…" = "Verbindung wird wiederhergestellt …";
 "Reduce" = "Reduzieren";
 "Reference" = "Referenz";
-"Refused Post" = "Abgelehnter Beitrag";
 "Reject" = "Ablehnen";
 "Rejected" = "Abgelehnt";
 "Remove Bookmark" = "Lesezeichen entfernen";
@@ -935,10 +923,7 @@
 "Stop Post Notifications" = "Nicht mehr über Beiträge benachrichtigen";
 "Stop Sending" = "Senden abbrechen";
 "Stop notifications about new posts from %@?" = "Nicht mehr über neue Beiträge von %@ benachrichtigen?";
-"Submit Appeal" = "Einspruch einreichen";
-"Submit this appeal?" = "Diesen Einspruch einreichen?";
 "Submit" = "Einreichen";
-"Submitted %@" = "Eingereicht: %@";
 "Subscriptions" = "Abos";
 "Suggest my account and match partial names in search" = "Mein Konto vorschlagen und bei der Suche auch Teile des Namens finden";
 "Suggested Accounts" = "Empfohlene Konten";
@@ -1150,9 +1135,7 @@
 "You are the host" = "Du bist Host";
 "You block the new account, so you still follow the old one." = "Du blockierst das neue Konto, deshalb folgst du weiter dem alten.";
 "You can add only accounts you follow." = "Du kannst nur Konten hinzufügen, denen du folgst.";
-"You can appeal once. Moderators will receive the text you submit." = "Du kannst nur einmal Einspruch einlegen. Die Moderation erhält den Text, den du einreichst.";
 "You can no longer attend an event" = "Du kannst an einem Event nicht mehr teilnehmen";
-"You can post again. The original post was not published." = "Du kannst wieder posten. Der ursprüngliche Beitrag wurde nicht veröffentlicht.";
 "You don’t follow this account." = "Du folgst diesem Konto nicht.";
 "You have no badges." = "Du hast keine Abzeichen.";
 "You Have Not Hosted a Room Yet" = "Du hast noch keinen Raum gehostet";
@@ -1336,3 +1319,4 @@
 "The quote is removed for good when you save." = "Beim Speichern wird das Zitat endgültig entfernt.";
 "This post has changed on the server. Your edits are still on this device." = "Dieser Beitrag wurde auf dem Server geändert. Deine Änderungen sind noch auf diesem Gerät.";
 "You cannot add it to this post again after you save." = "Nach dem Speichern kannst du es diesem Beitrag nicht wieder hinzufügen.";
+"You will be notified of new posts once the request is accepted." = "Du wirst über neue Beiträge benachrichtigt, sobald die Anfrage angenommen wurde.";

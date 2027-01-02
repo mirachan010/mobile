@@ -18,6 +18,8 @@ struct ProfileMenu {
     let server: String?
     /// Whether a follow is still on its way.
     let pending: Bool
+    /// Whether the account is on another server.
+    var isRemote = false
 
     typealias Item = ActionMenuItem<ProfileChoice>
 
@@ -36,16 +38,24 @@ struct ProfileMenu {
                         ? String(localized: "Hide Boosts") : String(localized: "Show Boosts"),
                     enabled: !pending))
         }
-        if relationship.subscribed {
+        if relationship.subscribed || relationship.awaitsSubscription == true {
             items.append(
                 Item(
                     choice: .change(.unsubscribe), title: String(localized: "Stop Post Notifications"),
                     symbol: "bell.slash"))
-        } else if !relationship.blocking {
+        } else if let subscription {
             items.append(
-                Item(choice: .change(.subscribe), title: String(localized: "Notify Me of New Posts"), symbol: "bell"))
+                Item(choice: .change(subscription), title: String(localized: "Notify Me of New Posts"), symbol: "bell"))
         }
         return items
+    }
+
+    /// How to subscribe to the posts of the account, or nil where the server refuses it: it takes an account of another
+    /// server only with a follow.
+    private var subscription: RelationshipAction? {
+        if relationship.blocking { return nil }
+        if !isRemote || relationship.following { return .subscribe }
+        return relationship.requested ? .subscribeOnceAccepted : nil
     }
 
     private var limits: [Item] {

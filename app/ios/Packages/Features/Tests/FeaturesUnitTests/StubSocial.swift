@@ -135,13 +135,6 @@ final class StubSocial: SocialService {
     }
     func revokeQuote(_ id: String, quoteID: String) async throws { try unused() as Void }
 
-    func moderation(cursor: String?) async throws -> ItemsPage<ModerationDecision> { try unused() }
-    func appealAction(_ id: String, text: String, key: String) async throws -> ModerationDecision { try unused() }
-    func hookAppeal(_ id: String) async throws -> AppealResult { try unused() }
-    func appealRefusal(_ id: String, post: String, comment: String, key: String) async throws -> AppealResult {
-        try unused()
-    }
-
     @MainActor func saveDraftVersion(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> DraftVersion {
         let id = draft.serverID ?? "begun"
         var stored = draft

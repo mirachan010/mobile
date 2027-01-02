@@ -136,9 +136,6 @@ struct ServerVersionTests {
                 try await $0.report(ReportDraft(.person(account)), key: "k")
             }
         ),
-        ("decisions of the moderators", { _ = try await $0.moderation(cursor: nil) }),
-        ("an appeal", { _ = try await $0.appealAction(id, text: "a", key: "k") }),
-        ("the appeal of a refusal", { _ = try await $0.hookAppeal(id) }),
         ("preferences", { _ = try await $0.preferences() }),
         ("what a new post starts with", { _ = try await $0.postingDefaults() }),
         ("emoji", { _ = try await $0.composerEmojis() }),

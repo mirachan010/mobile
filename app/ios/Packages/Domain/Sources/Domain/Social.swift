@@ -226,6 +226,9 @@ public struct Relationship: Codable, Sendable, Hashable {
 
     public let note: String
     public let subscribed: Bool
+    /// Whether the subscription was asked for here with a follow request to another server, which does not say so:
+    /// `subscribed` is false until that server accepts the follow.
+    public var awaitsSubscription: Bool?
 
     public init(
         following: Bool, requested: Bool, followsYou: Bool, muting: Bool, blocking: Bool, note: String = "",
@@ -245,6 +248,8 @@ public enum RelationshipAction: Hashable, Sendable {
     case follow, unfollow, block, unblock, unmute
     case mute(seconds: Int, hideNotifications: Bool)
     case subscribe, unsubscribe, removeFollower
+    /// Subscribes to an account of another server from when that server accepts the follow request.
+    case subscribeOnceAccepted
     case setNote(String)
     case deleteNote
 }
@@ -278,7 +283,7 @@ public protocol FeedService: Sendable {
     func hideConversation(_ id: String) async throws
 }
 
-public protocol SocialService: FeedService, CommunityService, DraftService, PostDetailService, ModerationService {
+public protocol SocialService: FeedService, CommunityService, DraftService, PostDetailService {
     func preview(_ id: String) async throws -> TimelineItem
     func featuredTags(_ id: String) async throws -> [ProfileTag]
     func suggestedAccounts() async throws -> [Account]
@@ -344,7 +349,7 @@ public enum SocialRecordKind: String, Sendable, Hashable {
     case voiceRooms, pastVoiceRooms
     /// What waits for the reader's answer.
     case notificationRequests, interactionRequests
-    case reports, moderation, announcementHistory
+    case reports, announcementHistory
     /// The servers that the reader mutes, by domain, as far as they are known here.
     case mutedServers
 }

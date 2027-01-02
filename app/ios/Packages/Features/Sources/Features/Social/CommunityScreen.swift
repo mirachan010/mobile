@@ -24,7 +24,9 @@ struct CommunityScreen: View {
                     link(.mutes, "Muted Accounts", "speaker.slash")
                     link(.filters, "Keyword Filters", "text.magnifyingglass")
                     link(.reports, "My Reports", "flag")
-                    link(.moderation, "Moderation History", "checkmark.shield")
+                    WebRow(
+                        title: "Account Status and Appeals", symbol: "checkmark.shield", url: model.account.statusPage()
+                    )
                 }
             }
             .navigationTitle("Manage Account")
@@ -94,7 +96,6 @@ struct CommunityScreen: View {
             ) { item in
                 AnnouncementRow(model: model, announcement: item)
             }.navigationTitle("Announcement")
-        case .moderation: ModerationScreen(model: model)
         case .reports:
             CommunityList(
                 model: model, symbol: "flag", stored: StoredRows(.reports),

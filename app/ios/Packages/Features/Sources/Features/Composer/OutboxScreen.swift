@@ -48,15 +48,9 @@ struct OutboxScreen: View {
     /// Opens a draft in the composer once this screen has closed.
     let open: (PostDraft) -> Void
 
-    private struct Appeal: Identifiable {
-        let id: String
-        let text: String
-    }
-
     @Environment(\.dismiss) private var dismiss
     @State private var posts: [QueuedPost]?
     @State private var discarding: QueuedPost?
-    @State private var appeal: Appeal?
     @State private var failed = false
 
     var body: some View {
@@ -94,11 +88,6 @@ struct OutboxScreen: View {
             } message: {
                 Text("Check the space available on this device and try again.")
             }
-            .sheet(item: $appeal) { appeal in
-                if let social {
-                    AppealForm(model: social, refusal: appeal.id, post: appeal.text)
-                }
-            }
         }
         .followsOutbox(outbox, in: account.context) { posts = $0 }
     }
@@ -109,8 +98,11 @@ struct OutboxScreen: View {
         } else if post.isUnsent {
             Button("Retry") { perform { try outbox.retry(post.id, in: account.context) } }
             Button("Edit as New") { perform { open(try outbox.recover(post.id, in: account.context)) } }
-            if social != nil, let decision = post.decisionID {
-                Button("Appeal") { appeal = Appeal(id: decision, text: post.draft.text) }
+            if post.decisionID != nil {
+                // The page has no address for the decision of the automated review.
+                Link(destination: account.statusPage()) {
+                    Label("Appeal", systemImage: "arrow.up.right.square").accessibilityHint("Open in Browser")
+                }
             }
         } else {
             Button("Stop Sending") { perform { try outbox.cancel(post.id, in: account.context) } }

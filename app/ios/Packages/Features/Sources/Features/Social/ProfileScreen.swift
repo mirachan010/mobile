@@ -264,6 +264,10 @@ struct ProfileScreen: View {
         if restricted && !following { Text("This server does not allow following remote accounts.").font(.caption) }
         if relationship.followsYou { Text("Follows you").font(.caption).foregroundStyle(.secondary) }
         if relationship.requested { Text("Follow request pending").font(.caption) }
+        if relationship.requested, relationship.awaitsSubscription == true {
+            Text("You will be notified of new posts once the request is accepted.").font(.caption).foregroundStyle(
+                .secondary)
+        }
         HStack {
             if (following || !restricted) && !relationship.blocking && profile?.details.unavailable == false
                 && profile?.details.moved == nil
@@ -291,7 +295,7 @@ struct ProfileScreen: View {
                 label: String(localized: "More"), symbol: "ellipsis.circle",
                 groups: ProfileMenu(
                     relationship: relationship, server: model.mutesServers ? profile?.account.server : nil,
-                    pending: pending != nil
+                    pending: pending != nil, isRemote: profile?.account.isRemote == true
                 ).groups
             ) { choose($0) }
             .frame(width: max(targetSize, 44), height: max(targetSize, 44))

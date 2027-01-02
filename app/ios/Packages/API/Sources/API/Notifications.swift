@@ -245,6 +245,7 @@ extension NotificationDetails {
             date = limit.enforceFrom
         } else if let action = notification.moderationAction {
             reference = action.id
+            decisionID = action.id
             subject = action.kindLabel
             if let appeal = action.appeal {
                 state = appeal.state.rawValue

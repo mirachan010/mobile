@@ -265,10 +265,26 @@ extension APIClient: SocialService {
                 case .ok(let response): return Relationship(try response.body.json)
                 case .default(let status, let problem): throw Self.timelineError(status: status, problem)
                 }
+            case .subscribeOnceAccepted:
+                // Without a follow or a request for one, this would make one.
+                let known = try await relationship(id)
+                guard known.following || known.requested else { throw TimelineLoadError.notFound }
+                switch try await generated.followAccount(
+                    path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(.init(notify: true)))
+                {
+                case .ok(let response):
+                    var relationship = Relationship(try response.body.json)
+                    relationship.awaitsSubscription = relationship.requested && !relationship.subscribed
+                    return relationship
+                case .default(let status, let problem): throw Self.timelineError(status: status, problem)
+                }
             case .unsubscribe:
                 switch try await generated.unsubscribeAccount(path: .init(id: id), headers: .init(idempotencyKey: key))
                 {
-                case .ok(let response): return Relationship(try response.body.json)
+                case .ok(let response):
+                    var relationship = Relationship(try response.body.json)
+                    relationship.awaitsSubscription = false
+                    return relationship
                 case .default(let status, let problem): throw Self.timelineError(status: status, problem)
                 }
             case .removeFollower:
