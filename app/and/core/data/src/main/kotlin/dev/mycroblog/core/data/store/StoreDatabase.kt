@@ -44,13 +44,14 @@ import kotlinx.coroutines.flow.Flow
         MutedServerEntity::class,
         MarksEntity::class,
     ],
-    version = 11,
+    version = 12,
     autoMigrations = [
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
         AutoMigration(from = 10, to = 11, spec = MarksMigration::class),
+        AutoMigration(from = 11, to = 12, spec = AppealMigration::class),
     ],
 )
 abstract class StoreDatabase : RoomDatabase() {

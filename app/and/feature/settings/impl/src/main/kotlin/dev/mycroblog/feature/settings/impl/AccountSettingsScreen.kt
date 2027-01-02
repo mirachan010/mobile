@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Link
@@ -61,7 +60,6 @@ import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.StateMessage
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialKind
-import dev.mycroblog.feature.profile.api.ModerationKey
 import dev.mycroblog.feature.profile.api.ProfileFeedKey
 import dev.mycroblog.feature.settings.api.AccountGroupKey
 import dev.mycroblog.feature.settings.api.AccountSection
@@ -198,7 +196,6 @@ internal fun AccountSettingsScreen(
                 AccountGroup.DATA -> {
                     header(R.string.account_decisions)
                     feed(R.string.account_reports, Icons.Outlined.Flag, SocialKind.REPORTS)
-                    page(R.string.account_history, Icons.Outlined.History, ModerationKey)
                     web(R.string.tools_web_status, Icons.Outlined.Gavel, "account/status")
                     header(R.string.account_migration)
                     section(

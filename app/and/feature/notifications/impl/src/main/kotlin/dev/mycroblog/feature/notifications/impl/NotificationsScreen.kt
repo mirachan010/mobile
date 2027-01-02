@@ -418,6 +418,9 @@ private fun Notice(context: ReaderContext, item: NotificationItem, open: (NavKey
         when (item.type) {
             "auto_delete_limit" -> WebPage(context, "auto-delete", R.string.notifications_retention)
 
+            "moderation_notice", "appeal_decided", "hook_appeal_decided" ->
+                WebPage(context, "status", R.string.notifications_status)
+
             "service_closure" -> if (item.details.reason != "withdrawn") {
                 WebPage(context, "export", R.string.notifications_export)
             }

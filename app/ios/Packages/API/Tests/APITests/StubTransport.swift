@@ -9,6 +9,12 @@ final class StubTransport: ClientTransport, @unchecked Sendable {
         let request: HTTPRequest
         let baseURL: URL
         let operationID: String
+        let body: Data?
+
+        /// The JSON object of the body, empty when it has none.
+        var json: [String: Any] {
+            body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        }
     }
 
     private let lock = NSLock()
@@ -43,7 +49,10 @@ final class StubTransport: ClientTransport, @unchecked Sendable {
         baseURL: URL,
         operationID: String
     ) async throws -> (HTTPResponse, HTTPBody?) {
-        lock.withLock { sentRequests.append(Sent(request: request, baseURL: baseURL, operationID: operationID)) }
+        var data: Data?
+        if let body { data = try await Data(collecting: body, upTo: 1_000_000) }
+        let sent = Sent(request: request, baseURL: baseURL, operationID: operationID, body: data)
+        lock.withLock { sentRequests.append(sent) }
         return try answer()
     }
 }

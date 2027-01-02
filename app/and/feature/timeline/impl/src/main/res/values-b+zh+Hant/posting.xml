@@ -10,10 +10,6 @@
     <string name="compose_alt_required">發布前請為每個附件加入說明。</string>
     <string name="compose_redraft">刪除並重寫</string>
     <string name="compose_redraft_confirm">要刪除原始貼文，並在編輯器中重新開啟其內容嗎？回覆和表情回應不會轉移到新貼文。</string>
-    <string name="compose_appeal">要求重新審查</string>
-    <string name="compose_appeal_confirm">要將遭拒的貼文內容和你的說明傳送給管理員嗎？</string>
-    <string name="compose_appealed">已要求重新審查</string>
-    <string name="compose_reason">要求重新審查的理由</string>
     <string name="compose_autosaved">草稿已儲存在伺服器上</string>
     <string name="compose_autosave_failed">無法儲存到伺服器。你的文章保留在這部裝置上。</string>
     <string name="compose_center">將預覽置中</string>
@@ -81,4 +77,9 @@
     <plurals name="poll_minutes">
         <item quantity="other">%1$d 分鐘</item>
     </plurals>
+    <string name="quote_remove_title">要永久移除引用嗎？</string>
+    <string name="quote_remove_message">儲存後，這則貼文將不再引用對方的貼文，且無法復原。</string>
+    <string name="article_leave_title">要將這篇文章改為貼文嗎？</string>
+    <string name="article_leave_message">標題、摘要和主題標籤將被移除。內文和封面會保留。</string>
+    <string name="article_leave">改為貼文</string>
 </resources>

@@ -84,6 +84,11 @@ class AccountToolsViewModel @AssistedInject constructor(
         tools.setFeaturedTags(context, tags - tag).let { answer -> { _ -> answer } }
     }
 
+    /** Puts [tag] at the position [to] of the list. */
+    fun moveTag(tag: String, to: Int) = tags.change(tag, { it.moving(tag, to) }) { tags ->
+        tools.setFeaturedTags(context, tags.moving(tag, to)).let { answer -> { _ -> answer } }
+    }
+
     val badges by section { tools.badges(context) }
 
     fun showBadge(id: String, shown: Boolean) {
@@ -203,6 +208,12 @@ class AccountToolsViewModel @AssistedInject constructor(
         /** The target of the form that adds an entry to a section. */
         const val NEW = "new"
     }
+}
+
+/** This list with [item] at the position [to], or as it is when [item] has left it. */
+internal fun <T> List<T>.moving(item: T, to: Int): List<T> {
+    if (item !in this) return this
+    return (this - item).toMutableList().apply { add(to.coerceIn(0, size), item) }
 }
 
 /** What a change is about: only the last change of the same setting counts. */

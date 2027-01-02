@@ -11,10 +11,6 @@
     <string name="compose_alt_required">投稿する前にすべての添付ファイルに説明を追加してください。</string>
     <string name="compose_redraft">削除して書き直す</string>
     <string name="compose_redraft_confirm">元の投稿を削除して、内容を編集画面で開き直しますか？返信やリアクションは新しい投稿に引き継がれません。</string>
-    <string name="compose_appeal">再審査を依頼</string>
-    <string name="compose_appeal_confirm">拒否された投稿の本文とあなたの説明をモデレーターに送信しますか？</string>
-    <string name="compose_appealed">再審査を依頼しました</string>
-    <string name="compose_reason">再審査を依頼する理由</string>
     <string name="compose_autosaved">下書きをサーバーに保存しました</string>
     <string name="compose_autosave_failed">サーバーに保存できませんでした。記事はこの端末に保存されています。</string>
     <string name="compose_center">焦点を中央に戻す</string>
@@ -82,4 +78,9 @@
     <plurals name="poll_minutes">
         <item quantity="other">%1$d分</item>
     </plurals>
+    <string name="quote_remove_title">引用を完全に外しますか？</string>
+    <string name="quote_remove_message">保存すると、この投稿から引用がなくなり、元に戻せません。</string>
+    <string name="article_leave_title">この記事を投稿に変えますか？</string>
+    <string name="article_leave_message">タイトル、概要、ハッシュタグは削除されます。本文とカバー画像は残ります。</string>
+    <string name="article_leave">投稿に変える</string>
 </resources>

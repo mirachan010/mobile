@@ -25,7 +25,6 @@
     <string name="account_interactions">互動請求</string>
     <string name="account_decisions">檢舉與處理結果</string>
     <string name="account_reports">我的檢舉</string>
-    <string name="account_history">管理紀錄</string>
     <string name="account_close">關閉帳號</string>
     <string name="account_close_notice">這些操作會影響伺服器上的 %1$s。</string>
     <string name="account_browser_notice">伺服器在瀏覽器中開啟時，請確認登入的是哪個帳號。</string>

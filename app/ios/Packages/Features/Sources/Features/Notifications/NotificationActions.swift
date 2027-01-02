@@ -89,12 +89,15 @@ struct NotificationActions: View {
                         return nil
                     }
                 }
+            } else if item.isAboutDecision {
+                Link(
+                    "Account Status in Browser",
+                    destination: social.account.statusPage(of: item.details.decisionID))
             } else if let route = item.community, let requests {
                 Button {
                     requests.open(.community(route))
                 } label: {
                     switch route {
-                    case .moderation: Text("Moderation History")
                     case .reports: Text("My Reports")
                     case .announcements: Text("Announcements")
                     case .announcement: Text("View Announcement")

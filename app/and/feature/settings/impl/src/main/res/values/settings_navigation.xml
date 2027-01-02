@@ -25,7 +25,6 @@
     <string name="account_interactions">Interaction requests</string>
     <string name="account_decisions">Reports and decisions</string>
     <string name="account_reports">My reports</string>
-    <string name="account_history">Moderation history</string>
     <string name="account_close">Close account</string>
     <string name="account_close_notice">These actions affect %1$s on the server.</string>
     <string name="account_browser_notice">Check which account is signed in when the server opens in your browser.</string>

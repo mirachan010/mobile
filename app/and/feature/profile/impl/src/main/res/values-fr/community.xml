@@ -69,4 +69,8 @@
     <string name="community_open_room">Ouvrir le salon vocal</string>
     <string name="community_open_event">Ouvrir l’événement</string>
     <string name="community_favourites">Favoris</string>
+    <string name="community_close">Fermer</string>
+    <string name="community_tag_hint">Vous pouvez suivre un hashtag qu’aucune publication n’a encore utilisé.</string>
+    <string name="community_tag_wrong">Utilisez des lettres, des chiffres et des tirets bas, avec au moins une lettre.</string>
+    <string name="community_tags_full">La limite de hashtags suivis est de %1$d. Arrêtez d’en suivre un pour en suivre un autre.</string>
 </resources>

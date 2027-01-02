@@ -91,7 +91,6 @@
     <string name="tags_explain">Tu perfil muestra las etiquetas que elijas, %1$d como máximo.</string>
     <string name="tags_remove">Quitar #%1$s</string>
     <string name="tags_twice">Esta etiqueta ya está en tu perfil.</string>
-    <string name="tags_wrong">Una etiqueta no lleva espacios, comas ni #.</string>
     <string name="badges_empty">No tienes insignias</string>
     <string name="badges_explain">Elige las insignias que verán las demás personas en tu perfil.</string>
     <string name="listing_show">Mostrarme en la lista de mecenas</string>
@@ -218,4 +217,7 @@
     </plurals>
     <string name="membership_renews">Se renueva</string>
     <string name="membership_ends">Termina</string>
+    <string name="tags_wrong">Usa letras, números y guiones bajos, con al menos una letra.</string>
+    <string name="tags_up">Subir #%1$s</string>
+    <string name="tags_down">Bajar #%1$s</string>
 </resources>

@@ -11,6 +11,7 @@
     <string name="post_translate_info">翻訳サービスに本文が送信される場合があります。月ごとの利用上限があります。</string>
     <string name="post_quoted">引用元の投稿を表示</string>
     <string name="post_quotes">引用</string>
+    <string name="post_quotes_open">引用の一覧</string>
     <string name="post_revoke">承認を取り消す</string>
     <string name="post_revoke_question">この引用から自分の投稿を削除しますか？</string>
     <string name="post_details_empty">表示する項目はありません。</string>

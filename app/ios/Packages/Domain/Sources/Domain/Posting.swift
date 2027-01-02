@@ -23,11 +23,13 @@ public struct DraftMedia: Sendable, Hashable, Codable, Identifiable {
 /// What the composer saves on every change, independently of its scene (ADR-0008 §6).
 public struct PostDraft: Sendable, Hashable, Codable, Identifiable {
     public let id: String
-    public let replyTo: String?
+    public private(set) var replyTo: String?
     public var originalTarget: String?
     public var separateDraft: Bool?
     public var needsApproval: Bool?
     public var missingTarget: Bool?
+    /// Whether the person took away the post that it quoted or replied to.
+    public private(set) var removedTarget: Bool?
     public var eventID: String?
     public var poll: DraftPollSettings?
     public var quoteID: String?
@@ -35,7 +37,16 @@ public struct PostDraft: Sendable, Hashable, Codable, Identifiable {
     public var quoteVisibility: PostVisibility?
     public var article: ArticleDraft?
     public var editingArticleID: String?
+    /// The post, which is no article, whose new content this is.
+    public var editingPostID: String?
+    /// Whether the edited post quotes another one.
+    public var quotesPost: Bool?
+    /// Whether the edit takes the quote away. The server never gives it back.
+    public var removesQuote: Bool?
     public var savedMedia: [SavedMedia]?
+    /// The IDs of the attachments in the order of the post, once it is another one than ``orderedAttachments`` starts
+    /// with.
+    public var attachmentOrder: [String]?
     public var serverID: String?
     public var serverETag: String?
     /// What the server held when this copy was read from it, or last saved to it.
@@ -55,6 +66,34 @@ public struct PostDraft: Sendable, Hashable, Codable, Identifiable {
     public init(id: String = UUID().uuidString, replyTo: String? = nil) {
         self.id = id
         self.replyTo = replyTo
+    }
+
+    /// Lets go of the post that it quotes, or else of the one that it replies to.
+    public mutating func removeTarget() {
+        if quoteID != nil {
+            quoteID = nil
+            quoteIsRemote = nil
+            quoteVisibility = nil
+        } else if replyTo != nil {
+            replyTo = nil
+            replyVisibility = visibility == .direct && eventID == nil ? .direct : nil
+        } else {
+            return
+        }
+        needsApproval = nil
+        removedTarget = true
+        // It no longer stands for what is written to that post.
+        if serverID == nil, originalTarget == nil { separateDraft = true }
+    }
+
+    /// Takes over what `fetched` belongs to.
+    mutating func adoptTarget(of fetched: PostDraft) {
+        replyTo = fetched.replyTo
+        removedTarget = nil
+        guard quoteID != fetched.quoteID else { return }
+        quoteID = fetched.quoteID
+        quoteVisibility = nil
+        quoteIsRemote = nil
     }
 }
 
@@ -109,7 +148,7 @@ public struct SendProblem: Sendable, Hashable, Codable {
             decisionID = rejection.decisionID
             failure = .refused
         case TimelineLoadError.notFound:
-            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editingArticleID
+            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editedID
             failure = belongs == nil ? .unconfirmed : .targetGone
         case let problem as AttachmentProblem:
             failure = problem == .missing ? .missingFile : .media

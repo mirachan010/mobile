@@ -90,14 +90,4 @@
     <string name="community_expired_help">已過期。請選擇新的日期或「永不過期」。</string>
     <string name="community_next">下一步</string>
     <string name="community_time">選擇時間</string>
-    <string name="moderation_browser">在瀏覽器查看帳號狀態</string>
-    <string name="moderation_refusal_help">若你的貼文遭到拒絕，你可以對該決定提出申訴。</string>
-    <string name="moderation_active">生效中</string>
-    <string name="moderation_expired">已到期</string>
-    <string name="moderation_state_lifted">已解除</string>
-    <string name="moderation_pending">審核中</string>
-    <string name="moderation_upheld">維持原決定</string>
-    <string name="moderation_withdrawn">原決定已撤銷</string>
-    <string name="moderation_send">提交</string>
-    <string name="moderation_bad_id">這不是有效的決定 ID。</string>
 </resources>

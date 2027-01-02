@@ -60,9 +60,6 @@
     <string name="notice_move_blocking">你屏蔽了新账号，因此没有关注它。</string>
     <string name="notice_move_blocked">新账号屏蔽了你，因此你没有关注它。</string>
     <string name="notice_move_muted">你已将新账号所在的服务器静音，因此没有关注它。</string>
-    <string name="notice_appeal_pending">你的申诉正在审核中。</string>
-    <string name="notice_appeal_upheld">维持原决定。</string>
-    <string name="notice_appeal_overturned">原决定已撤销。</string>
     <string name="notice_emoji_approved">已批准</string>
     <string name="notice_emoji_rejected">已拒绝</string>
     <string name="notice_emoji_withdrawn">已撤回</string>
@@ -74,8 +71,8 @@
     <string name="notice_severed_account">有账号被封禁。</string>
     <string name="notice_severed_allowlist">你的服务器现在只与其批准的服务器连接。</string>
     <string name="notice_planned">原定于 %1$s 发布。</string>
-    <string name="notice_until">直到 %1$s</string>
     <string name="notice_pay_by">请在 %1$s 前更新付款信息。</string>
     <string name="notice_plan_ends">%1$s 结束</string>
     <string name="notice_closes">关闭日期：%1$s</string>
+    <string name="notifications_status">账号状态与申诉</string>
 </resources>

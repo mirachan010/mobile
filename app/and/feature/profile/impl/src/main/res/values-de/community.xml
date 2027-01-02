@@ -69,4 +69,8 @@
     <string name="community_open_room">Sprachraum öffnen</string>
     <string name="community_open_event">Event öffnen</string>
     <string name="community_favourites">Favoriten</string>
+    <string name="community_close">Schließen</string>
+    <string name="community_tag_hint">Auch einem Hashtag, den noch kein Beitrag verwendet, kannst du folgen.</string>
+    <string name="community_tag_wrong">Nur Buchstaben, Ziffern und Unterstriche, mit mindestens einem Buchstaben.</string>
+    <string name="community_tags_full">Die Höchstzahl gefolgter Hashtags ist %1$d. Entfolge einem, um einem anderen zu folgen.</string>
 </resources>

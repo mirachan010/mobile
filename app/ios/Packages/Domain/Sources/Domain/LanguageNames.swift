@@ -77,9 +77,9 @@ public enum LanguageNames {
 
 extension PostDraft {
     /// The language that the draft shows and is sent with. A new post without one takes that of `defaults` or of the
-    /// device; nil only for an edited article without a language, which keeps none until the writer chooses one.
+    /// device; nil only for an edited post or article without a language, which keeps none until the writer chooses one.
     public func shownLanguage(_ defaults: PostingDefaults?) -> String? {
-        guard editingArticleID == nil else { return LanguageNames.chosen(language) }
+        guard !isEdit else { return LanguageNames.chosen(language) }
         return LanguageNames.forNewPosts(language, defaults?.language)
     }
 

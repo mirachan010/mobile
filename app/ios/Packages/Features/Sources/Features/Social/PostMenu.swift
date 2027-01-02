@@ -108,7 +108,7 @@ struct PostMenu {
             } else if post.visibility != .direct {
                 items.append(Item(choice: .pin(true), title: String(localized: "Pin to Profile"), symbol: "pin"))
             }
-            items.append(Item(choice: .quotes, title: String(localized: "Quotes"), symbol: "quote.bubble"))
+            items.append(Item(choice: .quotes, title: String(localized: "View Quotes"), symbol: "quote.bubble"))
         }
         if contentVisible, post.quote == nil, let id = post.actions?.quotedPostID {
             let item =
@@ -132,7 +132,7 @@ struct PostMenu {
             if writes {
                 items.append(Item(choice: .editArticle, title: String(localized: "Edit Article"), symbol: "pencil"))
             }
-        } else if post.poll == nil && shown {
+        } else if writes && post.poll == nil && shown {
             items.append(Item(choice: .edit, title: String(localized: "Edit Post"), symbol: "pencil"))
         }
         if writes && shown {

@@ -1,6 +1,5 @@
 package dev.mycroblog.core.data
 
-import dev.mycroblog.core.api.ApiJson
 import dev.mycroblog.core.api.client.DraftsClient
 import dev.mycroblog.core.api.client.EventsClient
 import dev.mycroblog.core.api.client.MediaClient
@@ -21,7 +20,6 @@ import dev.mycroblog.core.api.models.MediaUpdate
 import dev.mycroblog.core.api.models.PollInput
 import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.api.models.StatusMediaItem
-import dev.mycroblog.core.api.models.StatusRejectedProblem
 import dev.mycroblog.core.api.models.Visibility
 import dev.mycroblog.core.api.problem
 import dev.mycroblog.core.data.store.OutboxEntity
@@ -52,8 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 
-internal class PostRefused(val failure: PostFailure, val reason: String? = null, val decision: String? = null) :
-    Exception()
+internal class PostRefused(val failure: PostFailure, val reason: String? = null) : Exception()
 
 /**
  * Takes the steps of one queued draft. The upload ids, the multipart boundaries, and the key of each step come from the
@@ -163,7 +160,14 @@ internal class PostSender(
             api.editArticle(body, id, post.id).accepted()
         } else {
             api.editStatus(
-                EditStatusRequest(draft.text, draft.spoilerText, draft.marksSensitive, language, media),
+                EditStatusRequest(
+                    draft.text,
+                    draft.spoilerText,
+                    draft.marksSensitive,
+                    language,
+                    media,
+                    removeQuote = true.takeIf { draft.removesQuote },
+                ),
                 id,
                 post.id,
             ).accepted()
@@ -223,9 +227,13 @@ internal class MediaUploader(
 ) {
     suspend fun updateFocus(id: UUID, media: DraftMedia) {
         val target = media.focus ?: return
-        if (target == media.storedFocus) return
+        if (media.attached || target == media.storedFocus) return
         val update = MediaUpdate(focus = MediaFocus(target.x, target.y))
-        MediaClient(client).updateMedia(update, id, "$key:focus:$id").attached()
+        val answer = MediaClient(client).updateMedia(update, id, "$key:focus:$id")
+        // A draft can hold a medium of a deleted post, whose focus is fixed for good. The post goes out without the move.
+        val refusal = (answer as? NetworkResult.Failure)?.error as? NetworkError.Http
+        if (refusal?.problem()?.type?.endsWith("/media-attached") == true) return
+        answer.attached()
     }
 
     suspend fun awaitReady(id: UUID, active: suspend () -> Boolean) {
@@ -310,12 +318,5 @@ private fun NetworkError.refused(): Nothing {
         else -> PostFailure.REJECTED
     }
     val title = problem?.detail ?: problem?.title ?: statusDescription
-    val decision = if (statusCode == 422 && problem?.type?.endsWith("/status-rejected") == true) {
-        body?.let { raw ->
-            runCatching { ApiJson.decodeFromString<StatusRejectedProblem>(raw).hookDecisionId }.getOrNull()
-        }
-    } else {
-        null
-    }
-    throw PostRefused(failure, title, decision)
+    throw PostRefused(failure, title)
 }

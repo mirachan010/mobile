@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Füge vor dem Posten jedem Anhang eine Beschreibung hinzu.</string>
     <string name="compose_redraft">Löschen und neu verfassen</string>
     <string name="compose_redraft_confirm">Den Originalbeitrag löschen und seinen Inhalt im Editor öffnen? Antworten und Reaktionen werden nicht in einen neuen Beitrag übernommen.</string>
-    <string name="compose_appeal">Überprüfung anfordern</string>
-    <string name="compose_appeal_confirm">Den Text des abgelehnten Beitrags und deine Erklärung an die Moderation senden?</string>
-    <string name="compose_appealed">Überprüfung angefordert</string>
-    <string name="compose_reason">Grund für die Überprüfung</string>
     <string name="compose_autosaved">Entwurf auf dem Server gespeichert</string>
     <string name="compose_autosave_failed">Speichern auf dem Server fehlgeschlagen. Dein Artikel bleibt auf diesem Gerät erhalten.</string>
     <string name="compose_center">Vorschau zentrieren</string>
@@ -84,4 +80,9 @@
         <item quantity="one">%1$d Minute</item>
         <item quantity="other">%1$d Minuten</item>
     </plurals>
+    <string name="quote_remove_title">Zitat endgültig entfernen?</string>
+    <string name="quote_remove_message">Nach dem Speichern zitiert dieser Beitrag den anderen nicht mehr. Das Zitat lässt sich nicht wiederherstellen.</string>
+    <string name="article_leave_title">Artikel in einen Beitrag umwandeln?</string>
+    <string name="article_leave_message">Titel, Zusammenfassung und Hashtags werden entfernt. Text und Titelbild bleiben.</string>
+    <string name="article_leave">In Beitrag umwandeln</string>
 </resources>

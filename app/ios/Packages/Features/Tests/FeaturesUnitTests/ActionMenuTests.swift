@@ -75,6 +75,7 @@ import Testing
         let blocked = Relationship(
             following: false, requested: false, followsYou: true, muting: true, blocking: true)
         #expect(choices(stranger) == [.note, .change(.subscribe), .mute, .block, .report])
-        #expect(choices(blocked) == [.note, .removeFollower, .change(.unmute), .change(.unblock), .report])
+        #expect(
+            choices(blocked) == [.note, .removeFollower, .change(.unmute), .changeMute, .change(.unblock), .report])
     }
 }

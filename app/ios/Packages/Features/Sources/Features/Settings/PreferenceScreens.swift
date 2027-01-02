@@ -66,11 +66,8 @@ struct PreferenceScreen: View {
 
     @ViewBuilder private func writing(_ preferences: AccountPreferences) -> some View {
         Section("New Posts") {
-            Picker("Default visibility", selection: binding(\.visibility, of: preferences) { .visibility($0) }) {
-                // Direct is no default the server takes, but it is shown when it is what it holds.
-                ForEach(
-                    PostVisibility.allCases.filter { $0 != .direct || preferences.visibility == .direct }, id: \.self
-                ) {
+            Picker("Default visibility", selection: visibility(preferences)) {
+                ForEach(Self.visibilities(holding: preferences.visibility, singleUser: singleUser), id: \.self) {
                     Text($0.title).tag($0)
                 }
             }
@@ -100,6 +97,27 @@ struct PreferenceScreen: View {
                 }
             }
         }
+    }
+
+    private var singleUser: Bool { model.account.postingDefaults?.singleUser == true }
+
+    /// The audiences to choose the default from, while the server holds `current`. Direct is no default it takes, but is
+    /// shown when it is what it holds. On a server of one person nobody else is local.
+    static func visibilities(holding current: PostVisibility, singleUser: Bool) -> [PostVisibility] {
+        PostVisibility.allCases.filter {
+            switch $0 {
+            case .direct: current == .direct
+            case .local: !singleUser
+            default: true
+            }
+        }
+    }
+
+    /// The default as new posts take it: for followers where the server of one person still holds local.
+    private func visibility(_ preferences: AccountPreferences) -> Binding<PostVisibility> {
+        let held = binding(\.visibility, of: preferences) { .visibility($0) }
+        let shown = PostingDefaults(visibility: preferences.visibility, singleUser: singleUser).visibility
+        return Binding(get: { shown }, set: { held.wrappedValue = $0 })
     }
 
     private func postLanguage(_ preferences: AccountPreferences) -> Binding<String?> {

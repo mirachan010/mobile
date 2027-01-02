@@ -110,7 +110,16 @@
             #expect(item.accountSection == (ServerFinances.areShown ? .membership : nil))
             #expect(item.profileID == nil)
             item.kind = "moderation_notice"
-            #expect(item.community == .moderation)
+            #expect(item.community == nil)
+            #expect(item.isAboutDecision)
+            #expect(item.profileID == nil)
+        }
+
+        @Test func onlyTheNewsOfADecisionOpensThePageOfTheServer() {
+            let about = NotificationKind.allCases.filter {
+                NotificationItem(id: "1", kind: $0.rawValue, createdAt: .now, isRead: false).isAboutDecision
+            }
+            #expect(Set(about) == [.moderationNotice, .appealDecided, .hookAppealDecided])
         }
 
         @Test func everyTypeOfTheServerHasItsWordsAndANewOneIsUnknown() {

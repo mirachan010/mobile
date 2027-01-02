@@ -227,10 +227,10 @@ extension APIClient: SocialService {
         return result
     }
 
-    /// Fills in the settings of the mutes among `relationships`, which only the list of the mutes tells. A mute whose
-    /// settings cannot be read keeps none.
+    /// Fills in the settings of the mutes among `relationships` that came without them, which the list of the mutes
+    /// tells. A mute whose settings cannot be read keeps none.
     private func readMutes(of relationships: inout [String: Relationship]) async throws {
-        var left = Set(relationships.filter(\.value.muting).keys)
+        var left = Set(relationships.filter { $0.value.muting && $0.value.mute == nil }.keys)
         var cursor: String?
         while !left.isEmpty {
             guard let page = try? await page(.mutes, cursor: cursor) else {
@@ -265,10 +265,26 @@ extension APIClient: SocialService {
                 case .ok(let response): return Relationship(try response.body.json)
                 case .default(let status, let problem): throw Self.timelineError(status: status, problem)
                 }
+            case .subscribeOnceAccepted:
+                // Without a follow or a request for one, this would make one.
+                let known = try await relationship(id)
+                guard known.following || known.requested else { throw TimelineLoadError.notFound }
+                switch try await generated.followAccount(
+                    path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(.init(notify: true)))
+                {
+                case .ok(let response):
+                    var relationship = Relationship(try response.body.json)
+                    relationship.awaitsSubscription = relationship.requested && !relationship.subscribed
+                    return relationship
+                case .default(let status, let problem): throw Self.timelineError(status: status, problem)
+                }
             case .unsubscribe:
                 switch try await generated.unsubscribeAccount(path: .init(id: id), headers: .init(idempotencyKey: key))
                 {
-                case .ok(let response): return Relationship(try response.body.json)
+                case .ok(let response):
+                    var relationship = Relationship(try response.body.json)
+                    relationship.awaitsSubscription = false
+                    return relationship
                 case .default(let status, let problem): throw Self.timelineError(status: status, problem)
                 }
             case .removeFollower:
@@ -443,24 +459,6 @@ extension APIClient: SocialService {
                 case .ok(let response): return PostPage(status: try response.body.json)
                 case .default(let status, let problem): throw Self.timelineError(status: status, problem)
                 }
-            case .edit(let source):
-                // editStatus replaces attachments too. Do not silently drop files absent from a partial response.
-                guard post.omittedMediaCount == 0, post.poll == nil else { throw TimelineLoadError.invalidAnswer }
-                let attachments = post.media.map {
-                    Components.Schemas.StatusMediaItem(id: $0.id, description: $0.description)
-                }
-                let warned = !source.warning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                // Without a language the server would give the post the account's default.
-                let request = Components.Schemas.EditStatusRequest(
-                    text: source.text, spoilerText: source.warning,
-                    sensitive: !attachments.isEmpty && (post.isSensitive || warned),
-                    language: LanguageNames.chosen(source.language) ?? LanguageNames.undetermined, media: attachments)
-                switch try await generated.editStatus(
-                    path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(request))
-                {
-                case .ok(let response): return PostPage(status: try response.body.json)
-                case .default(let status, let problem): throw Self.timelineError(status: status, problem)
-                }
             }
         } catch let error as TimelineLoadError {
             throw error
@@ -526,6 +524,9 @@ extension Relationship {
             followsYou: value.followedBy == true, muting: value.muting == true, blocking: value.blocking == true,
             note: value.note ?? "", subscribed: value.notify == true)
         showBoosts = value.showBoosts ?? true
+        if value.muting == true, let hidden = value.mutingNotifications {
+            mute = MuteDetails(hideNotifications: hidden, expiresAt: value.mutingExpiresAt)
+        }
     }
 }
 

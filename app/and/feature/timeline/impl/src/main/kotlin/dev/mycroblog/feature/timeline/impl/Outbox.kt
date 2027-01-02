@@ -58,7 +58,6 @@ import dev.mycroblog.core.designsystem.rowDialogs
 import dev.mycroblog.core.model.ActionKind
 import dev.mycroblog.core.model.DeliveryKind
 import dev.mycroblog.core.model.DraftMedia
-import dev.mycroblog.core.model.Moderation
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PendingAction
 import dev.mycroblog.core.model.PostFailure
@@ -72,7 +71,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 
 /** What waits to reach the server, and what did not. A tapped favourite shows on its own button, unless it failed. */
 data class OutboxState(val posts: List<OutgoingPost> = emptyList(), val actions: List<PendingAction> = emptyList()) {
@@ -86,11 +84,8 @@ data class OutboxState(val posts: List<OutgoingPost> = emptyList(), val actions:
 }
 
 @HiltViewModel
-class OutboxViewModel @Inject constructor(
-    private val outbox: PostOutbox,
-    private val actions: SocialActions,
-    val moderation: Moderation,
-) : ViewModel() {
+class OutboxViewModel @Inject constructor(private val outbox: PostOutbox, private val actions: SocialActions) :
+    ViewModel() {
     var failed by mutableStateOf(false)
         private set
 
@@ -209,12 +204,7 @@ private val DeliveryKind.label: Int
         DeliveryKind.DELETE_DRAFT -> R.string.outbox_deleting
     }
 
-/** The refusal to appeal against, with the text of its post. */
-@Serializable
-private data class Appealing(val refusal: String, val text: String)
-
 private val DiscardQuestion = rowDialogKind<String>("discard")
-private val AppealForm = rowDialogKind<Appealing>("appeal")
 
 /** What the rows of the queue open. */
 @Composable
@@ -231,9 +221,6 @@ internal fun OutgoingDialogs(context: ReaderContext, viewModel: OutboxViewModel)
             },
             onDismiss = close,
         )
-    }
-    RowDialog(AppealForm) { about, close ->
-        AppealDialog(viewModel.moderation, context, about.refusal, about.text, close)
     }
 }
 
@@ -294,12 +281,7 @@ internal fun OutgoingRow(
                 }
             } else {
                 OverflowMenu(
-                    listOfNotNull(
-                        post.draft.refusalId?.let {
-                            MenuAction(stringResource(R.string.compose_appeal)) {
-                                dialogs.open(AppealForm, Appealing(it, post.draft.text))
-                            }
-                        },
+                    listOf(
                         MenuAction(stringResource(R.string.compose_discard), destructive = true) {
                             dialogs.open(DiscardQuestion, post.id)
                         },

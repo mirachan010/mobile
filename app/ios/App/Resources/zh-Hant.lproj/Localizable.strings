@@ -136,9 +136,6 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到這則貼文，但不會顯示在公開時間軸上。";
 "App Language in iOS Settings" = "在 iOS 設定中變更 App 語言";
 "App Settings" = "App 設定";
-"Appeal by %@" = "申訴期限：%@";
-"Appeal · %@" = "申訴 · %@";
-"Appeal" = "申訴";
 "Appearance" = "外觀";
 "Applies to every account on this device. The app itself still lists all notifications." = "適用於這部裝置上的所有帳號。App 內仍會列出所有通知。";
 "Apply To" = "套用至";
@@ -241,7 +238,6 @@
 "Closure date" = "關閉日期";
 "Co-host" = "共同主持人";
 "Collapse Group" = "收合群組";
-"Comment (optional)" = "留言（選填）";
 "Confirm Date" = "確定日期";
 "Confirmed" = "已確定";
 "Connected Apps" = "已連結的 App";
@@ -304,7 +300,6 @@
 "Date Poll Open" = "日期投票進行中";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用帳號";
-"Decided %@" = "決定於 %@";
 "Decision Overturned" = "原決定已撤銷";
 "Decision Upheld" = "維持原決定";
 "Decline this request?" = "要拒絕這個請求嗎？";
@@ -449,7 +444,6 @@
 "Illegal Content" = "違法內容";
 "Image" = "圖片";
 "Import Data" = "匯入資料";
-"In Effect" = "生效中";
 "In Person" = "實體活動";
 "In the App" = "App 內";
 "In the Room" = "在聊天室中";
@@ -486,8 +480,6 @@
 "Leave the current room and join this one muted?" = "要離開目前的聊天室，並以靜音狀態加入這個聊天室嗎？";
 "Leave your current room before joining another." = "加入其他聊天室前，請先離開目前的聊天室。";
 "Leave" = "離開";
-"Lifted %@" = "解除於 %@";
-"Lifted" = "已解除";
 "Light" = "淺色";
 "Limited accounts" = "受限帳號";
 "Link previews" = "連結預覽";
@@ -549,8 +541,6 @@
 "Microphone off" = "麥克風已關閉";
 "Microphone on" = "麥克風已開啟";
 "Migration" = "搬家";
-"Moderated Post %lld" = "受處分的貼文 %lld";
-"Moderation History" = "管理紀錄";
 "Moderation appeals" = "對管理決定的申訴";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";
@@ -703,7 +693,6 @@
 "Organizers" = "主辦人";
 "Organizing" = "我主辦的";
 "Original post unavailable. This is a new post." = "原始貼文無法使用。這會成為一則新貼文。";
-"Original post" = "原始貼文";
 "Other" = "其他";
 "Outbox" = "寄件匣";
 "Page links to this profile" = "該網頁包含指向此個人檔案的連結";
@@ -783,12 +772,10 @@
 "Read" = "已讀";
 "Reading" = "閱讀";
 "Reason (optional)" = "原因（選填）";
-"Reason for appeal" = "申訴理由";
 "Reason" = "原因";
 "Reconnecting…" = "正在重新連線…";
 "Reduce" = "減少";
 "Reference" = "參考編號";
-"Refused Post" = "遭拒的貼文";
 "Reject" = "拒絕";
 "Rejected" = "已拒絕";
 "Remove Bookmark" = "移除書籤";
@@ -954,10 +941,7 @@
 "Stop Post Notifications" = "停止貼文通知";
 "Stop Sending" = "停止傳送";
 "Stop notifications about new posts from %@?" = "要停止 %@ 的新貼文通知嗎？";
-"Submit Appeal" = "提交申訴";
-"Submit this appeal?" = "要提交這份申訴嗎？";
 "Submit" = "提交";
-"Submitted %@" = "提交於 %@";
 "Subscriptions" = "新貼文通知";
 "Suggest my account and match partial names in search" = "推薦我的帳號，並允許以部分名稱搜尋到我";
 "Suggested Accounts" = "推薦帳號";
@@ -1122,6 +1106,7 @@
 "View Profile" = "檢視個人檔案";
 "View Quoted Post from Muted Account" = "檢視已靜音帳號的引用貼文";
 "View Quoted Post from Muted Domain" = "檢視已靜音網域的引用貼文";
+"View Quotes" = "查看引用列表";
 "View Quoted Post" = "檢視引用的貼文";
 "View Related Post" = "檢視相關貼文";
 "Visibility" = "可見範圍";
@@ -1171,9 +1156,7 @@
 "You are the host" = "你是主持人";
 "You block the new account, so you still follow the old one." = "你封鎖了新帳號，因此你仍跟隨舊帳號。";
 "You can add only accounts you follow." = "只能加入你跟隨的帳號。";
-"You can appeal once. Moderators will receive the text you submit." = "你只能申訴一次。管理員會收到你提交的內容。";
 "You can no longer attend an event" = "你已無法參加某個活動";
-"You can post again. The original post was not published." = "你可以再次發布貼文了。原始貼文並未發布。";
 "You don’t follow this account." = "你沒有跟隨這個帳號。";
 "You have no badges." = "你沒有徽章。";
 "You Have Not Hosted a Room Yet" = "你還沒有主持過聊天室";
@@ -1359,3 +1342,14 @@
 "Send" = "傳送";
 "Don't Send" = "不傳送";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog 意外關閉。報告包含出錯的位置、錯誤訊息、裝置型號和系統版本。我們不會加入任何關於你或你帳號的資訊。報告會透過 Google（Firebase Crashlytics）傳送給我們。";
+"Keep My Edits" = "保留我的編輯";
+"Keep Quote" = "保留引用";
+"Remove Quote" = "移除引用";
+"Remove the quote?" = "要移除引用嗎？";
+"The quote is removed for good when you save." = "儲存後，引用將永久移除。";
+"This post has changed on the server. Your edits are still on this device." = "伺服器上的這則貼文已變更。你的編輯內容仍保留在這部裝置上。";
+"You cannot add it to this post again after you save." = "儲存後，就無法再為這則貼文加上該引用。";
+"You will be notified of new posts once the request is accepted." = "請求獲准後，有新貼文時你會收到通知。";
+"Change Mute" = "更改靜音設定";
+"Make It a Separate Post" = "改為獨立貼文";
+"You can follow up to %lld hashtags." = "最多可跟隨 %lld 個主題標籤。";

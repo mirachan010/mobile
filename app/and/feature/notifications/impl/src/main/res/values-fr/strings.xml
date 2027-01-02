@@ -74,9 +74,6 @@
     <string name="notice_move_blocking">Vous bloquez le nouveau compte : vous ne le suivez donc pas.</string>
     <string name="notice_move_blocked">Le nouveau compte vous bloque : vous ne le suivez donc pas.</string>
     <string name="notice_move_muted">Son serveur est en sourdine : vous ne suivez donc pas le nouveau compte.</string>
-    <string name="notice_appeal_pending">Votre contestation est en cours d’examen.</string>
-    <string name="notice_appeal_upheld">La décision est maintenue.</string>
-    <string name="notice_appeal_overturned">La décision a été annulée.</string>
     <string name="notice_emoji_approved">Approuvé</string>
     <string name="notice_emoji_rejected">Refusé</string>
     <string name="notice_emoji_withdrawn">Retiré</string>
@@ -88,8 +85,8 @@
     <string name="notice_severed_account">Un compte a été suspendu.</string>
     <string name="notice_severed_allowlist">Votre serveur ne communique désormais qu’avec les serveurs qu’il a approuvés.</string>
     <string name="notice_planned">Envoi prévu : %1$s.</string>
-    <string name="notice_until">Jusqu’au %1$s</string>
     <string name="notice_pay_by">Mettez à jour votre paiement avant le %1$s.</string>
     <string name="notice_plan_ends">Se termine le %1$s</string>
     <string name="notice_closes">Date de fermeture : %1$s</string>
+    <string name="notifications_status">État du compte et contestations</string>
 </resources>

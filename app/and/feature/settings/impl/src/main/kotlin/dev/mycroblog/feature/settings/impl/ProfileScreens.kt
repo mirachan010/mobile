@@ -1,8 +1,17 @@
 package dev.mycroblog.feature.settings.impl
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Icon
@@ -12,13 +21,22 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mycroblog.core.designsystem.ConfirmDialog
 import dev.mycroblog.core.designsystem.HandleText
@@ -27,6 +45,7 @@ import dev.mycroblog.core.designsystem.PersonRow
 import dev.mycroblog.core.designsystem.post.label
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.KeptPosts
+import dev.mycroblog.core.model.isHashtag
 
 /** The hashtags on the profile. */
 @Composable
@@ -34,6 +53,8 @@ internal fun FeaturedTagsScreen(model: AccountToolsViewModel, up: () -> Unit) {
     var adding by rememberSaveable { mutableStateOf(false) }
     val state by model.tags.uiState.collectAsStateWithLifecycle()
     val add = stringResource(R.string.tags_add)
+    // A tag moves here while it is dragged, and on the server when it is dropped.
+    var order by remember(state.value) { mutableStateOf(state.value.orEmpty()) }
     SectionScreen(
         stringResource(R.string.tools_tags),
         model.tags,
@@ -45,18 +66,19 @@ internal fun FeaturedTagsScreen(model: AccountToolsViewModel, up: () -> Unit) {
             { adding = true },
         ) { it.isEmpty() },
         actions = { tags -> if (tags.size < MAX_FEATURED_TAGS) AddButton(add) { adding = true } },
-    ) { tags, current ->
+    ) { _, current ->
         item { Note(stringResource(R.string.tags_explain, MAX_FEATURED_TAGS)) }
-        for (tag in tags) {
-            item(key = tag) {
-                ListItem(trailingContent = {
-                    RowButton(
-                        Icons.Outlined.Delete,
-                        stringResource(R.string.tags_remove, tag),
-                        current.sending(tag),
-                    ) { model.removeTag(tag) }
-                }) { Text("#$tag") }
-            }
+        itemsIndexed(order, key = { _, tag -> tag }) { index, tag ->
+            TagRow(
+                tag,
+                index,
+                order.lastIndex,
+                current.sending(tag),
+                drag = { order = order.moving(tag, order.indexOf(tag) + it) },
+                drop = { if (order != state.value) model.moveTag(tag, order.indexOf(tag)) },
+                move = { model.moveTag(tag, index + it) },
+                remove = { model.removeTag(tag) },
+            )
         }
     }
     if (adding) {
@@ -77,7 +99,7 @@ internal fun FeaturedTagsScreen(model: AccountToolsViewModel, up: () -> Unit) {
         ) { text ->
             val tag = text.removePrefix("#")
             when {
-                tag.any { it.isWhitespace() || it in "#," } -> wrong
+                tag.isNotBlank() && !isHashtag(tag.trim()) -> wrong
 
                 // The new one is in the list a moment before its dialog closes.
                 state.saves[AccountToolsViewModel.NEW] == null && tags.any { it.equals(tag, true) } -> twice
@@ -86,6 +108,64 @@ internal fun FeaturedTagsScreen(model: AccountToolsViewModel, up: () -> Unit) {
             }
         }
     }
+}
+
+/** A hashtag that a drag of its handle or a tap of its arrows moves. [last] is the position of the last one. */
+@Composable
+private fun TagRow(
+    tag: String,
+    index: Int,
+    last: Int,
+    sending: Boolean,
+    drag: (Int) -> Unit,
+    drop: () -> Unit,
+    move: (Int) -> Unit,
+    remove: () -> Unit,
+) {
+    var offset by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableIntStateOf(0) }
+    val dragging = rememberDraggableState { delta ->
+        if (height > 0) {
+            offset += delta
+            val steps = (offset / height).toInt().coerceIn(-index, last - index)
+            if (steps != 0) {
+                offset -= steps * height
+                drag(steps)
+            }
+            if ((index == 0 && offset < 0) || (index == last && offset > 0)) offset = 0f
+        }
+    }
+    ListItem(
+        modifier = Modifier.onSizeChanged { height = it.height }.zIndex(if (offset == 0f) 0f else 1f)
+            .graphicsLayer { translationY = offset },
+        leadingContent = {
+            // The arrows do the same for those who cannot drag.
+            Icon(
+                Icons.Filled.DragHandle,
+                null,
+                Modifier.draggable(
+                    dragging,
+                    Orientation.Vertical,
+                    enabled = !sending && last > 0,
+                    onDragStopped = {
+                        offset = 0f
+                        drop()
+                    },
+                ).padding(12.dp),
+            )
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ move(-1) }, enabled = !sending && index > 0) {
+                    Icon(Icons.Filled.ArrowUpward, stringResource(R.string.tags_up, tag))
+                }
+                IconButton({ move(1) }, enabled = !sending && index < last) {
+                    Icon(Icons.Filled.ArrowDownward, stringResource(R.string.tags_down, tag))
+                }
+                RowButton(Icons.Outlined.Delete, stringResource(R.string.tags_remove, tag), sending, remove)
+            }
+        },
+    ) { Text("#$tag") }
 }
 
 @Composable

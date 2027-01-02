@@ -419,7 +419,7 @@ class PostRepositoryTest {
     }
 
     @Test
-    fun refusedPostCanBeEditedWithoutOverwritingTheNormalDraftOrPreservingAStaleDecision() = runBlocking<Unit> {
+    fun refusedPostCanBeEditedWithoutOverwritingTheNormalDraft() = runBlocking<Unit> {
         val first = PostDraft("rejected")
         val id = posts.enqueue(context, null, first)
         val key = "unsent:$id"
@@ -428,12 +428,10 @@ class PostRepositoryTest {
         assertTrue(posts.send(id))
         assertNull(posts.load(other.context, key))
         val held = checkNotNull(posts.load(context, key))
-        assertEquals("ref", held.refusalId)
         val unrelated = PostDraft("different")
         posts.save(context, null, unrelated)
         posts.save(context, key, held.copy(text = "edited"))
         val edited = checkNotNull(posts.load(context, key))
-        assertNull(edited.refusalId)
         assertEquals("edited", edited.text)
         val replacement = posts.enqueue(context, null, edited, key)
         assertNotEquals(id, replacement)

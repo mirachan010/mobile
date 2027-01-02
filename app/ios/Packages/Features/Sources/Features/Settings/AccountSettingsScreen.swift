@@ -107,7 +107,6 @@ struct AccountSettingsScreen: View {
         AlignedList {
             Section("Reports and Decisions") {
                 community(.reports, "My Reports")
-                community(.moderation, "Moderation History")
                 web("Account Status and Appeals", "account/status")
             }
             Section("Posts and Data") {

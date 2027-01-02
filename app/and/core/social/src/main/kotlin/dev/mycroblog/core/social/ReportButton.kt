@@ -45,9 +45,9 @@ import dev.mycroblog.core.designsystem.RadioRow
 import dev.mycroblog.core.designsystem.SectionHeader
 import dev.mycroblog.core.designsystem.readerDate
 import dev.mycroblog.core.designsystem.rowDialogs
-import dev.mycroblog.core.model.ModerationFailure
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.ReportDraft
+import dev.mycroblog.core.model.ReportFailure
 import dev.mycroblog.core.model.ReportReason
 import dev.mycroblog.core.model.ReportRule
 import dev.mycroblog.core.model.ReportTarget
@@ -123,7 +123,7 @@ internal class ReportModel @Inject constructor(private val service: Reports, pri
             try {
                 service.submit(context, draft, token)
                 TimelineLoad.Loaded
-            } catch (e: ModerationFailure) {
+            } catch (e: ReportFailure) {
                 TimelineLoad.Failed(e.failure)
             }
         }) { result ->

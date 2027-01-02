@@ -201,7 +201,7 @@ class PostMenusTest {
         assertEquals(
             listOf(
                 "Quote", "Bookmark", "Open profile", "Share", "Copy link", "Open original page", "Translate",
-                "Edit history", "Reactions", "Remove your reaction \uD83D\uDC4D", "Quotes", "Edit post",
+                "Edit history", "Reactions", "Remove your reaction \uD83D\uDC4D", "View quotes", "Edit post",
                 "Pin to profile", "Mute thread", "Delete and redraft", "Delete post",
             ),
             items(),

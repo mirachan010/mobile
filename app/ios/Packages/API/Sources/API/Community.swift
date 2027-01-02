@@ -128,12 +128,16 @@ extension APIClient {
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .tag(let tag, true):
-            switch try await generated.followTag(path: .init(hashtag: tag), headers: .init(idempotencyKey: key)) {
+            switch try await generated.followTag(
+                path: .init(hashtag: Self.tagPath(tag)), headers: .init(idempotencyKey: key))
+            {
             case .ok: return
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }
         case .tag(let tag, false):
-            switch try await generated.unfollowTag(path: .init(hashtag: tag), headers: .init(idempotencyKey: key)) {
+            switch try await generated.unfollowTag(
+                path: .init(hashtag: Self.tagPath(tag)), headers: .init(idempotencyKey: key))
+            {
             case .ok: return
             case .default(let status, let problem): throw Self.timelineError(status: status, problem)
             }

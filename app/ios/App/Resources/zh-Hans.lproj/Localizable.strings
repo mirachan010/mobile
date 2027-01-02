@@ -136,9 +136,6 @@
 "Anyone can see this post. It stays off public timelines." = "任何人都能看到此帖子，但它不会出现在公共时间线上。";
 "App Language in iOS Settings" = "在 iOS 设置中更改应用语言";
 "App Settings" = "应用设置";
-"Appeal by %@" = "申诉截止：%@";
-"Appeal · %@" = "申诉 · %@";
-"Appeal" = "申诉";
 "Appearance" = "外观";
 "Applies to every account on this device. The app itself still lists all notifications." = "适用于此设备上的所有账号。应用内仍会列出全部通知。";
 "Apply To" = "应用范围";
@@ -241,7 +238,6 @@
 "Closure date" = "关闭日期";
 "Co-host" = "联合主持人";
 "Collapse Group" = "收起分组";
-"Comment (optional)" = "说明（可选）";
 "Confirm Date" = "确定日期";
 "Confirmed" = "已确定";
 "Connected Apps" = "已连接的应用";
@@ -304,7 +300,6 @@
 "Date Poll Open" = "日期投票进行中";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用账号";
-"Decided %@" = "决定于 %@";
 "Decision Overturned" = "原决定已撤销";
 "Decision Upheld" = "维持原决定";
 "Decline this request?" = "拒绝此请求？";
@@ -449,7 +444,6 @@
 "Illegal Content" = "违法内容";
 "Image" = "图片";
 "Import Data" = "导入数据";
-"In Effect" = "生效中";
 "In Person" = "线下";
 "In the App" = "应用内";
 "In the Room" = "房间内";
@@ -486,8 +480,6 @@
 "Leave the current room and join this one muted?" = "离开当前房间，并以静音状态加入此房间？";
 "Leave your current room before joining another." = "加入其他房间前，请先离开当前房间。";
 "Leave" = "离开";
-"Lifted %@" = "解除于 %@";
-"Lifted" = "已解除";
 "Light" = "浅色";
 "Limited accounts" = "受限账号";
 "Link previews" = "链接预览";
@@ -549,8 +541,6 @@
 "Microphone off" = "麦克风已关闭";
 "Microphone on" = "麦克风已开启";
 "Migration" = "迁移";
-"Moderated Post %lld" = "被处置的帖子 %lld";
-"Moderation History" = "管理记录";
 "Moderation appeals" = "管理决定申诉";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";
@@ -703,7 +693,6 @@
 "Organizers" = "组织者";
 "Organizing" = "我组织的";
 "Original post unavailable. This is a new post." = "原帖不可用。此内容将作为新帖子发布。";
-"Original post" = "原帖";
 "Other" = "其他";
 "Outbox" = "发件箱";
 "Page links to this profile" = "该网页包含指向此个人资料的链接";
@@ -783,12 +772,10 @@
 "Read" = "已读";
 "Reading" = "阅读";
 "Reason (optional)" = "理由（可选）";
-"Reason for appeal" = "申诉理由";
 "Reason" = "理由";
 "Reconnecting…" = "正在重新连接…";
 "Reduce" = "减弱";
 "Reference" = "参考信息";
-"Refused Post" = "被拒绝的帖子";
 "Reject" = "拒绝";
 "Rejected" = "已拒绝";
 "Remove Bookmark" = "移除书签";
@@ -954,10 +941,7 @@
 "Stop Post Notifications" = "停止新帖通知";
 "Stop Sending" = "停止发送";
 "Stop notifications about new posts from %@?" = "停止接收 %@ 的新帖通知？";
-"Submit Appeal" = "提交申诉";
-"Submit this appeal?" = "提交此申诉？";
 "Submit" = "提交";
-"Submitted %@" = "提交于 %@";
 "Subscriptions" = "新帖通知";
 "Suggest my account and match partial names in search" = "推荐我的账号，并允许通过部分名称搜索到我";
 "Suggested Accounts" = "推荐账号";
@@ -1122,6 +1106,7 @@
 "View Profile" = "查看个人资料";
 "View Quoted Post from Muted Account" = "查看已静音账号的被引用帖子";
 "View Quoted Post from Muted Domain" = "查看已静音域名的被引用帖子";
+"View Quotes" = "查看引用列表";
 "View Quoted Post" = "查看被引用的帖子";
 "View Related Post" = "查看相关帖子";
 "Visibility" = "可见范围";
@@ -1171,9 +1156,7 @@
 "You are the host" = "你是主持人";
 "You block the new account, so you still follow the old one." = "你屏蔽了新账号，因此仍关注旧账号。";
 "You can add only accounts you follow." = "你只能添加已关注的账号。";
-"You can appeal once. Moderators will receive the text you submit." = "你只能申诉一次。管理员会收到你提交的文字。";
 "You can no longer attend an event" = "你已无法参加某个活动";
-"You can post again. The original post was not published." = "你可以重新发布。原帖未曾发布。";
 "You don’t follow this account." = "你没有关注此账号。";
 "You have no badges." = "你没有徽章。";
 "You Have Not Hosted a Room Yet" = "你还没有主持过房间";
@@ -1359,3 +1342,14 @@
 "Send" = "发送";
 "Don't Send" = "不发送";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog 意外关闭。报告包含出错的位置、错误信息、设备型号和系统版本。我们不会添加任何关于你或你账号的信息。报告通过 Google（Firebase Crashlytics）发送给我们。";
+"Keep My Edits" = "保留我的编辑";
+"Keep Quote" = "保留引用";
+"Remove Quote" = "移除引用";
+"Remove the quote?" = "要移除引用吗？";
+"The quote is removed for good when you save." = "保存后，引用将被永久移除。";
+"This post has changed on the server. Your edits are still on this device." = "服务器上的这篇帖子已更改。你的编辑仍保留在此设备上。";
+"You cannot add it to this post again after you save." = "保存后，将无法再为这篇帖子添加该引用。";
+"You will be notified of new posts once the request is accepted." = "请求获批后，有新帖子时你会收到通知。";
+"Change Mute" = "更改静音设置";
+"Make It a Separate Post" = "改为独立帖子";
+"You can follow up to %lld hashtags." = "最多可关注 %lld 个话题标签。";

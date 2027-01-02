@@ -252,7 +252,8 @@ extension APIClient: EventService {
     }
 
     public func postToBoard(_ id: String, draft: PostDraft, mediaIDs: [String], key: String) async throws -> PostPage {
-        guard draft.eventID == id, draft.media.count == mediaIDs.count, draft.poll?.isValid != false else {
+        guard draft.eventID == id, !draft.isEdit, draft.media.count == mediaIDs.count, draft.poll?.isValid != false
+        else {
             throw TimelineLoadError.invalidAnswer
         }
         try await applyFocus(draft, ids: mediaIDs, key: key)

@@ -19,6 +19,8 @@ data class DraftMedia(
     val storedFocus: DraftFocus? = null,
     /** The server's picture of a medium it already has. */
     val preview: String? = null,
+    /** Whether a post attached it already. Its focal point can no longer change then. */
+    val attached: Boolean = false,
 )
 
 @Serializable
@@ -51,13 +53,14 @@ data class PostDraft(
     val editedFrom: PostDraft? = null,
     /** When the person wants it published, or null for now. */
     val scheduledAt: Long? = null,
-    val refusalId: String? = null,
     val incoming: Boolean = false,
     val sharedReply: String? = null,
     val sharedAudience: PostVisibility? = null,
     val missingTarget: Boolean = false,
     val quoteVisibility: PostVisibility? = null,
     val quoteRemote: Boolean? = null,
+    /** What the edited post quotes. An edit can take it away but not change it, so a new post has none here. */
+    val quote: PostQuote? = null,
 ) {
     val quoteAudiences: List<PostVisibility>
         get() {
@@ -80,10 +83,37 @@ data class PostDraft(
 
     val validQuote: Boolean get() = visibility in quoteAudiences
 
+    /** Whether saving this edit takes the quote of its post away. */
+    val removesQuote: Boolean get() = quote == null && editedFrom?.quote != null
+
+    /** This edit as a new post of its own, which quotes what the edited one does where that is still known. */
+    fun asCopy(): PostDraft {
+        val copy = copy(
+            serverDraftId = null,
+            serverVersion = null,
+            scheduledAt = null,
+            editedPostId = null,
+            editedFrom = null,
+            quote = null,
+        )
+        val source = quote?.takeIf { it.id != null } ?: return copy
+        return copy.copy(
+            quotedStatusId = source.id,
+            quoteVisibility = source.visibility,
+            quoteRemote = source.author?.handle?.drop(1)?.contains('@') != false,
+        )
+    }
+
     /** Whether both say the same of a post, wherever the server keeps its pictures now. */
     fun matches(other: PostDraft?): Boolean = other != null && content == other.content
 
-    private val content get() = copy(editedFrom = null, media = media.map { it.copy(preview = null) })
+    // The quoted post can change or go away by itself. Only whether this one quotes it is the author's.
+    private val content
+        get() = copy(
+            editedFrom = null,
+            media = media.map { it.copy(preview = null, attached = false) },
+            quote = quote?.let { PostQuote("") },
+        )
 }
 
 enum class PostFailure { EXPIRED, REJECTED, MEDIA, SIGN_IN, DRAFT, CONFLICT, GONE, SCHEDULE }

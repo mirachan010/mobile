@@ -218,6 +218,10 @@ final class SocialModel {
 
     /// Keeps what a request told that was made at `start`, or with none what a change led to.
     func keep(_ values: [String: Relationship], askedAt start: Date = .distantFuture) async {
+        var values = values
+        for (id, value) in values where value.requested && !value.subscribed && value.awaitsSubscription == nil {
+            values[id]?.awaitsSubscription = relationships[id]?.awaitsSubscription
+        }
         learn(values.filter { relationshipTimes[$0.key, default: .distantPast] <= start })
         try? await feeds?.save(
             values.map { SocialRecord(id: $0.key, value: $0.value) }, as: .relationship, replacing: false,
@@ -238,7 +242,7 @@ final class SocialModel {
         case .unmute: await release(id, from: .mutes)
         case .removeFollower: await drop(id, from: .followers(account.accountID))
         case .follow, .unfollow: touch(.following(account.accountID))
-        case .subscribe, .unsubscribe, .setNote, .deleteNote: break
+        case .subscribe, .subscribeOnceAccepted, .unsubscribe, .setNote, .deleteNote: break
         }
     }
 
@@ -577,7 +581,7 @@ enum CommunityRoute: Sendable, Hashable, Codable {
     case announcement(String)
     case overview, blocks, mutes, tags, follows, notifications, interactions, announcements, reports, filters
     case notificationRequest(String)
-    case lists, moderation
+    case lists
     case list(String)
     case members(String)
     case addMember(String)

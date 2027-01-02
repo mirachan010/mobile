@@ -10,6 +10,7 @@
     <string name="post_translate_info">Seu servidor pode enviar o texto a um serviço de tradução. Há limites mensais.</string>
     <string name="post_quoted">Ver post citado</string>
     <string name="post_quotes">Citações</string>
+    <string name="post_quotes_open">Ver citações</string>
     <string name="post_revoke">Revogar aprovação</string>
     <string name="post_revoke_question">Remover seu post desta citação?</string>
     <string name="post_details_empty">Nada para mostrar</string>

@@ -46,7 +46,6 @@ import dev.mycroblog.core.model.AccountPreferences
 import dev.mycroblog.core.model.Audience
 import dev.mycroblog.core.model.AudienceRule
 import dev.mycroblog.core.model.Interaction
-import dev.mycroblog.core.model.PostVisibility
 import dev.mycroblog.core.model.PreferenceChange
 import java.time.Instant
 import java.util.TimeZone
@@ -77,7 +76,7 @@ private fun LazyListScope.writing(
     item {
         ChoiceRow(
             stringResource(R.string.pref_visibility),
-            listOf(PostVisibility.PUBLIC, PostVisibility.LOCAL, PostVisibility.UNLISTED, PostVisibility.PRIVATE),
+            preferences.audiences,
             preferences.visibility,
             { stringResource(it.label) },
         ) { model.change(PreferenceChange.Visibility(it)) }

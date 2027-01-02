@@ -12,15 +12,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import dev.mycroblog.core.model.Accounts
 import dev.mycroblog.core.model.ArticleDraft
-import dev.mycroblog.core.model.Notifications
 import dev.mycroblog.core.model.PostDraft
-import dev.mycroblog.core.model.SignedInAccount
-import dev.mycroblog.core.model.Socials
-import dev.mycroblog.core.model.ThreadStore
 import dev.mycroblog.feature.timeline.api.ComposeKey
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,19 +32,7 @@ class ComposeScreenTest {
     private val warning = hasSetTextAction() and hasText("Content warning")
 
     private fun open(key: ComposeKey = ComposeKey("https://my.example", "me")): ComposeViewModel {
-        val accounts = object : Accounts by unused() {
-            override val accounts = flowOf(listOf(SignedInAccount("https://my.example", "me", "me", "Me")))
-        }
-        val view = ComposeViewModel(
-            key,
-            outbox,
-            accounts,
-            unused<ThreadStore>(),
-            unused<Notifications>(),
-            FakeServer(),
-            FakeComposer(),
-            unused<Socials>(),
-        )
+        val view = composer(key, outbox)
         compose.setContent { MaterialTheme { ComposeRoute(view, onClose = {}) } }
         compose.waitUntil(5_000) { view.draft != null }
         return view

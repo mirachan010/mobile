@@ -36,7 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** The voice rooms and the decisions on an account are there without the server, as after a restart. */
+/** The voice rooms are there without the server, as after a restart. */
 class StoredScreensTest {
     @get:Rule val folder = TemporaryFolder()
     private val database = inMemoryStore()
@@ -51,8 +51,6 @@ class StoredScreensTest {
     private val state = storeJson().parseToJsonElement(Fixtures.read("voice/state.json")).jsonObject
     private val host = state.getValue("host").jsonObject
     private val id = "01890a5d-ac96-774b-bcce-b30209970004"
-    private val decision = storeJson().parseToJsonElement(Fixtures.read("moderation/actions.json"))
-        .jsonObject.getValue("items").jsonArray.single().jsonObject
 
     private fun JsonObject.with(vararg changes: Pair<String, JsonElement>) = JsonObject(this + changes)
     private fun room(n: Int) = state.with("id" to JsonPrimitive(FakeMy.id(n)))
@@ -94,14 +92,6 @@ class StoredScreensTest {
 
             path.contains("/invitations") -> return@MockEngine respond("", HttpStatusCode.NoContent)
 
-            path.endsWith("/appeal") -> decision.with("state" to JsonPrimitive("lifted")).toString()
-
-            path.startsWith("moderation") ->
-                page(
-                    listOf(if (older) decision.with("id" to JsonPrimitive(FakeMy.id(9))) else decision),
-                    "more".takeUnless { older },
-                )
-
             else -> error(path)
         }
         gate?.takeIf { request.method == HttpMethod.Get }?.let {
@@ -130,7 +120,6 @@ class StoredScreensTest {
 
     // Each is new, as after a restart.
     private val rooms get() = VoiceRepository(engine, accounts, database)
-    private val moderation get() = ModerationRepository(engine, accounts, database)
 
     @Before
     fun open() = runBlocking<Unit> {
@@ -212,21 +201,6 @@ class StoredScreensTest {
     }
 
     @Test
-    fun theDecisionsAreThereWithoutTheServer() = runBlocking {
-        assertNull(moderation.history(context).first())
-        moderation.loadHistory(context)
-        moderation.loadHistory(context, older = true)
-        val first = checkNotNull(moderation.history(context).first()).items.first()
-        moderation.appeal(context, first.id, "Please look again", "key")
-        offline = true
-        assertNotNull(runCatching { moderation.loadHistory(context) }.exceptionOrNull())
-        val page = checkNotNull(moderation.history(context).first())
-        assertEquals(listOf(first.id, FakeMy.id(9)), page.items.map { it.id })
-        assertEquals(listOf("lifted", "active"), page.items.map { it.state })
-        assertNull(page.cursor)
-    }
-
-    @Test
     fun aSlowAnswerLeavesWhatTheReaderChangedMeanwhile() = runBlocking {
         val carol = host.getValue("id").let { (it as JsonPrimitive).content }
         rooms.loadInvitations(context, id)
@@ -239,25 +213,17 @@ class StoredScreensTest {
             rooms.edit(context, id, settings, settings.copy(description = "Music"))
         }
         assertEquals("Music", rooms.room(context, id).first()?.room?.settings?.description)
-
-        moderation.loadHistory(context)
-        val first = checkNotNull(moderation.history(context).first()).items.first()
-        during({ moderation.loadHistory(context) }) { moderation.appeal(context, first.id, "Please look again", "key") }
-        assertEquals("lifted", moderation.history(context).first()?.items?.single()?.state)
     }
 
     @Test
     fun aPageThatFollowsNothingAnyMoreIsLeftOut() = runBlocking {
         rooms.load(context, RoomQuery())
-        moderation.loadHistory(context)
         suspend fun endsHere(feed: String) {
             val head = database.timelines().social(context.key, feed).first()
             database.timelines().setSocial(listOf(head.copy(cursor = "another")))
         }
         during({ rooms.load(context, RoomQuery(), older = true) }) { endsHere("VOICE_ROOMS:") }
-        during({ moderation.loadHistory(context, older = true) }) { endsHere("MODERATION") }
         assertEquals(listOf(1, 2).map(FakeMy::id), lobby()?.entries?.map { it.id })
         assertEquals("another", lobby()?.next)
-        assertEquals(1, moderation.history(context).first()?.items?.size)
     }
 }

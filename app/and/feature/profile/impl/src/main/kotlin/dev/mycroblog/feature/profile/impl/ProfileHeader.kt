@@ -183,7 +183,7 @@ private fun OtherActions(
 ) {
     val account = profile.account
     val details = profile.details
-    val remote = account.handle.orEmpty().count { it == '@' } > 1
+    val remote = account.remote
     if (remote) LaunchedEffect(reader) { model.checkSearch(reader) }
     val allowed = !remote || model.options?.remoteFollows != false
     if (relation.blocking) {

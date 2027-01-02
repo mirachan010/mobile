@@ -309,7 +309,13 @@ private fun AttachmentSheet(
                     }
                 }
             }
-            if (still.model != null) FocusEditor(media, still) { update(media.copy(focus = it)) }
+            if (still.model != null) {
+                if (media.attached) {
+                    Picture(media, still, Modifier.fillMaxWidth().heightIn(max = 320.dp), ContentScale.Fit)
+                } else {
+                    FocusEditor(media, still) { update(media.copy(focus = it)) }
+                }
+            }
             OutlinedTextField(
                 media.description,
                 { if (it.points <= DESCRIPTION_LIMIT) update(media.copy(description = it)) },

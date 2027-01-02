@@ -25,7 +25,6 @@
     <string name="account_interactions">互动请求</string>
     <string name="account_decisions">举报与处理决定</string>
     <string name="account_reports">我的举报</string>
-    <string name="account_history">管理记录</string>
     <string name="account_close">关闭账号</string>
     <string name="account_close_notice">这些操作会影响服务器上的 %1$s。</string>
     <string name="account_browser_notice">在浏览器中打开服务器后，请确认当前登录的是哪个账号。</string>

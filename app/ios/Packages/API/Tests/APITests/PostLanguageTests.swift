@@ -26,9 +26,11 @@ struct PostLanguageTests {
     @Test(arguments: [("", "und"), ("und", "und"), ("fr", "fr")])
     func editingAPostNamesItsLanguage(language: String, sent: String) async {
         let transport = Recorder()
-        let post = Post(id: "post", accountID: "account", createdAt: .now, content: [])
-        let source = PostSource(text: "Edited", warning: "", language: language)
-        _ = try? await APIClient(origin: origin, transport: transport).changePost(post, action: .edit(source))
+        var draft = PostDraft()
+        draft.editingPostID = "post"
+        draft.text = "Edited"
+        draft.language = language
+        _ = try? await APIClient(origin: origin, transport: transport).editPost(draft, mediaIDs: [], key: "key")
         #expect(transport.languages.withLock { $0 } == [sent])
     }
 

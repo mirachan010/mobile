@@ -330,13 +330,15 @@ extension NotificationItem {
     var community: CommunityRoute? {
         switch kind {
         case "report_resolved": .reports
-        case "moderation_notice", "appeal_decided", "hook_appeal_decided": .moderation
         case "announcement": details.announcementID.map(CommunityRoute.announcement) ?? .announcements
         case "follow_request": .follows
         case "reply_request", "quote_request", "boost_request": .interactions
         default: nil
         }
     }
+
+    /// Whether it is about a decision on the account, which only a page of the server shows.
+    var isAboutDecision: Bool { [.moderationNotice, .appealDecided, .hookAppealDecided].contains(type) }
 
     var accountSection: AccountSection? {
         switch kind {
@@ -358,7 +360,7 @@ extension NotificationItem {
     /// The account whose profile the notification opens, when it has nothing else to show.
     var profileID: String? {
         guard status == nil, eventID == nil, voiceRoomID == nil, accountSection == nil, community == nil,
-            !isAccountNotice
+            !isAboutDecision, !isAccountNotice
         else { return nil }
         return account?.id
     }

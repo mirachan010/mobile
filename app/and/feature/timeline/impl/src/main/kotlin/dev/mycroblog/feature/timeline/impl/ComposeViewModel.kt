@@ -17,6 +17,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.mycroblog.core.model.Account
 import dev.mycroblog.core.model.Accounts
+import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.ArticlePreview
 import dev.mycroblog.core.model.ComposerSource
 import dev.mycroblog.core.model.Delivery
@@ -195,10 +196,22 @@ class ComposeViewModel @AssistedInject constructor(
 
     val audiences get() = allowedAudiences(ceiling, defaults.audiences)
         .filter { audience -> draft?.let { audience in it.quoteAudiences } != false }
+
+    /**
+     * Whether the draft can become an article, or an article a post again. What an article cannot have keeps a post from
+     * becoming one: nothing is dropped for it.
+     */
     val mayWriteArticle get() = draft?.let {
-        defaults.canWriteArticle && !replying && !direct && !board && !editing && key.shareId == null &&
-            it.quotedStatusId == null && it.poll == null && it.media.isEmpty() && it.spoilerText.isEmpty() &&
-            it.visibility != PostVisibility.DIRECT
+        when {
+            editing -> false
+
+            it.article != null -> true
+
+            else ->
+                defaults.canWriteArticle && !replying && !direct && !board && it.quotedStatusId == null &&
+                    it.poll == null && it.spoilerText.isEmpty() && it.visibility != PostVisibility.DIRECT &&
+                    it.media.size <= 1 && it.media.all { media -> media.kind == AttachmentKind.IMAGE }
+        }
     } == true
     internal val problem get() = draft?.problem(defaults, audiences, System.currentTimeMillis())
 
@@ -491,6 +504,22 @@ class ComposeViewModel @AssistedInject constructor(
         scheduleAutosave()
     }
 
+    /**
+     * Turns the draft into an article, or an article into a post. The cover of the one is the picture of the other, and
+     * stays sensitive if it was. The text, the audience and the language stay too; the title, the summary and the
+     * hashtags are an article's alone.
+     */
+    fun writeArticle(article: Boolean) {
+        val current = draft ?: return
+        if (!mayWriteArticle || article == (current.article != null)) return
+        edit(
+            current.copy(
+                article = if (article) ArticleDraft() else null,
+                sensitive = current.sensitive && current.media.isNotEmpty(),
+            ),
+        )
+    }
+
     private fun keep() {
         viewModelScope.launch {
             writes.withLock {
@@ -727,25 +756,20 @@ class ComposeViewModel @AssistedInject constructor(
 
     /** Keeps the draft on the server, as a new one with [copy]. */
     fun saveRemote(copy: Boolean = false) {
-        if (draft?.validQuote != true) {
+        val next = if (copy) draft?.asCopy() else draft
+        if (next?.validQuote != true) {
             notice = DraftProblem.QUOTE.message
             return
         }
         if (copy) {
-            draft = draft?.copy(
-                serverDraftId = null,
-                serverVersion = null,
-                scheduledAt = null,
-                editedPostId = null,
-                editedFrom = null,
-            )
+            draft = next
             editing = false
         }
         deliver(Delivery(DeliveryKind.SAVE))
     }
 
     private fun deliver(delivery: Delivery) = finish(R.string.compose_queue_error) {
-        val value = checkNotNull(draft).copy(refusalId = null)
+        val value = checkNotNull(draft)
         val shared = if (editing) value else value.copy(sharedAudience = value.visibility)
         outbox.enqueue(context, replyId, shared, draftId, delivery)
     }

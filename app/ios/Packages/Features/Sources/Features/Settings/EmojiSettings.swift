@@ -16,7 +16,7 @@ struct OwnEmojiScreen: View {
             if let quota { EmojiQuotaSection(quota: quota) }
         } row: { emoji in
             NavigationLink {
-                OwnEmojiDetail(id: emoji.id, rows: rows, quota: quota, tools: tools)
+                OwnEmojiDetail(id: emoji.id, rows: rows, tools: tools)
             } label: {
                 HStack(spacing: 12) {
                     EmojiThumbnail(image: emoji.image)
@@ -89,7 +89,6 @@ struct EmojiThumbnail: View {
 private struct OwnEmojiDetail: View {
     let id: String
     let rows: PagedRows<OwnEmoji>
-    let quota: EmojiQuota?
     let tools: any AccountTools
     @State private var visible: Bool?
     @State private var editing = false
@@ -128,7 +127,8 @@ private struct OwnEmojiDetail: View {
                     Button("Edit Category and Aliases") { editing = true }
                 }
                 Section {
-                    Button("Request Image Change") { replacing = true }.disabled(quota?.allowsRequest == false)
+                    // The monthly limit is for new emoji only.
+                    Button("Request Image Change") { replacing = true }
                     Button(role: .destructive) {
                         asking = true
                     } label: {

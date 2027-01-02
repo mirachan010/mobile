@@ -119,9 +119,6 @@
 "Anyone can see this post. It stays off public timelines." = "Qualquer pessoa pode ver este post. Ele não aparece nas linhas do tempo públicas.";
 "App Language in iOS Settings" = "Idioma do app nos Ajustes do iOS";
 "App Settings" = "Configurações do app";
-"Appeal by %@" = "Recorrer até %@";
-"Appeal · %@" = "Recurso · %@";
-"Appeal" = "Recurso";
 "Appearance" = "Aparência";
 "Applies to every account on this device. The app itself still lists all notifications." = "Vale para todas as contas neste dispositivo. O app continua listando todas as notificações.";
 "Apply To" = "Aplicar a";
@@ -224,7 +221,6 @@
 "Closure date" = "Data de encerramento";
 "Co-host" = "Co-host";
 "Collapse Group" = "Recolher grupo";
-"Comment (optional)" = "Comentário (opcional)";
 "Confirm Date" = "Confirmar data";
 "Confirmed" = "Confirmado";
 "Connected Apps" = "Apps conectados";
@@ -287,7 +283,6 @@
 "Date Poll Open" = "Enquete de datas aberta";
 "Date Poll" = "Enquete de datas";
 "Deactivate Account" = "Desativar conta";
-"Decided %@" = "Decidido: %@";
 "Decision Overturned" = "Decisão revertida";
 "Decision Upheld" = "Decisão mantida";
 "Decline this request?" = "Recusar esta solicitação?";
@@ -432,7 +427,6 @@
 "Illegal Content" = "Conteúdo ilegal";
 "Image" = "Imagem";
 "Import Data" = "Importar dados";
-"In Effect" = "Em vigor";
 "In Person" = "Presencial";
 "In the App" = "No app";
 "In the Room" = "Na sala";
@@ -469,8 +463,6 @@
 "Leave the current room and join this one muted?" = "Sair da sala atual e entrar nesta com o microfone desligado?";
 "Leave your current room before joining another." = "Saia da sala atual antes de entrar em outra.";
 "Leave" = "Sair";
-"Lifted %@" = "Revogada: %@";
-"Lifted" = "Revogada";
 "Light" = "Claro";
 "Limited accounts" = "Contas limitadas";
 "Link previews" = "Prévias de links";
@@ -532,8 +524,6 @@
 "Microphone off" = "Microfone desligado";
 "Microphone on" = "Microfone ligado";
 "Migration" = "Migração";
-"Moderated Post %lld" = "Post moderado %lld";
-"Moderation History" = "Histórico de moderação";
 "Moderation appeals" = "Recursos de moderação";
 "Moderation notices" = "Avisos da moderação";
 "Moderation" = "Moderação";
@@ -686,7 +676,6 @@
 "Organizers" = "Organização";
 "Organizing" = "Organizando";
 "Original post unavailable. This is a new post." = "Post original indisponível. Este é um novo post.";
-"Original post" = "Post original";
 "Other" = "Outro";
 "Outbox" = "Caixa de saída";
 "Page links to this profile" = "A página tem um link para este perfil";
@@ -765,12 +754,10 @@
 "Read" = "Lido";
 "Reading" = "Leitura";
 "Reason (optional)" = "Motivo (opcional)";
-"Reason for appeal" = "Motivo do recurso";
 "Reason" = "Motivo";
 "Reconnecting…" = "Reconectando…";
 "Reduce" = "Reduzir";
 "Reference" = "Referência";
-"Refused Post" = "Post recusado";
 "Reject" = "Recusar";
 "Rejected" = "Recusada";
 "Remove Bookmark" = "Remover dos salvos";
@@ -935,10 +922,7 @@
 "Stop Post Notifications" = "Parar notificações de posts";
 "Stop Sending" = "Parar de enviar";
 "Stop notifications about new posts from %@?" = "Parar as notificações de novos posts de %@?";
-"Submit Appeal" = "Enviar recurso";
-"Submit this appeal?" = "Enviar este recurso?";
 "Submit" = "Enviar";
-"Submitted %@" = "Enviado: %@";
 "Subscriptions" = "Notificações de posts";
 "Suggest my account and match partial names in search" = "Sugerir minha conta e mostrá-la na busca por parte do nome";
 "Suggested Accounts" = "Contas sugeridas";
@@ -1101,6 +1085,7 @@
 "View Profile" = "Ver perfil";
 "View Quoted Post from Muted Account" = "Ver post citado de conta silenciada";
 "View Quoted Post from Muted Domain" = "Ver post citado de domínio silenciado";
+"View Quotes" = "Ver citações";
 "View Quoted Post" = "Ver post citado";
 "View Related Post" = "Ver post relacionado";
 "Visibility" = "Visibilidade";
@@ -1150,9 +1135,7 @@
 "You are the host" = "Você é o host";
 "You block the new account, so you still follow the old one." = "Você bloqueia a nova conta, por isso continua seguindo a antiga.";
 "You can add only accounts you follow." = "Você só pode adicionar contas que segue.";
-"You can appeal once. Moderators will receive the text you submit." = "Você só pode recorrer uma vez. A moderação receberá o texto que você enviar.";
 "You can no longer attend an event" = "Você não pode mais participar de um evento";
-"You can post again. The original post was not published." = "Você já pode publicar novamente. O post original não foi publicado.";
 "You don’t follow this account." = "Você não segue esta conta.";
 "You have no badges." = "Você não tem insígnias.";
 "You Have Not Hosted a Room Yet" = "Você ainda não abriu nenhuma sala";
@@ -1329,3 +1312,14 @@
 "Send" = "Enviar";
 "Don't Send" = "Não enviar";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "O mycroblog fechou inesperadamente. O relatório informa em que parte do app isso aconteceu, a mensagem de erro, o modelo do seu dispositivo e a versão do sistema. Não acrescentamos nada sobre você ou suas contas. Ele chega até nós pelo Google (Firebase Crashlytics).";
+"Keep My Edits" = "Manter minhas edições";
+"Keep Quote" = "Manter a citação";
+"Remove Quote" = "Remover a citação";
+"Remove the quote?" = "Remover a citação?";
+"The quote is removed for good when you save." = "Ao salvar, a citação será removida definitivamente.";
+"This post has changed on the server. Your edits are still on this device." = "Este post foi alterado no servidor. Suas edições continuam neste dispositivo.";
+"You cannot add it to this post again after you save." = "Depois de salvar, você não poderá adicioná-la a este post novamente.";
+"You will be notified of new posts once the request is accepted." = "Você será notificado sobre novos posts quando a solicitação for aceita.";
+"Change Mute" = "Alterar silenciamento";
+"Make It a Separate Post" = "Transformar em post separado";
+"You can follow up to %lld hashtags." = "Você pode seguir até %lld hashtags.";

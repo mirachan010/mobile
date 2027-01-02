@@ -106,14 +106,4 @@
     <string name="community_expired_help">Expirado. Escolha uma nova data ou “Nunca expira”.</string>
     <string name="community_next">Avançar</string>
     <string name="community_time">Escolher um horário</string>
-    <string name="moderation_browser">Status da conta no navegador</string>
-    <string name="moderation_refusal_help">Você pode recorrer de uma decisão que recusou um dos seus posts.</string>
-    <string name="moderation_active">Em vigor</string>
-    <string name="moderation_expired">Expirada</string>
-    <string name="moderation_state_lifted">Revogada</string>
-    <string name="moderation_pending">Em análise</string>
-    <string name="moderation_upheld">Decisão mantida</string>
-    <string name="moderation_withdrawn">Decisão revertida</string>
-    <string name="moderation_send">Enviar</string>
-    <string name="moderation_bad_id">Este não é um ID de decisão.</string>
 </resources>
