@@ -7,4 +7,9 @@
     <string name="unsent_conflict">O rascunho no servidor mudou. Salve suas edições como cópia ou descarte-as e recarregue.</string>
     <string name="unsent_gone">O original não está mais no servidor.</string>
     <string name="unsent_schedule">O horário agendado já passou ou não é aceito. Escolha outro horário.</string>
+    <string name="unsent_appeal">Recorrer</string>
+    <string name="unsent_appeal_title">Recorrer desta recusa?</string>
+    <string name="unsent_appeal_message">O recurso é feito em uma página do seu servidor. O servidor não guarda posts recusados, por isso a página pede o texto.</string>
+    <string name="unsent_appeal_copy">Copiar texto e abrir</string>
+    <string name="unsent_appeal_open">Só abrir</string>
 </resources>

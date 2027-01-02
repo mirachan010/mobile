@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.mycroblog.core.designsystem.RowDialogHost
-import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostFailure
@@ -103,12 +102,5 @@ class RefusedPostTest {
             assertEquals(listOf("https://my.example/settings/account/status/refused-posts/decision"), pages)
             assertNull(clipboard.primaryClip)
         }
-    }
-
-    @Test
-    fun anArticleIsCopiedWithItsTitleAndSummary() {
-        val article = ArticleDraft("Title", "Summary", "tag")
-        assertEquals("Title\n\nSummary\n\nBody", refusedText(PostDraft("Body", article = article)))
-        assertEquals("Title\n\nBody", refusedText(PostDraft("Body", article = article.copy(summary = ""))))
     }
 }

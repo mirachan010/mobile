@@ -19,9 +19,4 @@
     <string name="outbox_discard_title">¿Descartar esta publicación?</string>
     <string name="outbox_discard_message">Su texto y sus archivos adjuntos se eliminarán de este dispositivo.</string>
     <string name="outbox_action_failed">El servidor no aceptó esta acción.</string>
-    <string name="outbox_appeal">Apelar</string>
-    <string name="outbox_appeal_title">¿Apelar este rechazo?</string>
-    <string name="outbox_appeal_message">La apelación se hace en una página de tu servidor. El servidor no guarda las publicaciones rechazadas, así que la página te pedirá el texto.</string>
-    <string name="outbox_appeal_copy">Copiar el texto y abrir</string>
-    <string name="outbox_appeal_open">Solo abrir</string>
 </resources>

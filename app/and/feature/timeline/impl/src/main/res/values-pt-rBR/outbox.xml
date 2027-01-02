@@ -19,9 +19,4 @@
     <string name="outbox_discard_title">Descartar este post?</string>
     <string name="outbox_discard_message">O texto e os anexos são removidos deste dispositivo.</string>
     <string name="outbox_action_failed">O servidor não aceitou esta ação.</string>
-    <string name="outbox_appeal">Recorrer</string>
-    <string name="outbox_appeal_title">Recorrer desta recusa?</string>
-    <string name="outbox_appeal_message">O recurso é feito em uma página do seu servidor. O servidor não guarda posts recusados, por isso a página pede o texto.</string>
-    <string name="outbox_appeal_copy">Copiar texto e abrir</string>
-    <string name="outbox_appeal_open">Só abrir</string>
 </resources>

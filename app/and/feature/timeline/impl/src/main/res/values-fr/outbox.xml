@@ -19,9 +19,4 @@
     <string name="outbox_discard_title">Abandonner cette publication ?</string>
     <string name="outbox_discard_message">Son texte et ses pièces jointes seront supprimés de cet appareil.</string>
     <string name="outbox_action_failed">Le serveur n’a pas accepté cette action.</string>
-    <string name="outbox_appeal">Contester</string>
-    <string name="outbox_appeal_title">Contester ce refus ?</string>
-    <string name="outbox_appeal_message">La contestation se fait sur une page de votre serveur. Il ne conserve pas les publications refusées ; la page vous en demandera donc le texte.</string>
-    <string name="outbox_appeal_copy">Copier le texte et ouvrir</string>
-    <string name="outbox_appeal_open">Ouvrir seulement</string>
 </resources>

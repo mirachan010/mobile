@@ -42,8 +42,10 @@ import dev.mycroblog.core.model.EventFeed
 import dev.mycroblog.core.model.EventSection
 import dev.mycroblog.core.model.OutgoingPost
 import dev.mycroblog.core.model.PostFailure
+import dev.mycroblog.core.social.AppealDialogs
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.SocialPost
+import dev.mycroblog.core.social.appealAction
 import dev.mycroblog.feature.timeline.api.ComposeKey
 import dev.mycroblog.feature.timeline.api.MediaViewerKey
 import dev.mycroblog.feature.timeline.api.ThreadKey
@@ -64,6 +66,7 @@ internal fun EventScreen.Board(id: String) {
         if (waiting.size < before) model.refresh(feed, pulled = false)
         before = waiting.size
     }
+    AppealDialogs(reader) { post -> waiting.find { it.id == post } }
     RowDialog(DiscardQuestion) { post, close ->
         ConfirmDialog(
             title = stringResource(R.string.event_discard_title),
@@ -149,7 +152,8 @@ private fun EventScreen.WaitingPost(post: OutgoingPost, edit: () -> Unit) {
             }
             if (failed) {
                 OverflowMenu(
-                    listOf(
+                    listOfNotNull(
+                        appealAction(post),
                         MenuAction(
                             stringResource(R.string.event_discard),
                             enabled = enabled,

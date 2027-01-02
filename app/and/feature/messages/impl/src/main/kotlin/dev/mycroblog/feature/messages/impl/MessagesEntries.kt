@@ -25,6 +25,7 @@ import dev.mycroblog.core.designsystem.besideReading
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.SocialFeed
 import dev.mycroblog.core.model.SocialKind
+import dev.mycroblog.core.social.AppealDialogs
 import dev.mycroblog.core.social.EmptyFeed
 import dev.mycroblog.core.social.FeedRows
 import dev.mycroblog.core.social.SocialList
@@ -72,6 +73,7 @@ private fun Messages(
             onDismiss = { hiding = null },
         )
     }
+    AppealDialogs(reader) { id -> unsent.find { it.id == id } }
     DiscardQuestion { messages.discard(reader, it) }
     val label = stringResource(R.string.messages_new)
     SocialList(

@@ -17,9 +17,4 @@
     <string name="outbox_discard_title">Diesen Beitrag verwerfen?</string>
     <string name="outbox_discard_message">Text und Anhänge werden von diesem Gerät entfernt.</string>
     <string name="outbox_action_failed">Der Server hat diese Aktion nicht akzeptiert.</string>
-    <string name="outbox_appeal">Einspruch einlegen</string>
-    <string name="outbox_appeal_title">Einspruch gegen die Ablehnung einlegen?</string>
-    <string name="outbox_appeal_message">Den Einspruch legst du auf einer Seite deines Servers ein. Der Server speichert abgelehnte Beiträge nicht, daher fragt die Seite nach dem Text.</string>
-    <string name="outbox_appeal_copy">Text kopieren und öffnen</string>
-    <string name="outbox_appeal_open">Nur öffnen</string>
 </resources>
