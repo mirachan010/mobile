@@ -18,6 +18,9 @@ public struct DraftMedia: Sendable, Hashable, Codable, Identifiable {
         self.mimeType = mimeType
         self.description = description
     }
+
+    /// Whether it is a picture, of which a point can be set that no crop leaves out.
+    public var takesFocus: Bool { mimeType.hasPrefix("image/") }
 }
 
 /// What the composer saves on every change, independently of its scene (ADR-0008 §6).

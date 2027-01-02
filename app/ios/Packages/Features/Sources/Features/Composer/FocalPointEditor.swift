@@ -65,7 +65,9 @@ struct FocalPointEditor: View {
                     Color.clear
                         .contentShape(Rectangle())
                         .gesture(
-                            DragGesture(minimumDistance: 0).onChanged { move(to: $0.location, in: area.size) })
+                            DragGesture(minimumDistance: 0).onChanged {
+                                point = AttachmentFocus(at: $0.location, in: area.size) ?? point
+                            })
                 }
                 // Left and right are those of the picture, in every language.
                 .environment(\.layoutDirection, .leftToRight)
@@ -101,26 +103,5 @@ struct FocalPointEditor: View {
             .accessibilityHidden(true)
     }
 
-    private func move(to location: CGPoint, in size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        set(x: location.x / size.width * 2 - 1, y: 1 - location.y / size.height * 2)
-    }
-
-    private func nudge(x: Double, y: Double) { set(x: focus.x + x, y: focus.y + y) }
-
-    private func set(x: Double, y: Double) {
-        var moved = AttachmentFocus()
-        moved.x = min(1, max(-1, x))
-        moved.y = min(1, max(-1, y))
-        point = moved
-    }
-}
-
-enum FocalCrop {
-    /// How far a picture `length` long moves from the center of a `window`, so that `focus` (-1 to 1) is as near to
-    /// the center as the picture's edges allow.
-    static func offset(length: CGFloat, window: CGFloat, focus: Double) -> CGFloat {
-        let spare = max(0, (length - window) / 2)
-        return min(spare, max(-spare, -focus * length / 2))
-    }
+    private func nudge(x: Double, y: Double) { point = AttachmentFocus(x: focus.x + x, y: focus.y + y) }
 }

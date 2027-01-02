@@ -65,28 +65,26 @@ struct InteractionEditor: View {
 
     var body: some View {
         AlignedForm {
-            setting("reply", title: "Replies")
-            if draft.visibility != .direct && draft.visibility != .private {
-                setting("announce", title: "Boosts")
-                setting("quote", title: "Quotes")
+            ForEach(draft.ruledInteractions, id: \.self) { kind in
+                switch kind {
+                case .reply: setting(kind, title: "Replies")
+                case .announce: setting(kind, title: "Boosts")
+                case .quote: setting(kind, title: "Quotes")
+                }
             }
             Text("Mentioned accounts can always reply. Visibility still limits who can see the post.")
         }
         .navigationTitle("Interaction Settings")
     }
 
-    private func setting(_ kind: String, title: LocalizedStringKey) -> some View {
+    private func setting(_ kind: InteractionKind, title: LocalizedStringKey) -> some View {
         let rule = Binding<PostRule>(
             get: {
-                draft.rules[kind] ?? PostRule(automatic: .everyone)
+                draft.rules[kind.rawValue] ?? PostRule(automatic: .everyone)
             },
-            set: { value in
-                var updated = value
-                if let manual = value.manual, !value.wider.contains(manual) { updated.manual = nil }
-                draft.rules[kind] = updated
-            })
+            set: { draft.setRule($0.allowing($0.automatic), for: kind) })
         return Section(title) {
-            if draft.rules[kind] == nil {
+            if draft.rules[kind.rawValue] == nil {
                 Button("Customize Account Default") { rule.wrappedValue = PostRule(automatic: .everyone) }
             } else {
                 Picker("Automatic", selection: rule.automatic) {
@@ -98,7 +96,7 @@ struct InteractionEditor: View {
                         ForEach(rule.wrappedValue.wider, id: \.self) { Text($0.title).tag(Optional($0)) }
                     }
                 }
-                Button("Use Account Default") { draft.rules[kind] = nil }
+                Button("Use Account Default") { draft.setRule(nil, for: kind) }
             }
         }
     }
