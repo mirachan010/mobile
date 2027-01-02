@@ -9,6 +9,7 @@
     <string name="drafts_conflict">O rascunho no servidor mudou. Salve suas edições como cópia ou descarte-as e recarregue.</string>
     <string name="drafts_copy">Salvar uma cópia</string>
     <string name="drafts_cover">Adicionar imagem de capa</string>
+    <string name="attachment_cover">Capa</string>
     <string name="drafts_default">Padrão da conta</string>
     <string name="drafts_delete">Excluir</string>
     <string name="drafts_edit">Editar</string>

@@ -1,7 +1,5 @@
 # ios-platform-advisor: index
 
-How iOS, iPadOS, iPhone Duo behave.
-
 | File | Holds |
 | --- | --- |
 | `duo-and-layout.md` | Duo, size classes, windows, scenes, bars |
@@ -61,5 +59,6 @@ How iOS, iPadOS, iPhone Duo behave.
 | `urlprotocol-and-shots.md` | URLProtocol, simulator files, shot tests |
 | `paste.md` | Paste, privacy, providers |
 | `empty-states.md` | Empty states |
+| `search-focus.md` | searchable, focus |
 | `video-frames.md` | Poster frames, HDR |
 | `crashlytics.md` | Crashlytics |

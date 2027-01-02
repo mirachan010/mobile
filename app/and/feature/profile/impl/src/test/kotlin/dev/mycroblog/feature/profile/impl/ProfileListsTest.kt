@@ -2,8 +2,10 @@ package dev.mycroblog.feature.profile.impl
 
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -127,6 +129,7 @@ class ProfileListsTest {
         filter().performClick()
         tap("Without boosts")
         compose.runOnIdle { assertEquals(posts(ProfileScope.POSTS, true), lists().last()) }
+        filter().assert(hasStateDescription("Without boosts"))
         compose.runOnIdle { social.loaded.clear() }
         tap("Include replies")
         compose.runOnIdle { assertEquals(listOf(posts(ProfileScope.REPLIES, true)), lists()) }

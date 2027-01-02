@@ -9,6 +9,7 @@
     <string name="drafts_conflict">Le brouillon a changé sur le serveur. Enregistrez vos modifications dans une copie, ou abandonnez-les et rechargez.</string>
     <string name="drafts_copy">Enregistrer une copie</string>
     <string name="drafts_cover">Ajouter une image de couverture</string>
+    <string name="attachment_cover">Couverture</string>
     <string name="drafts_default">Valeur par défaut du compte</string>
     <string name="drafts_delete">Supprimer</string>
     <string name="drafts_edit">Modifier</string>

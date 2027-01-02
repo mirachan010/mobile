@@ -168,7 +168,7 @@ class EditedPostScreenTest {
     @Test
     fun theCoverThatAnArticleHasOffersNoFocusEither() {
         edit(post.copy(article = ArticleDraft("Title"), media = listOf(attached)))
-        openPicture("Photo 1")
+        openPicture("Cover")
         compose.onNode(focus).assertDoesNotExist()
     }
 

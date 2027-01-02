@@ -16,13 +16,15 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -40,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -110,6 +114,10 @@ internal fun ProfileScreen(
                         handle ?: stringResource(R.string.profile_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        // A handle reads from left to right in every language.
+                        style = LocalTextStyle.current.let {
+                            if (handle == null) it else it.copy(textDirection = TextDirection.Ltr)
+                        },
                     )
                 },
                 navigationIcon = { if (up != null) NavigateUpButton(onClick = up) },
@@ -188,12 +196,16 @@ internal fun ProfileScreen(
 private fun PostFilter(withoutBoosts: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }, enabled = enabled) {
-            Icon(
-                Icons.Outlined.FilterList,
-                stringResource(R.string.profile_filter),
-                tint = if (withoutBoosts && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-            )
+        val active = withoutBoosts && enabled
+        val state = stringResource(R.string.profile_without_boosts)
+        IconButton(
+            { open = true },
+            Modifier.semantics { if (active) stateDescription = state },
+            enabled = enabled,
+        ) {
+            BadgedBox({ if (active) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                Icon(Icons.Outlined.FilterList, stringResource(R.string.profile_filter))
+            }
         }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(

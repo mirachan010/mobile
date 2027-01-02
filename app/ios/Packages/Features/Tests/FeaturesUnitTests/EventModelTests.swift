@@ -14,6 +14,19 @@ struct EventModelTests {
         #expect(linked.runs.compactMap { $0.link?.absoluteString } == ["https://example.org/entry"])
     }
 
+    /// The text says the time itself. A format of `Text` read the time of another zone to VoiceOver.
+    @Test func anEventSaysItsTimeInTheZoneAskedFor() throws {
+        let start = try Date("2027-01-11T12:00:00Z", strategy: .iso8601)
+        let dates = EventTime(start: start)
+        let locale = Locale(identifier: "en_GB")
+        let lisbon = try #require(TimeZone(identifier: "Europe/Lisbon"))
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        #expect(dates.start(in: lisbon, locale: locale).contains("12:00"))
+        #expect(dates.end(in: lisbon, locale: locale).contains("13:00"))
+        #expect(dates.start(in: tokyo, locale: locale).contains("21:00"))
+        #expect(dates.end(in: tokyo, locale: locale).contains("22:00"))
+    }
+
     @Test func fixedDatePollAndEditsHaveDifferentValidation() {
         let now = Date.now
         let period = EventTime(start: now.addingTimeInterval(10000))

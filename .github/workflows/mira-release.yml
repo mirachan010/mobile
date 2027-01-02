@@ -114,6 +114,7 @@ jobs:
             :core:designsystem:testDebugUnitTest --tests dev.mycroblog.core.designsystem.CompactPostRowTest \
             --tests dev.mycroblog.core.designsystem.AvatarTest \
             --tests dev.mycroblog.core.designsystem.DurationDialogTest \
+            --tests dev.mycroblog.core.designsystem.RelativeTimeTest \
             --tests dev.mycroblog.core.designsystem.FloatingActionTest \
             --tests dev.mycroblog.core.designsystem.PictureSizeTest \
             --tests dev.mycroblog.core.designsystem.LinkedPageCardTest \

@@ -5,6 +5,7 @@ import UIKit
 struct ShareScreen: View {
     @Bindable var model: ShareModel
     @State private var discarding = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var textHeight: CGFloat = 108
     @ScaledMetric(relativeTo: .body) private var thumbnailSize: CGFloat = 56
 
@@ -128,7 +129,7 @@ struct ShareScreen: View {
                         .frame(minHeight: textHeight)
                         .accessibilityLabel("Post text")
                         .accessibilityIdentifier("post-text")
-                    TextField("Content warning", text: $model.input.draft.spoilerText, axis: .vertical)
+                    ShareField(title: "Content warning", text: $model.input.draft.spoilerText)
                 } footer: {
                     if let obstacle = model.input.obstacle, let reason = reason(obstacle) {
                         Text(reason)
@@ -140,13 +141,18 @@ struct ShareScreen: View {
                     Section("Media") {
                         ForEach(model.input.draft.media) { media in
                             VStack(alignment: .leading, spacing: 6) {
-                                HStack {
+                                let isLarge = dynamicTypeSize.isAccessibilitySize
+                                let layout =
+                                    isLarge
+                                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                                    : AnyLayout(HStackLayout())
+                                layout {
                                     preview(of: media)
-                                    Spacer()
+                                    if !isLarge { Spacer() }
                                     Button("Remove", role: .destructive) { model.remove(media) }
                                         .buttonStyle(.borderless)
                                 }
-                                TextField("Media description", text: description(of: media), axis: .vertical)
+                                ShareField(title: "Media description", text: description(of: media))
                                 if media.takesFocus {
                                     NavigationLink("Focal Point") {
                                         ShareFocalPoint(picture: model.previews[media.id], point: focus(of: media))
@@ -250,8 +256,7 @@ struct ShareScreen: View {
         case .tooLong: "Characters over the limit: \(-(model.input.remaining ?? 0))"
         case .descriptions: "Describe each attachment before posting."
         case .recipient: "Include each recipient’s @handle in your message."
-        case .poll: "Enter two to four distinct choices up to 50 characters each."
-        case .schedule: "Choose another time within the server scheduling window."
+        case .poll, .schedule: nil  // The section of each says it, beside what to change.
         case .unsupported: "This account cannot send the post with these settings."
         }
     }
@@ -282,6 +287,22 @@ struct ShareScreen: View {
     }
 }
 
+/// A field whose title wraps while it is empty. The prompt of a `TextField` is one line, which large text cuts off.
+private struct ShareField: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text(title).foregroundStyle(.tertiary).allowsHitTesting(false).accessibilityHidden(true)
+            }
+            TextField(title, text: $text, prompt: Text(verbatim: " "), axis: .vertical)
+                .accessibilityLabel(title)
+        }
+    }
+}
+
 private struct ShareAccountLabel: View {
     let account: SignedInAccount
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 36
@@ -291,10 +312,16 @@ private struct ShareAccountLabel: View {
             AsyncImage(url: account.avatar) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
-                Image(systemName: "person.crop.square.fill").resizable().foregroundStyle(.secondary)
+                // As in the app, the letter stands in for the picture.
+                Color(.systemGray5).overlay {
+                    Text(verbatim: initial(of: account.displayName))
+                        .font(.system(size: size * 0.45, weight: .medium))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(Circle())
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: account.displayName).font(.headline)

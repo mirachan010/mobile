@@ -29,6 +29,7 @@ struct TimelineComposerEntry: View {
             Button("Server Drafts", systemImage: "doc") { posting.browse() }
                 .labelStyle(.iconOnly)
                 .padding(.horizontal, 8)
+                .accessibilityShowsLargeContentViewer { Label("Server Drafts", systemImage: "doc") }
             Divider().padding(.vertical, 10)
             Button {
                 posting.open(nil, false)
@@ -43,9 +44,12 @@ struct TimelineComposerEntry: View {
             }
             .accessibilityLabel("New Post")
             .accessibilityValue(Text(verbatim: posting.account.address))
+            .accessibilityShowsLargeContentViewer { Label("New Post", systemImage: "square.and.pencil") }
         }
         .padding(.horizontal)
         .buttonStyle(.borderless)
+        // The height of the accessory is the system's, like that of the tabs under it.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var address: some View {

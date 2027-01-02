@@ -116,7 +116,7 @@ fun FailureState(failure: TimelineFailure, onRetry: () -> Unit, modifier: Modifi
 
 /** A failed refresh above content that is still shown. */
 @Composable
-fun FailureBanner(failure: TimelineFailure, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun FailureBanner(failure: TimelineFailure, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
         Row(
             Modifier.readingColumn().padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)
@@ -128,7 +128,7 @@ fun FailureBanner(failure: TimelineFailure, onRetry: () -> Unit, modifier: Modif
                 Modifier.weight(1f).padding(vertical = 8.dp),
                 style = MaterialTheme.typography.bodyMedium.merge(Sentence),
             )
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.state_retry)) }
+            onRetry?.let { TextButton(onClick = it) { Text(stringResource(R.string.state_retry)) } }
         }
     }
 }

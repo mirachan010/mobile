@@ -333,12 +333,19 @@ struct PostView: View {
         }
     }
 
+    /// The time beside the author, or under it at the accessibility text sizes, where it would leave the names no room.
     private var header: some View {
-        HStack(alignment: .top, spacing: 8) {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
                 authorName
                 handle
             }
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+            .truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
             time.layoutPriority(1)
         }
@@ -347,17 +354,13 @@ struct PostView: View {
     private var authorName: some View {
         RunsText(runs: item.author.displayName, textStyle: .headline)
             .font(.headline)
-            .lineLimit(1)
-            .truncationMode(.tail)
     }
 
     @ViewBuilder private var handle: some View {
         if let handle = item.author.handle {
-            Text(verbatim: handle)
+            HandleText(address: handle)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
         }
     }
 
@@ -375,7 +378,7 @@ struct PostView: View {
     }
 
     private var time: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
             HStack(spacing: 4) {
                 if let marks = commands?.marks, !marks.isEmpty { PostMarks(marks: marks) }
                 if let audience = PostAudience(post) { PostAudienceIcon(audience: audience) }

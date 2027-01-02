@@ -1342,3 +1342,5 @@
 "Change Mute" = "Cambiar el silencio";
 "Make It a Separate Post" = "Convertir en publicación independiente";
 "You can follow up to %lld hashtags." = "Puedes seguir hasta %lld etiquetas.";
+"Choose File" = "Elegir archivo";
+"Remove Content Warning" = "Quitar la advertencia de contenido";

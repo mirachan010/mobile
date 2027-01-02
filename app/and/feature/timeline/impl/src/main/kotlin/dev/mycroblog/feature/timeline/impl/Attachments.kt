@@ -141,6 +141,7 @@ internal fun Attachments(
     file: (DraftMedia) -> File?,
     describe: Boolean,
     enabled: Boolean,
+    cover: String?,
     update: (List<DraftMedia>) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -152,8 +153,9 @@ internal fun Attachments(
         items.forEachIndexed { index, media ->
             AttachmentCard(
                 media,
-                attachmentName(media.kind, index),
+                cover ?: attachmentName(media.kind, index),
                 file(media),
+                title = cover,
                 missing = describe && media.description.isBlank(),
                 enabled = enabled,
                 open = { opened = media.id },
@@ -165,7 +167,7 @@ internal fun Attachments(
     val media = items.getOrNull(index) ?: return
     AttachmentSheet(
         media,
-        attachmentName(media.kind, index),
+        cover ?: attachmentName(media.kind, index),
         file(media),
         update = { next -> update(items.toMutableList().also { it[index] = next }) },
         earlier = { update(items.moved(index, index - 1)) }.takeIf { index > 0 },
@@ -199,6 +201,7 @@ private fun AttachmentCard(
     media: DraftMedia,
     name: String,
     file: File?,
+    title: String?,
     missing: Boolean,
     enabled: Boolean,
     open: () -> Unit,
@@ -227,6 +230,19 @@ private fun AttachmentCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            title?.let {
+                Surface(
+                    Modifier.align(Alignment.TopStart).padding(8.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                ) {
+                    Text(
+                        it,
+                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
             FilledTonalIconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
                 Icon(Icons.Outlined.Close, stringResource(R.string.attachment_remove, name))

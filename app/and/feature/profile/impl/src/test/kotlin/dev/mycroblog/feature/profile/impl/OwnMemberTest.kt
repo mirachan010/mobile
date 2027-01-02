@@ -115,6 +115,8 @@ class OwnMemberTest {
         compose.onNodeWithText("This server does not allow you to add yourself to a list.", substring = true)
             .assertExists()
         compose.onNodeWithText("Follow this account to add it").assertDoesNotExist()
+        // Asking again changes nothing.
+        compose.onNodeWithText("Try again").assertDoesNotExist()
         mine.assertIsOff()
     }
 

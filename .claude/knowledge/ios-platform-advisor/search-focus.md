@@ -1,0 +1,7 @@
+# searchable and initial focus
+
+- `navigationBarDrawer(displayMode: .always)`: field below the navigation bar title, not hidden by scrolling (iOS 15+); "SwiftUI might not be able to fulfill" a placement; not deprecated in SDK 27.3 [https://developer.apple.com/documentation/swiftui/searchfieldplacement, https://developer.apple.com/documentation/swiftui/searchfieldplacement/navigationbardrawer(displaymode:), checked 2027-01-02]
+- iOS 26 default: iPhone puts searchable in the bottom toolbar (may minimize to a button), iPad at top trailing; a search-role tab turns into the field [https://developer.apple.com/videos/play/wwdc2025/323/, https://developer.apple.com/videos/play/wwdc2025/256/, checked 2027-01-02]
+- HIG: search at the bottom if there is room; top when bottom content matters; an inline field above the list it filters may be pinned [https://developer.apple.com/design/human-interface-guidelines/search-fields, checked 2027-01-02]
+- `defaultFocus` (iOS 17+) is evaluated when the window first appears and on programmatic focus relocation; the page says nothing of sheets; WWDC23 uses it for a list's last field [https://developer.apple.com/documentation/swiftui/view/defaultfocus(_:_:priority:), https://developer.apple.com/videos/play/wwdc2023/10162/, checked 2027-01-02]
+- Fixed in 27.0: FocusState set in onAppear inside a zoom-transition cover made the keyboard wait (so onAppear is a used path) [https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-27-release-notes, checked 2027-01-02]

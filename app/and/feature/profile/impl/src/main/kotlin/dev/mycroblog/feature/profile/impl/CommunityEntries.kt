@@ -9,12 +9,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Group
@@ -167,7 +167,7 @@ private fun ToolMenu(
                         modifier = Modifier.clickable { open(kind) },
                         leadingContent = { Icon(tool.icon, null) },
                         content = { Text(stringResource(tool.label)) },
-                        trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
                     )
                 }
             }
@@ -279,7 +279,7 @@ private fun listName(reader: ReaderContext, feed: SocialFeed, model: SocialViewM
 @Composable
 private fun FollowHashtag(reader: ReaderContext, feed: SocialFeed, model: SocialViewModel) {
     var entered by rememberSaveable { mutableStateOf("") }
-    val name = entered.trim().removePrefix("#")
+    val name = entered.trim()
     val form = rememberForm(model, "hashtag") { entered = "" }
     val page by remember(reader, feed) { model.observe(reader, feed) }.collectAsStateWithLifecycle()
     val full = (page?.tools?.size ?: 0) >= MAX_FOLLOWED_TAGS
@@ -293,7 +293,8 @@ private fun FollowHashtag(reader: ReaderContext, feed: SocialFeed, model: Social
     val failure = form.failure
     OutlinedTextField(
         entered,
-        { entered = it },
+        // The field shows the sign itself.
+        { entered = it.trimStart().removePrefix("#") },
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         enabled = !form.sending && !full,
         singleLine = true,

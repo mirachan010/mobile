@@ -9,6 +9,7 @@
     <string name="drafts_conflict">The server draft has changed. Save your edits as a copy or discard them and reload.</string>
     <string name="drafts_copy">Save a copy</string>
     <string name="drafts_cover">Add cover image</string>
+    <string name="attachment_cover">Cover</string>
     <string name="drafts_default">Account default</string>
     <string name="drafts_delete">Delete</string>
     <string name="drafts_edit">Edit</string>

@@ -109,7 +109,10 @@ final class AccountsFlowTests: XCTestCase {
 
     func assertShowing(_ account: Account, in app: XCUIApplication) {
         // The sheet dismisses before the selected account takes effect.
-        let selected = NSPredicate(format: "identifier == %@ AND value == %@", "switch-account", account.address)
+        // The address may be followed by a word about what is unread on another account.
+        let selected = NSPredicate(
+            format: "identifier == %@ AND (value == %@ OR value BEGINSWITH %@)", "switch-account", account.address,
+            account.address + ",")
         XCTAssertTrue(app.buttons.matching(selected).firstMatch.waitForExistence(timeout: 10))
     }
 

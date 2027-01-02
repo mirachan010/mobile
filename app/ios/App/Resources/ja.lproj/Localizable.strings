@@ -1372,3 +1372,5 @@
 "Change Mute" = "ミュートの設定を変更";
 "Make It a Separate Post" = "独立した投稿にする";
 "You can follow up to %lld hashtags." = "フォローできるハッシュタグは%lld個までです。";
+"Choose File" = "ファイルを選択";
+"Remove Content Warning" = "閲覧注意を外す";
