@@ -36,4 +36,11 @@
     <string name="language_unknown">Idioma desconhecido</string>
     <string name="form_count">%1$d / %2$d</string>
     <string name="form_clear">Limpar</string>
+    <string name="duration_custom">Outro tempo…</string>
+    <string name="duration_count">Número</string>
+    <string name="duration_minutes">Minutos</string>
+    <string name="duration_hours">Horas</string>
+    <string name="duration_days">Dias</string>
+    <string name="duration_range">%1$s – %2$s</string>
+    <string name="duration_taken">Já escolhido</string>
 </resources>

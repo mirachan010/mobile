@@ -38,4 +38,14 @@
     <!-- How many characters were typed, and how many the server takes. -->
     <string name="form_count">%1$d / %2$d</string>
     <string name="form_clear">Clear</string>
+    <!-- The entry of a menu of usual times that asks for another one. -->
+    <string name="duration_custom">Custom…</string>
+    <!-- The number of minutes, hours or days. -->
+    <string name="duration_count">Number</string>
+    <string name="duration_minutes">Minutes</string>
+    <string name="duration_hours">Hours</string>
+    <string name="duration_days">Days</string>
+    <!-- The shortest and the longest time that can be chosen, such as "5 minutes to 30 days". -->
+    <string name="duration_range">%1$s to %2$s</string>
+    <string name="duration_taken">Already chosen</string>
 </resources>
