@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Lock
@@ -243,7 +243,7 @@ private fun Notices(profile: SocialProfile, navigate: (NavKey) -> Unit, edit: ()
             ) {
                 Icon(Icons.Outlined.MoveUp, null)
                 Text(stringResource(R.string.profile_moved, details.movedHandle.orEmpty()), Modifier.weight(1f))
-                Icon(Icons.Outlined.ChevronRight, null)
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
             }
         }
     }
@@ -380,7 +380,7 @@ private fun ActivityRow(icon: ImageVector, title: String, detail: String?, onCli
         leadingContent = { Icon(icon, null) },
         content = { Text(title, style = Sentence) },
         supportingContent = detail?.let { { Text(it) } },
-        trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
     )
 }
 

@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,6 +114,10 @@ internal fun ProfileScreen(
                         handle ?: stringResource(R.string.profile_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        // A handle reads from left to right in every language.
+                        style = LocalTextStyle.current.let {
+                            if (handle == null) it else it.copy(textDirection = TextDirection.Ltr)
+                        },
                     )
                 },
                 navigationIcon = { if (up != null) NavigateUpButton(onClick = up) },
