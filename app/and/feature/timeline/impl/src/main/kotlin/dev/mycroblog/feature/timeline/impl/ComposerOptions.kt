@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mycroblog.core.designsystem.ChoiceDialog
+import dev.mycroblog.core.designsystem.ConfirmDialog
 import dev.mycroblog.core.designsystem.LanguageSheet
 import dev.mycroblog.core.designsystem.PersonRow
 import dev.mycroblog.core.designsystem.SectionHeader
@@ -144,6 +145,7 @@ internal fun AudienceButton(
 internal fun ComposerOptions(view: ComposeViewModel, draft: PostDraft, close: () -> Unit) {
     var language by rememberSaveable { mutableStateOf(false) }
     var schedule by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             if (view.mayWriteArticle) {
@@ -151,7 +153,7 @@ internal fun ComposerOptions(view: ComposeViewModel, draft: PostDraft, close: ()
                     Icons.AutoMirrored.Outlined.Article,
                     R.string.drafts_article,
                     draft.article != null,
-                ) { view.edit(draft.copy(article = if (it) ArticleDraft() else null)) }
+                ) { if (!it && draft.article?.isEmpty == false) leaving = true else view.writeArticle(it) }
             }
             if (draft.media.isNotEmpty() || draft.article != null) {
                 SwitchRow(
@@ -176,6 +178,19 @@ internal fun ComposerOptions(view: ComposeViewModel, draft: PostDraft, close: ()
                 Permissions(draft.policy) { view.edit(draft.copy(policy = it)) }
             }
         }
+    }
+    if (leaving) {
+        ConfirmDialog(
+            title = stringResource(R.string.article_leave_title),
+            message = stringResource(R.string.article_leave_message),
+            confirm = stringResource(R.string.article_leave),
+            destructive = true,
+            onConfirm = {
+                leaving = false
+                view.writeArticle(false)
+            },
+            onDismiss = { leaving = false },
+        )
     }
     if (language) {
         val first = listOfNotNull(view.language, view.defaults.language) + deviceLanguages()

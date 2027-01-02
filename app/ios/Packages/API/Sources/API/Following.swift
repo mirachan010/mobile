@@ -30,8 +30,11 @@ extension APIClient {
         }
     }
 
+    /// The hashtag `search` needs its sign: the address without it is that of the search of hashtags.
+    static func tagPath(_ name: String) -> String { HashtagName.folded(name) == "search" ? "#" + name : name }
+
     public func tagInfo(_ name: String) async throws -> TagInfo {
-        switch try await generated.getTag(path: .init(hashtag: name)) {
+        switch try await generated.getTag(path: .init(hashtag: Self.tagPath(name))) {
         case .ok(let response):
             let tag = try response.body.json
             let url = URL(string: tag.url)
@@ -61,7 +64,8 @@ extension APIClient {
 
     public func showBoosts(_ show: Bool, by account: String) async throws -> Relationship {
         // The preferences endpoint would create a follow if the account was unfollowed elsewhere.
-        guard try await relationship(account).following else { throw TimelineLoadError.notFound }
+        let known = try await relationship(account)
+        guard known.following || known.requested else { throw TimelineLoadError.notFound }
         switch try await generated.followAccount(
             path: .init(id: account),
             headers: .init(idempotencyKey: UUID().uuidString), body: .json(.init(showBoosts: show)))

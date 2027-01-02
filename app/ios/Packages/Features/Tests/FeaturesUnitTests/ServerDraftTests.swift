@@ -333,7 +333,7 @@ import Testing
     }
 
     /// Keeps a draft for each target, as the store of the app does.
-    private nonisolated final class StoringOutbox: PostOutbox {
+    nonisolated final class StoringOutbox: PostOutbox {
         private let state = Mutex<(rows: [PostDraft], sent: [PostDraft])>(([], []))
         var rows: [PostDraft] { state.withLock { $0.rows } }
         var sent: [PostDraft] { state.withLock { $0.sent } }

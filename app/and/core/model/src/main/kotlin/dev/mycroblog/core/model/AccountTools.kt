@@ -41,7 +41,13 @@ data class AccountPreferences(
     val postLanguage: String?,
     val requireDescriptions: Boolean,
     val display: DisplayOptions,
+    /** The audiences that new posts can start with. */
+    val audiences: List<PostVisibility> = defaultAudiences(singleUser = false),
 )
+
+/** The audiences that can be the default of new posts. A [singleUser] server has nobody whom a local post is for. */
+fun defaultAudiences(singleUser: Boolean): List<PostVisibility> =
+    PostVisibility.entries.filter { it != PostVisibility.DIRECT && !(singleUser && it == PostVisibility.LOCAL) }
 
 /** One change of the [AccountPreferences]. A null zone or language follows the device. */
 sealed interface PreferenceChange {

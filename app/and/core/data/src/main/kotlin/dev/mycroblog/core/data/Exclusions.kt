@@ -173,13 +173,24 @@ internal fun keeping(hidden: Set<String>, stored: List<String>, fresh: List<Stri
     return fresh.flatMap { id -> (if (id == next) above else emptyList()) + id + following[id].orEmpty() }
 }
 
-/** The settings of a mute, which only the list of the mutes tells: it ends at [until], or only when it is undone. */
+/** The settings of a mute: it ends at [until], or only when it is undone. */
 data class MuteSettings(val hidesNotifications: Boolean, val until: Long?)
 
-/** The settings of those of [relationships] that are mutes. One whose settings cannot be read is left out. */
+/** The settings of this mute, or null where the server does not tell them with the relationship. */
+internal fun Relationship.muteSettings(): MuteSettings? = mutingNotifications?.takeIf { muting == true }
+    ?.let { MuteSettings(it, mutingExpiresAt?.toEpochMilliseconds()) }
+
+/**
+ * The settings of those of [relationships] that are mutes. The list of the mutes tells those that their relationship
+ * does not. One whose settings cannot be read is left out.
+ */
 internal suspend fun AccountsClient.muteSettings(relationships: List<Relationship>): Map<String, MuteSettings> {
-    val left = relationships.filter { it.muting == true }.mapTo(mutableSetOf()) { it.id.toString() }
     val found = mutableMapOf<String, MuteSettings>()
+    val left = mutableSetOf<String>()
+    for (mute in relationships.filter { it.muting == true }) {
+        val settings = mute.muteSettings()
+        if (settings == null) left += mute.id.toString() else found[mute.id.toString()] = settings
+    }
     var cursor: String? = null
     while (left.isNotEmpty()) {
         val page = (listMutes(cursor = cursor?.let(::queryValue)) as? NetworkResult.Success)?.data ?: break
@@ -192,15 +203,18 @@ internal suspend fun AccountsClient.muteSettings(relationships: List<Relationshi
     return found
 }
 
-internal fun Relationship.toEntity(context: ReaderContext, mute: MuteSettings?, readAt: Long) = RelationshipEntity(
-    context.key,
-    id.toString(),
-    blocking == true,
-    muting == true,
-    mute?.hidesNotifications,
-    mute?.until,
-    readAt,
-)
+internal fun Relationship.toEntity(context: ReaderContext, mute: MuteSettings?, readAt: Long): RelationshipEntity {
+    val settings = muteSettings() ?: mute
+    return RelationshipEntity(
+        context.key,
+        id.toString(),
+        blocking == true,
+        muting == true,
+        settings?.hidesNotifications,
+        settings?.until,
+        readAt,
+    )
+}
 
 /**
  * The stream tells nothing of a block or a mute that ended on another device, so what the store knows is read again on

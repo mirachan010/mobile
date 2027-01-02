@@ -24,6 +24,3 @@ data class ProfileFeedKey(
     // The same feed can also be stacked over Profile. These are separate Navigation 3 content keys.
     val topLevel: Boolean = false,
 ) : NavKey
-
-@Serializable
-data object ModerationKey : NavKey

@@ -106,14 +106,4 @@
     <string name="community_expired_help">Expiré. Choisissez une nouvelle date ou « N’expire jamais ».</string>
     <string name="community_next">Suivant</string>
     <string name="community_time">Choisir une heure</string>
-    <string name="moderation_browser">État du compte dans le navigateur</string>
-    <string name="moderation_refusal_help">Vous pouvez contester une décision ayant refusé l’une de vos publications.</string>
-    <string name="moderation_active">En vigueur</string>
-    <string name="moderation_expired">Expirée</string>
-    <string name="moderation_state_lifted">Levée</string>
-    <string name="moderation_pending">En cours d’examen</string>
-    <string name="moderation_upheld">Décision maintenue</string>
-    <string name="moderation_withdrawn">Décision annulée</string>
-    <string name="moderation_send">Envoyer</string>
-    <string name="moderation_bad_id">Ceci n’est pas un ID de décision.</string>
 </resources>

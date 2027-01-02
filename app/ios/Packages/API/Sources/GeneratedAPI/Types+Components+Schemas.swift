@@ -2073,35 +2073,6 @@ extension Components {
                 case visibilities
             }
         }
-        /// An appeal of a post that the automated review refused.
-        ///
-        /// - Remark: Generated from `#/components/schemas/AppealHookDecisionRequest`.
-        package struct AppealHookDecisionRequest: Codable, Hashable, Sendable {
-            /// The text of the post the user tried to post, as plain text.
-            ///
-            /// - Remark: Generated from `#/components/schemas/AppealHookDecisionRequest/status_text`.
-            package var statusText: Swift.String
-            /// Why the moderators should let the post through, as plain text.
-            ///
-            /// - Remark: Generated from `#/components/schemas/AppealHookDecisionRequest/comment`.
-            package var comment: Swift.String?
-            /// Creates a new `AppealHookDecisionRequest`.
-            ///
-            /// - Parameters:
-            ///   - statusText: The text of the post the user tried to post, as plain text.
-            ///   - comment: Why the moderators should let the post through, as plain text.
-            package init(
-                statusText: Swift.String,
-                comment: Swift.String? = nil
-            ) {
-                self.statusText = statusText
-                self.comment = comment
-            }
-            package enum CodingKeys: String, CodingKey {
-                case statusText = "status_text"
-                case comment
-            }
-        }
         /// Where an appeal of a refused post stands: `pending` until a moderator decides it,
         /// `upheld` when the refusal stays, `overturned` when the moderator canceled it. After
         /// `overturned` the user's posts are no longer reviewed, and the user posts again: the refused
@@ -2485,25 +2456,6 @@ extension Components {
             package func encode(to encoder: any Swift.Encoder) throws {
                 try self.value1.encode(to: encoder)
                 try self.value2.encode(to: encoder)
-            }
-        }
-        /// An appeal of an action on the user's own account.
-        ///
-        /// - Remark: Generated from `#/components/schemas/AppealModerationActionRequest`.
-        package struct AppealModerationActionRequest: Codable, Hashable, Sendable {
-            /// Why the moderators should reconsider the action, as plain text.
-            ///
-            /// - Remark: Generated from `#/components/schemas/AppealModerationActionRequest/text`.
-            package var text: Swift.String
-            /// Creates a new `AppealModerationActionRequest`.
-            ///
-            /// - Parameters:
-            ///   - text: Why the moderators should reconsider the action, as plain text.
-            package init(text: Swift.String) {
-                self.text = text
-            }
-            package enum CodingKeys: String, CodingKey {
-                case text
             }
         }
         /// The server maximum of the automatic deletion of old posts: while it is on, the automatic
@@ -8444,50 +8396,6 @@ extension Components {
                 case appealable
                 case appealDeadline = "appeal_deadline"
                 case appeal
-            }
-        }
-        /// A page of the actions on the user's own account, newest first.
-        ///
-        /// - Remark: Generated from `#/components/schemas/ModerationActionPage`.
-        package struct ModerationActionPage: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/ModerationActionPage/value1`.
-            package var value1: Components.Schemas.PageInfo
-            /// - Remark: Generated from `#/components/schemas/ModerationActionPage/value2`.
-            package struct Value2Payload: Codable, Hashable, Sendable {
-                /// - Remark: Generated from `#/components/schemas/ModerationActionPage/value2/items`.
-                package var items: [Components.Schemas.ModerationAction]
-                /// Creates a new `Value2Payload`.
-                ///
-                /// - Parameters:
-                ///   - items:
-                package init(items: [Components.Schemas.ModerationAction]) {
-                    self.items = items
-                }
-                package enum CodingKeys: String, CodingKey {
-                    case items
-                }
-            }
-            /// - Remark: Generated from `#/components/schemas/ModerationActionPage/value2`.
-            package var value2: Components.Schemas.ModerationActionPage.Value2Payload
-            /// Creates a new `ModerationActionPage`.
-            ///
-            /// - Parameters:
-            ///   - value1:
-            ///   - value2:
-            package init(
-                value1: Components.Schemas.PageInfo,
-                value2: Components.Schemas.ModerationActionPage.Value2Payload
-            ) {
-                self.value1 = value1
-                self.value2 = value2
-            }
-            package init(from decoder: any Swift.Decoder) throws {
-                self.value1 = try .init(from: decoder)
-                self.value2 = try .init(from: decoder)
-            }
-            package func encode(to encoder: any Swift.Encoder) throws {
-                try self.value1.encode(to: encoder)
-                try self.value2.encode(to: encoder)
             }
         }
         /// The authenticated user's appeal of an action on their account. It never names the

@@ -20,7 +20,10 @@ data class Account(
     val emojis: List<CustomEmoji>,
     /** The account's page on its server. */
     val url: String?,
-)
+) {
+    /** Whether the account is on another server. */
+    val remote: Boolean get() = handle?.drop(1)?.contains('@') == true
+}
 
 /** A kind of media attachment. A kind this app does not know is [UNKNOWN]. */
 @Serializable

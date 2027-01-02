@@ -10,6 +10,7 @@
     <string name="post_translate_info">你的服务器可能会将文字发送给翻译服务商。每月有用量限制。</string>
     <string name="post_quoted">查看被引用的帖子</string>
     <string name="post_quotes">引用</string>
+    <string name="post_quotes_open">查看引用列表</string>
     <string name="post_revoke">撤销批准</string>
     <string name="post_revoke_question">从此引用中移除你的帖子？</string>
     <string name="post_details_empty">没有可显示的内容</string>

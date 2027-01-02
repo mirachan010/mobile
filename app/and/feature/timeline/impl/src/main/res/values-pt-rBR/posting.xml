@@ -10,10 +10,6 @@
     <string name="compose_alt_required">Adicione uma descrição a cada anexo antes de publicar.</string>
     <string name="compose_redraft">Excluir e refazer</string>
     <string name="compose_redraft_confirm">Excluir o post original e reabrir o conteúdo no editor? As respostas e reações não passarão para um novo post.</string>
-    <string name="compose_appeal">Solicitar revisão</string>
-    <string name="compose_appeal_confirm">Enviar à moderação o texto do post recusado e sua explicação?</string>
-    <string name="compose_appealed">Revisão solicitada</string>
-    <string name="compose_reason">Motivo da revisão</string>
     <string name="compose_autosaved">Rascunho salvo no servidor</string>
     <string name="compose_autosave_failed">Falha ao salvar no servidor. Seu artigo está guardado neste dispositivo.</string>
     <string name="compose_center">Centralizar prévia</string>
@@ -87,4 +83,9 @@
         <item quantity="many">%1$d de minutos</item>
         <item quantity="other">%1$d minutos</item>
     </plurals>
+    <string name="quote_remove_title">Remover a citação de vez?</string>
+    <string name="quote_remove_message">Ao salvar, este post deixa de citar o outro, e a citação não pode ser recuperada.</string>
+    <string name="article_leave_title">Transformar este artigo em post?</string>
+    <string name="article_leave_message">O título, o resumo e as hashtags são removidos. O texto e a capa continuam.</string>
+    <string name="article_leave">Transformar</string>
 </resources>

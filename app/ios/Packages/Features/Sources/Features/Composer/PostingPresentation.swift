@@ -43,7 +43,8 @@ struct PostingPresentation: ViewModifier {
             ) { model in
                 ComposerScreen(
                     model: model, client: session.social(in: model.account.context)?.client,
-                    emoji: session.emoji(of: model.account))
+                    emoji: session.emoji(of: model.account),
+                    moved: { if draftID == model.draft.id { draftTarget = $0 } })
             }
             .sheet(
                 item: $list,

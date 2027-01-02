@@ -60,9 +60,6 @@
     <string name="notice_move_blocking">你封鎖了新帳號，因此沒有跟隨它。</string>
     <string name="notice_move_blocked">新帳號封鎖了你，因此你沒有跟隨它。</string>
     <string name="notice_move_muted">你已將新帳號的伺服器靜音，因此沒有跟隨新帳號。</string>
-    <string name="notice_appeal_pending">你的申訴正在審核中。</string>
-    <string name="notice_appeal_upheld">維持原決定。</string>
-    <string name="notice_appeal_overturned">原決定已撤銷。</string>
     <string name="notice_emoji_approved">已核准</string>
     <string name="notice_emoji_rejected">已拒絕</string>
     <string name="notice_emoji_withdrawn">已撤回</string>
@@ -74,8 +71,8 @@
     <string name="notice_severed_account">有帳號遭到停權。</string>
     <string name="notice_severed_allowlist">你的伺服器現在只與已核准的伺服器連線。</string>
     <string name="notice_planned">原訂於 %1$s 發布。</string>
-    <string name="notice_until">直到 %1$s</string>
     <string name="notice_pay_by">請在 %1$s 前更新付款方式。</string>
     <string name="notice_plan_ends">%1$s 結束</string>
     <string name="notice_closes">關閉日期：%1$s</string>
+    <string name="notifications_status">帳號狀態與申訴</string>
 </resources>

@@ -60,10 +60,6 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/EventVoteFilter`.
         package typealias EventVoteFilter = Components.Schemas.EventVote
-        /// The ID of the decision.
-        ///
-        /// - Remark: Generated from `#/components/parameters/HookDecisionId`.
-        package typealias HookDecisionId = Components.Schemas.Id
         /// A key the client chooses per request, which makes the request safe to send again. Within
         /// 24 hours, a request with a key that the same sign-in of the user in the same client (an
         /// anonymous client: the same address) already sent to the operation gets the first answer

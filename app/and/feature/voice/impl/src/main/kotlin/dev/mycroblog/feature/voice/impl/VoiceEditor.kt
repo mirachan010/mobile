@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +34,7 @@ import dev.mycroblog.core.designsystem.ChoiceField
 import dev.mycroblog.core.designsystem.FailureState
 import dev.mycroblog.core.designsystem.FormField
 import dev.mycroblog.core.designsystem.FormScreen
+import dev.mycroblog.core.designsystem.LanguageSheet
 import dev.mycroblog.core.designsystem.LoadingState
 import dev.mycroblog.core.designsystem.NavigateUpButton
 import dev.mycroblog.core.designsystem.SwitchRow
@@ -184,16 +186,28 @@ private fun RoomForm(
                     { post = it },
                     singleLine = false,
                 )
-                ChoiceField(
-                    stringResource(R.string.voice_language),
-                    (listOf(model.postLanguage) + deviceLanguages()).distinct(),
-                    language,
-                    { languageName(it) },
-                    { chosen = it },
-                )
+                LanguageField(language, listOf(language, model.postLanguage) + deviceLanguages()) { chosen = it }
             }
         }
     }
+}
+
+/** The language of the opening post. It can be any, with those of [first] on top. */
+@Composable
+private fun LanguageField(language: String, first: List<String>, choose: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { open = true },
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(stringResource(R.string.voice_language), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            languageName(language),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (open) LanguageSheet(language, first, choose) { open = false }
 }
 
 /** Opens the picker of emoji, and shows the chosen one as it looks before the name. */

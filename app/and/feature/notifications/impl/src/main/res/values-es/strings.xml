@@ -74,9 +74,6 @@
     <string name="notice_move_blocking">Tienes bloqueada la cuenta nueva, así que no la sigues.</string>
     <string name="notice_move_blocked">La cuenta nueva te bloquea, así que no la sigues.</string>
     <string name="notice_move_muted">Tienes silenciado su servidor, así que no sigues a la cuenta nueva.</string>
-    <string name="notice_appeal_pending">Tu apelación está en revisión.</string>
-    <string name="notice_appeal_upheld">La decisión se mantiene.</string>
-    <string name="notice_appeal_overturned">La decisión se anuló.</string>
     <string name="notice_emoji_approved">Aprobada</string>
     <string name="notice_emoji_rejected">Rechazada</string>
     <string name="notice_emoji_withdrawn">Retirada</string>
@@ -88,8 +85,8 @@
     <string name="notice_severed_account">Se suspendió una cuenta.</string>
     <string name="notice_severed_allowlist">Ahora tu servidor solo se conecta con servidores que haya aprobado.</string>
     <string name="notice_planned">Estaba prevista para el %1$s.</string>
-    <string name="notice_until">Hasta el %1$s</string>
     <string name="notice_pay_by">Actualiza tu pago antes del %1$s.</string>
     <string name="notice_plan_ends">Termina el %1$s</string>
     <string name="notice_closes">Fecha de cierre: %1$s</string>
+    <string name="notifications_status">Estado de la cuenta y apelaciones</string>
 </resources>

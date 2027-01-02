@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -79,7 +80,7 @@ internal fun profileActions(
 
         Open.LISTS -> ProfileLists(reader, id, model, close)
 
-        Open.MUTE -> AccountMuteDialog(reader, account, model, close)
+        Open.MUTE -> AccountMuteDialog(reader, account, model, close, relation)
 
         Open.BLOCK -> ConfirmDialog(
             title = stringResource(R.string.profile_confirm, account.handle.orEmpty()),
@@ -125,7 +126,7 @@ internal fun profileActions(
                 open = Open.NOTE
             },
         )
-        if (relation.following) {
+        if (relation.following || relation.requested) {
             val label = if (relation.showBoosts) R.string.community_hide_boosts else R.string.community_show_boosts
             add(
                 MenuAction(stringResource(label), Icons.Outlined.Repeat, enabled) {
@@ -133,12 +134,18 @@ internal fun profileActions(
                 },
             )
         }
-        if (!relation.blocking) {
-            val label = if (relation.subscribed) R.string.community_unsubscribe else R.string.community_subscribe
-            val icon = if (relation.subscribed) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications
+        val subscribed = relation.subscribed || relation.subscriptionAsked
+        if (subscribed || relation.offersSubscription(account.remote)) {
+            val waits = account.remote && !relation.following
+            val label = when {
+                subscribed -> R.string.community_unsubscribe
+                waits -> R.string.community_subscribe_waiting
+                else -> R.string.community_subscribe
+            }
+            val icon = if (subscribed) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications
             add(
                 MenuAction(stringResource(label), icon, enabled) {
-                    manage(CommunityAction.Subscribe(id, !relation.subscribed))
+                    manage(CommunityAction.Subscribe(id, !subscribed, withRequest = waits && !subscribed))
                 },
             )
         }
@@ -167,6 +174,9 @@ private fun safety(
     val relation = profile.relation
     val enabled = !model.sending(reader, id)
     fun undo(kind: ActionKind) = model.act(reader, SocialAction(kind, id))
+    val change = relation?.takeIf { it.muting }?.let {
+        MenuAction(stringResource(R.string.profile_mute_change), Icons.Outlined.Tune, enabled) { open(Open.MUTE) }
+    }
     val mute = when {
         relation == null -> null
 
@@ -199,7 +209,7 @@ private fun safety(
             destructive = true,
         ) { open(Open.BLOCK) }
     }
-    return listOfNotNull(mute) + muteServerAction(reader, profile.account) + listOfNotNull(block) +
+    return listOfNotNull(change, mute) + muteServerAction(reader, profile.account) + listOfNotNull(block) +
         reportAction(reader, ReportTarget.Person(profile.account))
 }
 

@@ -67,9 +67,50 @@ public struct SavedMedia: Sendable, Hashable, Codable, Identifiable {
         self.id = id
         self.description = description
     }
+
+    /// An attachment of a published post.
+    public init(attached media: MediaAttachment) {
+        self.init(id: media.id, description: media.description ?? "")
+        fromPost = true
+        preview = media.preview
+    }
 }
 
-/// What a person can change in a draft or an article that the server has, to tell the copies of it apart.
+/// An attachment of a draft, whether the server has it or only this device.
+public enum DraftAttachment: Sendable, Hashable, Identifiable {
+    case saved(SavedMedia)
+    case staged(DraftMedia)
+
+    public var id: String {
+        switch self {
+        case .saved(let media): media.id
+        case .staged(let media): media.id
+        }
+    }
+}
+
+extension PostDraft {
+    /// The attachments as the post shows them. Those that were never moved come last, the ones of the server first.
+    public var orderedAttachments: [DraftAttachment] {
+        let all = (savedMedia ?? []).map(DraftAttachment.saved) + media.map(DraftAttachment.staged)
+        guard let attachmentOrder else { return all }
+        let places = Dictionary(
+            attachmentOrder.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        return all.enumerated()
+            .sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }
+            .map(\.element)
+    }
+
+    /// Moves the attachment `id` by `offset` places, where the post has such a place.
+    public mutating func moveAttachment(_ id: String, by offset: Int) {
+        var order = orderedAttachments.map(\.id)
+        guard let index = order.firstIndex(of: id), order.indices.contains(index + offset) else { return }
+        order.swapAt(index, index + offset)
+        attachmentOrder = order
+    }
+}
+
+/// What a person can change in a post, a draft or an article that the server has, to tell the copies of it apart.
 public struct DraftContent: Sendable, Hashable, Codable {
     let text: String
     let spoilerText: String
@@ -81,6 +122,10 @@ public struct DraftContent: Sendable, Hashable, Codable {
     let media: [DraftMedia]
     let savedMedia: [SavedMedia]
     let policy: Data?
+    /// What follows is nil in most drafts, and in all those that an earlier version of the app stored.
+    let attachmentOrder: [String]?
+    let removesQuote: Bool?
+    let removedTarget: Bool?
 
     init(_ draft: PostDraft) {
         text = draft.text
@@ -96,6 +141,10 @@ public struct DraftContent: Sendable, Hashable, Codable {
             attachment.focus = $0.focus
             return attachment
         }
+        let order = draft.orderedAttachments.map(\.id)
+        attachmentOrder = order == (draft.savedMedia ?? []).map(\.id) + draft.media.map(\.id) ? nil : order
+        removesQuote = draft.removesQuote == true ? true : nil
+        removedTarget = draft.removedTarget
         // The keys of the policy come in any order.
         policy = draft.policyJSON.map { json in
             (try? JSONSerialization.jsonObject(with: json)).flatMap {
@@ -116,6 +165,7 @@ extension PostDraft {
     public var storageTarget: String {
         if let originalTarget { return originalTarget }
         if separateDraft == true { return "separate:" + id }
+        if let editingPostID { return "post:" + editingPostID }
         if let eventID { return "board:\(eventID.utf8.count):\(eventID):" + (replyTo ?? "") }
         if let serverID { return "saved:" + serverID }
         if let editingArticleID { return "article:" + editingArticleID }
@@ -125,9 +175,15 @@ extension PostDraft {
 
     public var content: DraftContent { DraftContent(self) }
 
-    /// Whether this is a copy of a draft or an article that was opened from the server, and not one begun here.
+    /// The post or the article whose new content this is.
+    public var editedID: String? { editingPostID ?? editingArticleID }
+
+    /// Whether this changes a post or an article that is published.
+    public var isEdit: Bool { editedID != nil }
+
+    /// Whether this is a copy of what was opened from the server, and not a draft begun here.
     public var isServerCopy: Bool {
-        editingArticleID != nil || serverID.map { storageTarget == "saved:" + $0 } == true
+        isEdit || serverID.map { storageTarget == "saved:" + $0 } == true
     }
 
     /// Whether it holds something the person wrote or added. The names a reply starts with do not count.
@@ -138,7 +194,7 @@ extension PostDraft {
 
     /// Whether this copy was made from what the server has now, which is `fetched`.
     public func isBased(on fetched: PostDraft) -> Bool {
-        guard serverID == fetched.serverID, editingArticleID == fetched.editingArticleID else { return false }
+        guard serverID == fetched.serverID, editedID == fetched.editedID else { return false }
         if let serverETag, serverETag == fetched.serverETag { return true }
         return savedContent == fetched.content
     }
@@ -155,13 +211,14 @@ extension PostDraft {
         poll = fetched.poll
         media = []
         savedMedia = fetched.savedMedia
+        attachmentOrder = fetched.attachmentOrder
         policyJSON = fetched.policyJSON
-        if quoteID != fetched.quoteID {
-            quoteID = fetched.quoteID
-            quoteVisibility = nil
-            quoteIsRemote = nil
-        }
+        eventID = fetched.eventID
+        quotesPost = fetched.quotesPost
+        removesQuote = nil
+        adoptTarget(of: fetched)
         editingArticleID = fetched.editingArticleID
+        editingPostID = fetched.editingPostID
         serverID = fetched.serverID
         rebase(on: fetched)
     }
@@ -228,5 +285,7 @@ public protocol DraftService: ArticleSaving, ServerEmojiSource {
     func deleteDraft(_ id: String) async throws
     func unscheduleDraft(_ id: String) async throws
     func articleSource(_ post: Post) async throws -> PostDraft
+    /// The post `id`, which is no article, as its author edits it.
+    func postSource(_ id: String) async throws -> PostDraft
     func preview(_ draft: PostDraft) async throws -> ArticlePreview
 }

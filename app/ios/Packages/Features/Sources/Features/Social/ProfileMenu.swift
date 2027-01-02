@@ -6,7 +6,7 @@ nonisolated enum ProfileChoice: Hashable {
     case note, lists
     case boosts(Bool)
     case change(RelationshipAction)
-    case removeFollower, mute
+    case removeFollower, mute, changeMute
     case muteServer(String)
     case block, report
 }
@@ -18,6 +18,8 @@ struct ProfileMenu {
     let server: String?
     /// Whether a follow is still on its way.
     let pending: Bool
+    /// Whether the account is on another server.
+    var isRemote = false
 
     typealias Item = ActionMenuItem<ProfileChoice>
 
@@ -29,6 +31,9 @@ struct ProfileMenu {
             items.append(
                 Item(choice: .lists, title: String(localized: "Manage Lists"), symbol: "list.bullet", enabled: !pending)
             )
+        }
+        // The server keeps the choice for the follow that a request asks for.
+        if relationship.following || relationship.requested {
             items.append(
                 Item(
                     choice: .boosts(!relationship.showBoosts),
@@ -36,16 +41,24 @@ struct ProfileMenu {
                         ? String(localized: "Hide Boosts") : String(localized: "Show Boosts"),
                     enabled: !pending))
         }
-        if relationship.subscribed {
+        if relationship.subscribed || relationship.awaitsSubscription == true {
             items.append(
                 Item(
                     choice: .change(.unsubscribe), title: String(localized: "Stop Post Notifications"),
                     symbol: "bell.slash"))
-        } else if !relationship.blocking {
+        } else if let subscription {
             items.append(
-                Item(choice: .change(.subscribe), title: String(localized: "Notify Me of New Posts"), symbol: "bell"))
+                Item(choice: .change(subscription), title: String(localized: "Notify Me of New Posts"), symbol: "bell"))
         }
         return items
+    }
+
+    /// How to subscribe to the posts of the account, or nil where the server refuses it: it takes an account of another
+    /// server only with a follow.
+    private var subscription: RelationshipAction? {
+        if relationship.blocking { return nil }
+        if !isRemote || relationship.following { return .subscribe }
+        return relationship.requested ? .subscribeOnceAccepted : nil
     }
 
     private var limits: [Item] {
@@ -58,6 +71,7 @@ struct ProfileMenu {
         }
         if relationship.muting {
             items.append(Item(choice: .change(.unmute), title: String(localized: "Unmute"), symbol: "speaker.wave.2"))
+            items.append(Item(choice: .changeMute, title: String(localized: "Change Mute"), symbol: "speaker.slash"))
         } else {
             items.append(Item(choice: .mute, title: String(localized: "Mute"), symbol: "speaker.slash"))
         }

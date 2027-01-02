@@ -92,11 +92,17 @@ jobs:
             --tests dev.mycroblog.core.data.NotificationRepositoryTest \
             --tests dev.mycroblog.core.data.AccountSessionTest \
             --tests dev.mycroblog.core.data.AccountStorageTest \
+            --tests dev.mycroblog.core.data.AccountToolRepositoryTest \
+            --tests dev.mycroblog.core.data.RelationControlsTest \
+            --tests dev.mycroblog.core.data.StoredScreensTest \
             --tests dev.mycroblog.core.data.PostRepositoryTest \
             --tests dev.mycroblog.core.data.SocialListsTest \
             --tests dev.mycroblog.core.data.OutboxDeliveryTest \
             :feature:timeline:impl:testDebugUnitTest --tests dev.mycroblog.feature.timeline.impl.ComposeViewModelTest \
             --tests dev.mycroblog.feature.timeline.impl.ComposeScreenTest \
+            --tests dev.mycroblog.feature.timeline.impl.ArticleSwitchTest \
+            --tests dev.mycroblog.feature.timeline.impl.EditedPostScreenTest \
+            --tests dev.mycroblog.feature.timeline.impl.RefusedPostTest \
             --tests dev.mycroblog.feature.timeline.impl.PostMenusTest \
             --tests dev.mycroblog.feature.timeline.impl.CompactThreadTest \
             --tests dev.mycroblog.feature.timeline.impl.ComposerFunctionsTest \
@@ -111,6 +117,12 @@ jobs:
             --tests dev.mycroblog.core.designsystem.PostAudienceTest \
             :feature:notifications:impl:testDebugUnitTest --tests dev.mycroblog.feature.notifications.impl.NotificationsListTest \
             --tests dev.mycroblog.feature.notifications.impl.NotificationGroupsTest \
+            --tests dev.mycroblog.feature.notifications.impl.DecisionNoticeTest \
+            :feature:profile:impl:testDebugUnitTest --tests dev.mycroblog.feature.profile.impl.ProfileMenuTest \
+            --tests dev.mycroblog.feature.profile.impl.FollowedTagsScreenTest \
+            :feature:settings:impl:testDebugUnitTest --tests dev.mycroblog.feature.settings.impl.AccountControlsTest \
+            :feature:voice:impl:testDebugUnitTest --tests dev.mycroblog.feature.voice.impl.VoiceAnnouncementTest \
+            --tests dev.mycroblog.feature.voice.impl.VoiceEditorTest \
             :app:assembleRelease --max-workers=4
       - name: Prepare release notes (no signing secrets)
         working-directory: mobile

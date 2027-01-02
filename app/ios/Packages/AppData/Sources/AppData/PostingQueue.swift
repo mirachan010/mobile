@@ -338,7 +338,7 @@ public final class PostingQueue: PostOutbox {
         guard !post.expired(at: .now), store.account(post.context)?.needsSignIn == false else { return false }
         let page: PostPage
         if let delivery = post.draft.delivery {
-            guard post.draft.eventID == nil, post.draft.editingArticleID == nil else {
+            guard post.draft.eventID == nil, !post.draft.isEdit else {
                 throw TimelineLoadError.invalidAnswer
             }
             let id: String
@@ -360,6 +360,8 @@ public final class PostingQueue: PostOutbox {
             case .publish:
                 page = try await client.publishDraft(id, key: key)
             }
+        } else if post.draft.editingPostID != nil {
+            page = try await client.editPost(post.draft, mediaIDs: post.uploaded, key: key)
         } else if let event = post.draft.eventID {
             page = try await client.postToBoard(event, draft: post.draft, mediaIDs: post.uploaded, key: key)
         } else if post.draft.article != nil {
@@ -368,12 +370,10 @@ public final class PostingQueue: PostOutbox {
             page = try await client.createStatus(post.draft, mediaIDs: post.uploaded, key: key)
         }
         if let sync = accounts.sync(of: account) {
-            if post.draft.eventID == nil {
-                if post.draft.editingArticleID == nil {
-                    try? await sync.addOwn(page, in: post.context)
-                } else {
-                    await sync.apply(.post(page), in: post.context)
-                }
+            if post.draft.isEdit {
+                await sync.apply(.post(page), in: post.context)
+            } else if post.draft.eventID == nil {
+                try? await sync.addOwn(page, in: post.context)
             }
             if let parent = post.draft.replyTo {
                 try? await sync.addReply(page, in: post.context)

@@ -383,7 +383,7 @@ public final class ReaderSession {
         var kept = try outbox.draft(target: proposed.storageTarget, in: account.context)
         let isRead = proposed.isServerCopy && proposed.id != kept?.id
         if isRead { proposed.savedContent = proposed.content }
-        if let empty = kept, empty.id != proposed.id, empty.serverID == nil, empty.editingArticleID == nil,
+        if let empty = kept, empty.id != proposed.id, empty.serverID == nil, !empty.isEdit,
             !empty.hasContent, composers[empty.id] == nil
         {
             // Nobody wrote in it, so that the new one starts with the defaults of today.

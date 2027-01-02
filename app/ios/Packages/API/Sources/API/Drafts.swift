@@ -6,10 +6,13 @@ import OpenAPIRuntime
 
 extension PostDraft {
     package func attachments(_ ids: [String]) -> [Components.Schemas.StatusMediaItem] {
-        let existing = (savedMedia ?? []).map {
-            Components.Schemas.StatusMediaItem(id: $0.id, description: $0.description)
+        let uploaded = Dictionary(zip(media.map(\.id), ids), uniquingKeysWith: { first, _ in first })
+        return orderedAttachments.compactMap { attachment in
+            switch attachment {
+            case .saved(let media): .init(id: media.id, description: media.description)
+            case .staged(let media): uploaded[media.id].map { .init(id: $0, description: media.description) }
+            }
         }
-        return existing + zip(media, ids).map { .init(id: $1, description: $0.description) }
     }
 }
 
@@ -102,7 +105,7 @@ extension APIClient {
     }
 
     public func saveDraftVersion(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> DraftVersion {
-        guard draft.hasValidQuoteVisibility, draft.eventID == nil, draft.editingArticleID == nil,
+        guard draft.hasValidQuoteVisibility, draft.eventID == nil, !draft.isEdit,
             draft.article == nil || draft.canBeArticle, draft.media.count == mediaIDs.count,
             let visibility = Components.Schemas.Visibility(rawValue: draft.visibility.rawValue)
         else { throw TimelineLoadError.invalidAnswer }
@@ -211,6 +214,45 @@ extension APIClient {
             draft.visibility = post.visibility
             draft.savedMedia = source.cover.map { [SavedMedia($0.value1)] }
             return draft
+        case .default(let status, let response): throw Self.timelineError(status: status, response)
+        }
+    }
+
+    public func postSource(_ id: String) async throws -> PostDraft {
+        // The attachments are those of now: what a list kept of the post may be older.
+        guard let post = try await post(id: id).posts.first(where: { $0.id == id }), post.article == nil,
+            post.poll == nil, post.omittedMediaCount == 0
+        else { throw TimelineLoadError.invalidAnswer }
+        let source = try await source(id)
+        var draft = PostDraft()
+        draft.editingPostID = id
+        draft.eventID = post.eventID
+        draft.text = source.text
+        draft.spoilerText = source.warning
+        draft.language = source.language
+        draft.sensitive = post.isSensitive
+        draft.visibility = post.visibility
+        draft.quotesPost = post.quote != nil
+        draft.savedMedia = post.media.map(SavedMedia.init(attached:))
+        return draft
+    }
+
+    /// Replaces the content of a post with that of `draft`.
+    public func editPost(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> PostPage {
+        guard let id = draft.editingPostID, draft.article == nil, draft.poll == nil, draft.delivery == nil,
+            draft.media.count == mediaIDs.count
+        else { throw TimelineLoadError.invalidAnswer }
+        try await applyFocus(draft, ids: mediaIDs, key: key)
+        let request = Components.Schemas.EditStatusRequest(
+            text: draft.text, spoilerText: draft.spoilerText, sensitive: draft.marksSensitive,
+            // Without a language the server would give the post the account's default.
+            language: LanguageNames.chosen(draft.language) ?? LanguageNames.undetermined,
+            // Without the list the server could keep the attachments that were removed.
+            media: draft.attachments(mediaIDs), removeQuote: draft.removesQuote == true ? true : nil)
+        switch try await generated.editStatus(
+            path: .init(id: id), headers: .init(idempotencyKey: key), body: .json(request))
+        {
+        case .ok(let response): return PostPage(status: try response.body.json)
         case .default(let status, let response): throw Self.timelineError(status: status, response)
         }
     }

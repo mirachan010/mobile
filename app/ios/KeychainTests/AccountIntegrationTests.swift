@@ -135,8 +135,12 @@ final class AccountIntegrationTests: XCTestCase {
         func send(_ draft: PostDraft) async throws {
             try queue.save(draft, in: context)
             XCTAssertEqual(try queue.draft(replyTo: draft.replyTo, in: context), draft)
-            try queue.send(draft, in: context)
+            try await deliver(draft)
             XCTAssertNil(try queue.draft(replyTo: draft.replyTo, in: context))
+        }
+
+        func deliver(_ draft: PostDraft) async throws {
+            try queue.send(draft, in: context)
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask {
                     for try await posts in queue.observe(in: context) {
@@ -167,21 +171,64 @@ final class AccountIntegrationTests: XCTestCase {
         reply.text = "A reply with media"
         reply.spoilerText = "Test patterns"
         reply.visibility = .unlisted
-        let fixtures = [("sky.png", "image/png"), ("pattern.mp4", "video/mp4"), ("tone.mp3", "audio/mpeg")]
-        for (file, type) in fixtures {
+        func stage(_ file: String, _ type: String) async throws -> DraftMedia {
             let source = try XCTUnwrap(
                 Bundle(for: AccountIntegrationTests.self).url(
                     forResource: file, withExtension: nil, subdirectory: "posting"))
             var media = try await queue.stage(source, mimeType: type, in: context)
             media.description = file
-            reply.media.append(media)
+            return media
         }
+        let fixtures = [("sky.png", "image/png"), ("pattern.mp4", "video/mp4"), ("tone.mp3", "audio/mpeg")]
+        for (file, type) in fixtures { reply.media.append(try await stage(file, type)) }
         try await send(reply)
         let thread = try await store.thread(of: parent.id, in: context)
         let child = try XCTUnwrap(thread.items.first { $0.post.inReplyToID == parent.id })
         XCTAssertEqual(child.post.media.map(\.kind), [.image, .video, .audio])
         XCTAssertEqual(child.post.media.compactMap(\.description), fixtures.map { $0.0 })
         XCTAssertFalse(try queue.hasWork(in: context))
+
+        // The edit empties the text and the warning, and adds, removes, moves and describes attachments.
+        let client = try XCTUnwrap(manager.social(for: account)).service
+        var edit = try await client.postSource(child.id)
+        XCTAssertEqual(edit.savedMedia?.map(\.description), fixtures.map { $0.0 })
+        edit.text = ""
+        edit.spoilerText = ""
+        edit.sensitive = false
+        edit.savedMedia?.remove(at: 1)
+        edit.savedMedia?[0].description = "The sky"
+        let added = try await stage("sky.png", "image/png")
+        edit.media = [added]
+        edit.moveAttachment(added.id, by: -1)
+        edit.moveAttachment(added.id, by: -1)
+        try await deliver(edit)
+        let edited = try await client.preview(child.id).post
+        XCTAssertEqual(edited.media.map(\.kind), [.image, .image, .audio])
+        XCTAssertEqual(edited.media.compactMap(\.description), ["sky.png", "The sky", "tone.mp3"])
+        XCTAssertFalse(edited.isSensitive)
+        XCTAssertTrue(edited.content.isEmpty)
+
+        // An edit leaves the quote until it takes it away.
+        var quoting = PostDraft()
+        quoting.quoteID = parent.id
+        quoting.quoteIsRemote = false
+        quoting.quoteVisibility = .unlisted
+        quoting.text = "A quote"
+        quoting.visibility = .unlisted
+        try await deliver(quoting)
+        let newest = try await store.snapshot(of: .home, in: context)
+        let quote = try XCTUnwrap(newest.items.first).id
+        for removes in [false, true] {
+            var edit = try await client.postSource(quote)
+            XCTAssertEqual(edit.quotesPost, true)
+            edit.text = "Edited"
+            if removes { edit.removesQuote = true }
+            try await deliver(edit)
+            let post = try await client.preview(quote).post
+            XCTAssertEqual(post.content.plainText, "Edited")
+            XCTAssertEqual(post.quote == nil, removes)
+        }
+        _ = try await LocalMySignIn.changePost(token: tokens.accessToken, id: quote)
         _ = try await LocalMySignIn.changePost(token: tokens.accessToken, id: child.id)
         _ = try await LocalMySignIn.changePost(token: tokens.accessToken, id: parent.id)
     }
@@ -204,12 +251,8 @@ final class AccountIntegrationTests: XCTestCase {
             guard case .post(let item) = page.entries.first(where: { $0.id == id }) else {
                 throw LocalMySignIn.Failure("The profile did not include its new post")
             }
-            var source = try await client.source(id)
+            let source = try await client.postSource(id)
             XCTAssertEqual(source.text, "A saved post")
-            source.text = "Edited"
-            _ = try await client.changePost(item.post, action: .edit(source))
-            let edited = try await client.source(id)
-            XCTAssertEqual(edited.text, "Edited")
             _ = try await client.changePost(item.post, action: .bookmark)
             let saved = try await client.page(.bookmarks, cursor: nil)
             XCTAssertTrue(saved.entries.contains { $0.id == id })

@@ -147,14 +147,16 @@ struct SocialTests {
         #expect(transport.sent.map(\.operationID) == ["favouriteStatus", "favouriteStatus", "unfollowAccount"])
     }
 
-    @Test func editingAPartialStatusNeverDropsItsAttachments() async {
-        let transport = StubTransport(failingWith: URLError(.notConnectedToInternet))
-        let client = APIClient(origin: origin, transport: transport)
-        let post = Post(id: "post", accountID: "account", createdAt: .now, content: [], omittedMediaCount: 1)
-        let source = PostSource(text: "Edited", warning: "", language: "")
+    @Test func aPartialStatusIsNotEditedSoThatItKeepsItsAttachments() async throws {
+        let json = String(decoding: try SharedFixture.data("thread/status.json"), as: UTF8.self)
+        let partial = json.replacingOccurrences(
+            of: #""filtered": []"#, with: #""filtered": [], "omitted_media_count": 1"#)
+        let transport = StubTransport(status: .ok, contentType: "application/json", body: Data(partial.utf8))
+        let id = try #require(
+            (JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["id"] as? String)
         await #expect(throws: TimelineLoadError.invalidAnswer) {
-            try await client.changePost(post, action: .edit(source))
+            try await APIClient(origin: origin, transport: transport).postSource(id)
         }
-        #expect(transport.sent.isEmpty)
+        #expect(transport.sent.map(\.operationID) == ["getStatus"])
     }
 }

@@ -13,6 +13,8 @@ import dev.mycroblog.core.model.ArticleDraft
 import dev.mycroblog.core.model.Delivery
 import dev.mycroblog.core.model.DeliveryKind
 import dev.mycroblog.core.model.DraftAction
+import dev.mycroblog.core.model.DraftFocus
+import dev.mycroblog.core.model.DraftMedia
 import dev.mycroblog.core.model.HomeTimeline
 import dev.mycroblog.core.model.PostDraft
 import dev.mycroblog.core.model.PostFailure
@@ -36,11 +38,13 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -236,6 +240,74 @@ class OutboxDeliveryTest {
         assertTrue(posts.send(posts.enqueue(context, null, draft, delivery = Delivery(DeliveryKind.EDIT))))
         val post = checkNotNull(ThreadRepository(cache).post(context, FakeMy.id(1)).first())
         assertTrue(post.content.toString().contains("Second"))
+    }
+
+    /** The status 1, with [more] fields, as the server answers it and its source. */
+    private suspend fun sourceOf(more: String): PostDraft {
+        val status = JsonObject(my.answered(1) + Json.parseToJsonElement(more).jsonObject)
+        answers["GET /statuses/id"] = { json(status.toString()) }
+        answers["GET /statuses/id/source"] = {
+            json("""{"id":"${FakeMy.id(1)}","text":"Old","spoiler_text":"","language":"en"}""")
+        }
+        return drafts.source(context, FakeMy.id(1)).let { it.copy(editedFrom = it) }
+    }
+
+    private suspend fun edited(draft: PostDraft): JsonObject {
+        calls.clear()
+        assertTrue(posts.send(posts.enqueue(context, null, draft, delivery = Delivery(DeliveryKind.EDIT))))
+        return Json.parseToJsonElement(calls.single { it.name == "PUT /statuses/id" }.body).jsonObject
+    }
+
+    @Test
+    fun anEditTakesTheQuoteAwayOnlyWhenItsAuthorDid() = runBlocking<Unit> {
+        for (quote in listOf(
+            """{"state":"accepted","quoted_status":${FakeMy.status(2)}}""",
+            """{"state":"deleted"}""",
+        )) {
+            val source = sourceOf("""{"quote":$quote}""")
+            assertNotNull(source.quote)
+            val kept = edited(source.copy(text = "New"))
+            assertEquals("New", kept.getValue("text").jsonPrimitive.content)
+            assertNull(kept["remove_quote"])
+            assertEquals(JsonPrimitive(true), edited(source.copy(quote = null))["remove_quote"])
+        }
+        assertNull(edited(sourceOf("{}"))["remove_quote"])
+    }
+
+    @Test
+    fun anEditNeverTouchesAFileThatThePostHasButFocusesOneItAdds() = runBlocking<Unit> {
+        fun file(n: Int) = """{"id":"${FakeMy.id(n)}","type":"image","state":"ready","description":"A cat",
+            "meta":{"focus":{"x":0.0,"y":0.0}}}"""
+        val source = sourceOf("""{"media_attachments":[${file(30)}]}""")
+        val attached = source.media.single()
+        assertTrue(attached.attached)
+        answers["GET /media/id"] = { json(file(31)) }
+        answers["PATCH /media/id"] = { json(file(31)) }
+        val added = DraftMedia(FakeMy.id(31), "image", "A dog", FakeMy.id(31), DraftFocus(0.5, 0.5), DraftFocus())
+        val body = edited(source.copy(media = listOf(attached.copy(description = "A black cat"), added)))
+        assertEquals(
+            listOf(FakeMy.id(30) to "A black cat", FakeMy.id(31) to "A dog"),
+            body.getValue("media").jsonArray.map { item ->
+                item.jsonObject.let {
+                    it.getValue("id").jsonPrimitive.content to
+                        it["description"]?.jsonPrimitive?.content
+                }
+            },
+        )
+        assertEquals(1, calls.count { it.name == "PATCH /media/id" })
+    }
+
+    /** An earlier version of the app kept the id of the decision with a refused post. */
+    @Test
+    fun aRefusedPostOfAnEarlierVersionCanStillBeEditedAndSent() = runBlocking<Unit> {
+        val draft = """{"text":"Refused","language":"en","refusalId":"${FakeMy.id(7)}"}"""
+        queue.posts().insert(OutboxEntity("old", context.key, null, draft, 0, failure = PostFailure.REJECTED.name))
+        val row = posts.observe(context).first().single()
+        assertEquals(PostFailure.REJECTED to "Refused", row.failure to row.draft.text)
+        val held = checkNotNull(posts.load(context, "unsent:old"))
+        assertTrue(posts.send(posts.enqueue(context, null, held.copy(text = "Kinder"), "unsent:old")))
+        assertEquals(listOf("POST /statuses"), writes().map { it.name })
+        assertTrue(posts.observe(context).first().isEmpty())
     }
 
     @Test

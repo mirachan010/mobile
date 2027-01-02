@@ -131,6 +131,8 @@ public struct NotificationDetails: Codable, Hashable, Sendable {
     public var followersLost: Int?
     public var followingLost: Int?
     public var reference: String?
+    /// The decision of the moderators that it tells of.
+    public var decisionID: String?
 
     public init() {}
 }

@@ -91,7 +91,6 @@
     <string name="tags_explain">Votre profil affiche les hashtags que vous choisissez (maximum : %1$d).</string>
     <string name="tags_remove">Retirer #%1$s</string>
     <string name="tags_twice">Ce hashtag figure déjà sur votre profil.</string>
-    <string name="tags_wrong">Un hashtag ne contient ni espace, ni virgule, ni #.</string>
     <string name="badges_empty">Vous n’avez aucun badge</string>
     <string name="badges_explain">Choisissez les badges visibles par les autres sur votre profil.</string>
     <string name="listing_show">M’afficher dans la liste des soutiens</string>
@@ -218,4 +217,7 @@
     </plurals>
     <string name="membership_renews">Renouvellement</string>
     <string name="membership_ends">Fin</string>
+    <string name="tags_wrong">Utilisez des lettres, des chiffres et des tirets bas, avec au moins une lettre.</string>
+    <string name="tags_up">Monter #%1$s</string>
+    <string name="tags_down">Descendre #%1$s</string>
 </resources>

@@ -68,9 +68,6 @@
     <string name="notice_move_blocking">You block the new account, so you do not follow it.</string>
     <string name="notice_move_blocked">The new account blocks you, so you do not follow it.</string>
     <string name="notice_move_muted">You mute its server, so you do not follow the new account.</string>
-    <string name="notice_appeal_pending">Your appeal is under review.</string>
-    <string name="notice_appeal_upheld">The decision stands.</string>
-    <string name="notice_appeal_overturned">The decision was overturned.</string>
     <string name="notice_emoji_approved">Approved</string>
     <string name="notice_emoji_rejected">Declined</string>
     <string name="notice_emoji_withdrawn">Withdrawn</string>
@@ -82,8 +79,8 @@
     <string name="notice_severed_account">An account was suspended.</string>
     <string name="notice_severed_allowlist">Your server now connects only to servers it has approved.</string>
     <string name="notice_planned">It was planned for %1$s.</string>
-    <string name="notice_until">Until %1$s</string>
     <string name="notice_pay_by">Update your payment by %1$s.</string>
     <string name="notice_plan_ends">Ends on %1$s</string>
     <string name="notice_closes">Closing date: %1$s</string>
+    <string name="notifications_status">Account status and appeals</string>
 </resources>

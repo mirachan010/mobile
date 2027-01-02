@@ -124,6 +124,53 @@ struct SettingsTests {
         #expect(FeaturedTagsScreen.name(text, addingTo: ["cats"]) == name)
     }
 
+    @Test func theFeaturedHashtagsAreMovedAndSentInTheNewOrder() async {
+        let tools = StubTools()
+        let model = SettingsValue<[String]>()
+        await model.load { ["tea", "cats", "sky"] }
+        FeaturedTagsScreen.move([0], to: 3, in: model, using: tools)
+        #expect(model.value == ["cats", "sky", "tea"])
+        await model.settled()
+        #expect(tools.sentTags == [["cats", "sky", "tea"]])
+
+        // A row that is dropped where it was moves nothing.
+        FeaturedTagsScreen.move([1], to: 2, in: model, using: tools)
+        await model.settled()
+        #expect(tools.sentTags.count == 1)
+
+        tools.failure = Self.refusal
+        FeaturedTagsScreen.move([2], to: 0, in: model, using: tools)
+        await model.settled()
+        #expect(tools.sentTags.last == ["tea", "cats", "sky"])
+        #expect(model.value == ["cats", "sky", "tea"])
+        #expect(model.failure == "Not allowed")
+    }
+
+    /// The server takes no more followed and featured hashtags than these.
+    @Test func theListsOfHashtagsHaveTheLimitsOfTheServer() {
+        #expect(FollowedTagsScreen.limit == 100)
+        #expect(FeaturedTagsScreen.limit == 10)
+    }
+
+    @Test func nobodyElseIsLocalOnAServerOfOnePerson() {
+        for current in PostVisibility.allCases {
+            let alone = PreferenceScreen.visibilities(holding: current, singleUser: true)
+            let several = PreferenceScreen.visibilities(holding: current, singleUser: false)
+            #expect(!alone.contains(.local))
+            #expect(several.contains(.local))
+            #expect(alone == several.filter { $0 != .local })
+            #expect(several.contains(.direct) == (current == .direct))
+            #expect(Set(alone).isSuperset(of: [.public, .unlisted, .private]))
+        }
+    }
+
+    @Test func theDecisionsAreReadOnThePageOfTheServer() {
+        #expect(StubSocial.account.statusPage().absoluteString == "https://example.org/settings/account/status")
+        #expect(
+            StubSocial.account.statusPage(of: "decision").absoluteString
+                == "https://example.org/settings/account/status/decision")
+    }
+
     @Test(arguments: [
         ("example.com", "example.com"), (" @Example.com ", "example.com"), ("https://example.com/about", "example.com"),
         ("example", nil), ("a b.com", nil), ("me@example.com", nil), ("", nil),

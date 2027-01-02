@@ -24,7 +24,9 @@ struct CommunityScreen: View {
                     link(.mutes, "Muted Accounts", "speaker.slash")
                     link(.filters, "Keyword Filters", "text.magnifyingglass")
                     link(.reports, "My Reports", "flag")
-                    link(.moderation, "Moderation History", "checkmark.shield")
+                    WebRow(
+                        title: "Account Status and Appeals", symbol: "checkmark.shield", url: model.account.statusPage()
+                    )
                 }
             }
             .navigationTitle("Manage Account")
@@ -38,16 +40,7 @@ struct CommunityScreen: View {
         case .addMember(let id):
             ListMemberPicker(model: model, list: id)
         case .tags:
-            StoredList(
-                model: model, kind: .tags, empty: "No Followed Hashtags", symbol: "number",
-                load: { try await model.client.followedTags() }
-            ) { (tag: FollowedTag) in
-                NavigationLink(value: SocialRoute.hashtag(tag.name)) { EmojiText("#" + tag.name) }
-                    .swipeActions(allowsFullSwipe: false) {
-                        CommunityButton(
-                            model: model, title: "Unfollow", action: .tag(tag.name, follow: false), destructive: true)
-                    }
-            }.navigationTitle("Followed Hashtags")
+            FollowedTagsScreen(model: model)
         case .blocks:
             SocialList(model: model, feed: .blocks) { EmptyView() }.navigationTitle("Blocked Accounts")
         case .mutes:
@@ -94,7 +87,6 @@ struct CommunityScreen: View {
             ) { item in
                 AnnouncementRow(model: model, announcement: item)
             }.navigationTitle("Announcement")
-        case .moderation: ModerationScreen(model: model)
         case .reports:
             CommunityList(
                 model: model, symbol: "flag", stored: StoredRows(.reports),
@@ -107,6 +99,39 @@ struct CommunityScreen: View {
 
     private func link(_ destination: CommunityRoute, _ title: LocalizedStringKey, _ symbol: String) -> some View {
         NavigationLink(value: SocialRoute.community(destination)) { Label(title, systemImage: symbol) }
+    }
+}
+
+/// The hashtags that the reader follows. One that no post has used is followed by its name.
+struct FollowedTagsScreen: View {
+    /// How many the server takes.
+    static let limit = 100
+    let model: SocialModel
+    @State private var tags = StoredItems<FollowedTag>(.tags)
+    @State private var adding = false
+
+    var body: some View {
+        StoredList(
+            model: model, kind: .tags, empty: "No Followed Hashtags", symbol: "number", items: tags,
+            load: { try await model.client.followedTags() }
+        ) { tag in
+            NavigationLink(value: SocialRoute.hashtag(tag.name)) { EmojiText("#" + tag.name) }
+                .swipeActions(allowsFullSwipe: false) {
+                    CommunityButton(
+                        model: model, title: "Unfollow", action: .tag(tag.name, follow: false), destructive: true)
+                }
+        }
+        .navigationTitle("Followed Hashtags")
+        .toolbar {
+            Button("Follow Hashtag", systemImage: "plus") { adding = true }
+                .accessibilityIdentifier("follow-hashtag")
+        }
+        .sheet(isPresented: $adding) {
+            HashtagForm(
+                title: "Follow Hashtag", confirm: "Follow", known: tags.items.map(\.name), limit: Self.limit,
+                footer: "You can follow up to \(Self.limit) hashtags."
+            ) { try await model.perform(.tag($0, follow: true)) }
+        }
     }
 }
 
@@ -164,7 +189,8 @@ struct StoredList<Item: Codable & Equatable & Identifiable & Sendable, Row: View
 
     init(
         model: SocialModel, kind: SocialRecordKind, updates: SocialRefresh? = nil, empty: LocalizedStringKey,
-        symbol: String, load: @escaping () async throws -> [Item], @ViewBuilder row: @escaping (Item) -> Row
+        symbol: String, items: StoredItems<Item>? = nil, load: @escaping () async throws -> [Item],
+        @ViewBuilder row: @escaping (Item) -> Row
     ) {
         self.model = model
         self.kind = kind
@@ -173,7 +199,7 @@ struct StoredList<Item: Codable & Equatable & Identifiable & Sendable, Row: View
         self.symbol = symbol
         self.load = load
         self.row = row
-        _items = State(initialValue: StoredItems(kind))
+        _items = State(initialValue: items ?? StoredItems(kind))
     }
 
     var body: some View {

@@ -25,7 +25,6 @@
     <string name="account_interactions">Interaktionsanfragen</string>
     <string name="account_decisions">Meldungen und Entscheidungen</string>
     <string name="account_reports">Meine Meldungen</string>
-    <string name="account_history">Moderationsverlauf</string>
     <string name="account_close">Konto schließen</string>
     <string name="account_close_notice">Diese Aktionen betreffen %1$s auf dem Server.</string>
     <string name="account_browser_notice">Prüfe, welches Konto angemeldet ist, wenn sich der Server in deinem Browser öffnet.</string>

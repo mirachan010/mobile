@@ -98,14 +98,4 @@
     <string name="community_expired_help">Abgelaufen. Wähle ein neues Datum oder „Läuft nie ab“.</string>
     <string name="community_next">Weiter</string>
     <string name="community_time">Uhrzeit wählen</string>
-    <string name="moderation_browser">Kontostatus im Browser</string>
-    <string name="moderation_refusal_help">Du kannst Einspruch einlegen, wenn einer deiner Beiträge abgelehnt wurde.</string>
-    <string name="moderation_active">In Kraft</string>
-    <string name="moderation_expired">Abgelaufen</string>
-    <string name="moderation_state_lifted">Aufgehoben</string>
-    <string name="moderation_pending">Wird geprüft</string>
-    <string name="moderation_upheld">Entscheidung bestätigt</string>
-    <string name="moderation_withdrawn">Entscheidung aufgehoben</string>
-    <string name="moderation_send">Einreichen</string>
-    <string name="moderation_bad_id">Das ist keine Entscheidungs-ID.</string>
 </resources>

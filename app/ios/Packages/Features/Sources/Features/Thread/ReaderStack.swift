@@ -152,7 +152,8 @@ struct ReaderDetailScreen: View {
                 AccountSectionScreen(section: section, tools: tools, origin: account.origin).id(selection)
             } else if let social = session.social(in: model.context),
                 item.status?.post.filterLabel == nil,
-                (item.status == nil && item.account == nil) || item.community != nil || item.isAccountNotice
+                (item.status == nil && item.account == nil) || item.community != nil || item.isAboutDecision
+                    || item.isAccountNotice
             {
                 NotificationNotice(item: item, social: social, openPost: { navigation.push($0) }).id(selection)
             } else if let post = item.status?.post {

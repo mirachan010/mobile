@@ -26,6 +26,10 @@ final class StubSocial: SocialService {
     var serverDrafts: [String: PostDraft] = [:]
     /// The source of every article. Without one the server cannot be reached.
     var article: PostDraft?
+    /// Why a preview of a post is refused while there is no ``article``.
+    var previewFailure = TimelineLoadError.unreachable
+    /// What an edit of every post starts with. Without one the server cannot be reached.
+    var editedPost: PostDraft?
     /// The post as the server answers it to an action on it.
     var changedPost: (Post, PostAction) -> Post = { post, _ in post }
 
@@ -79,7 +83,7 @@ final class StubSocial: SocialService {
     }
 
     @MainActor func preview(_ id: String) async throws -> TimelineItem {
-        guard article != nil else { throw TimelineLoadError.unreachable }
+        guard article != nil else { throw previewFailure }
         let post = Post(id: id, accountID: "me", createdAt: .now, content: [])
         return TimelineItem(id: id, post: post, author: Self.person("me"))
     }
@@ -133,13 +137,6 @@ final class StubSocial: SocialService {
     }
     func revokeQuote(_ id: String, quoteID: String) async throws { try unused() as Void }
 
-    func moderation(cursor: String?) async throws -> ItemsPage<ModerationDecision> { try unused() }
-    func appealAction(_ id: String, text: String, key: String) async throws -> ModerationDecision { try unused() }
-    func hookAppeal(_ id: String) async throws -> AppealResult { try unused() }
-    func appealRefusal(_ id: String, post: String, comment: String, key: String) async throws -> AppealResult {
-        try unused()
-    }
-
     @MainActor func saveDraftVersion(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> DraftVersion {
         let id = draft.serverID ?? "begun"
         var stored = draft
@@ -168,6 +165,10 @@ final class StubSocial: SocialService {
     @MainActor func articleSource(_ post: Post) async throws -> PostDraft {
         guard let article else { throw TimelineLoadError.unreachable }
         return article
+    }
+    @MainActor func postSource(_ id: String) async throws -> PostDraft {
+        guard let editedPost else { throw TimelineLoadError.unreachable }
+        return editedPost
     }
     func preview(_ draft: PostDraft) async throws -> ArticlePreview { try unused() }
 }

@@ -13,15 +13,10 @@ struct PostPresenterTests {
         return TimelineItem(id: "boost-of-" + id, post: post, author: StubSocial.person("author"))
     }
 
-    @Test func aSheetAndItsTextStayWhenThePostLeavesTheList() async throws {
-        let model = StubSocial().model
+    @Test func aSheetStaysWhenThePostLeavesTheList() throws {
         let presenter = PostPresenter()
-        presenter.present(.edit, for: item("1"), open: { _ in })
+        presenter.present(.report, for: item("1"), open: { _ in })
         let opened = try #require(presenter.request)
-        let edit = try #require(opened.edit)
-        await edit.load(using: model)
-        #expect(!edit.changed)
-        edit.source.text = "Typed"
 
         // A newer record shows in the sheet, which stays the same one.
         presenter.update(item("1", favourites: 3))
@@ -31,23 +26,8 @@ struct PostPresenterTests {
         presenter.update(item("2"))
         presenter.update(nil)
         #expect(presenter.request?.item.post == item("1", favourites: 3).post)
-        #expect(presenter.request?.edit?.source.text == "Typed")
-        #expect(presenter.request?.edit?.changed == true)
         #expect(presenter.open(asSheet: true) != nil)
         #expect(presenter.open(asSheet: false) == nil)
-    }
-
-    @Test func aPostWithoutALanguageIsNotChangedByOpeningItsEditor() async {
-        let stub = StubSocial()
-        stub.sourceLanguage = "und"
-        let edit = PostEdit(postID: "1")
-        await edit.load(using: stub.model)
-        #expect(edit.source.language.isEmpty)
-        #expect(!edit.changed)
-        edit.source.language = "ja"
-        #expect(edit.changed)
-        edit.source.language = ""
-        #expect(!edit.changed)
     }
 
     @Test func thereIsOneSheetOrQuestionAtATime() {

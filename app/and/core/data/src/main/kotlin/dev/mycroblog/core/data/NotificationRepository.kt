@@ -614,16 +614,6 @@ internal fun Notification.details(): NotificationDetails {
     accountMove?.let {
         return base.copy(subject = it.target?.acct?.let { name -> "@$name" }, reason = it.outcome?.value)
     }
-    moderationAction?.let {
-        val appeal = it.appeal
-        return base.copy(
-            subject = it.kindLabel,
-            reason = appeal?.state?.value,
-            note = if (appeal == null) it.publicReason ?: it.reasonCategoryLabel else appeal.decisionReason,
-            date = it.expiresAt?.toEpochMilliseconds(),
-        )
-    }
-    hookAppeal?.let { return base.copy(reason = it.state.value) }
     // A subscriber is told of a closure with the subscription that ends by it.
     serviceClosure?.let {
         return base.copy(

@@ -5,8 +5,6 @@ import dev.mycroblog.core.model.PostingDefaults
 import dev.mycroblog.core.model.ReaderContext
 import dev.mycroblog.core.model.VoiceMediaFactory
 import java.io.IOException
-import java.lang.reflect.InvocationHandler
-import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -49,11 +47,4 @@ class VoiceEditorTest {
         }
         return language
     }
-
-    /** A dependency that the test does not expect to be asked. */
-    private inline fun <reified T> unused(): T = Proxy.newProxyInstance(
-        T::class.java.classLoader,
-        arrayOf(T::class.java),
-        InvocationHandler { _, method, _ -> error("Unexpected ${method.name}") },
-    ) as T
 }

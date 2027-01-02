@@ -1,6 +1,5 @@
 package dev.mycroblog.core.api.client
 
-import dev.mycroblog.core.api.models.AppealHookDecisionRequest
 import dev.mycroblog.core.api.models.ArticlePreview
 import dev.mycroblog.core.api.models.ArticlePreviewRequest
 import dev.mycroblog.core.api.models.CreateArticleRequest
@@ -13,7 +12,6 @@ import dev.mycroblog.core.api.models.InteractionKind
 import dev.mycroblog.core.api.models.InteractionPolicyChange
 import dev.mycroblog.core.api.models.InteractionRequest
 import dev.mycroblog.core.api.models.InteractionRequestPage
-import dev.mycroblog.core.api.models.OwnHookAppeal
 import dev.mycroblog.core.api.models.ReactToStatusRequest
 import dev.mycroblog.core.api.models.Status
 import dev.mycroblog.core.api.models.StatusContext
@@ -218,137 +216,6 @@ public class StatusesClient(
     return try {
       val response = httpClient.post(url) {
         `header`("Accept", "application/json")
-        `header`("Idempotency-Key", idempotencyKey)
-        headers {
-          apiConfiguration.customHeaders.forEach { (name, value) ->
-            remove(name)
-            append(name, value)
-          }
-        }
-      }
-
-      if (response.status.isSuccess()) {
-        NetworkResult.Success(response.body())
-      } else {
-        val errorBody = response.bodyAsText().ifBlank { null }
-        NetworkResult.Failure(NetworkError.Http(statusCode = response.status.value, statusDescription = response.status.description, body = errorBody))
-      }
-    } catch (e: ResponseException) {
-      val status = e.response.status
-      val body = runCatching { e.response.bodyAsText() }.getOrNull()?.ifBlank { null }
-      NetworkResult.Failure(NetworkError.Http(status.value, status.description, body))
-    } catch (e: IOException) {
-      NetworkResult.Failure(NetworkError.Network(e))
-    } catch (e: ContentConvertException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: NoTransformationFoundException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      NetworkResult.Failure(NetworkError.Unknown(e))
-    }
-  }
-
-  /**
-   * Show the user's appeal of a post that the automated review refused
-   * Where the user's appeal of a refused post stands: `pending` until a moderator reviews it,
-   * then `upheld` (the refusal stays) or `overturned` (the user's posts are no longer reviewed,
-   * and the user posts again). A `hook_appeal_decided` notification tells the user when it is
-   * reviewed. A decision that the user has not appealed, or that is not about the user's post,
-   * is a 404, as is an appeal no longer kept.
-   *
-   *
-   * Parameters:
-   * 	 @param id The ID of the decision, `hook_decision_id` of the refusal.
-   *
-   * Returns:
-   * 	[NetworkResult.Success] with [dev.mycroblog.core.api.models.OwnHookAppeal] if the request was successful.
-   * 	[NetworkResult.Failure] with a [NetworkError] if the request failed.
-   */
-  public suspend fun getOwnHookAppeal(id: UUID, apiConfiguration: ApiConfiguration = ApiConfiguration()): NetworkResult<OwnHookAppeal> {
-    val basePath = apiConfiguration.basePath.trimEnd('/')
-    val url = basePath + """/hook_decisions/${id}/appeal"""
-
-    return try {
-      val response = httpClient.`get`(url) {
-        `header`("Accept", "application/json")
-        headers {
-          apiConfiguration.customHeaders.forEach { (name, value) ->
-            remove(name)
-            append(name, value)
-          }
-        }
-      }
-
-      if (response.status.isSuccess()) {
-        NetworkResult.Success(response.body())
-      } else {
-        val errorBody = response.bodyAsText().ifBlank { null }
-        NetworkResult.Failure(NetworkError.Http(statusCode = response.status.value, statusDescription = response.status.description, body = errorBody))
-      }
-    } catch (e: ResponseException) {
-      val status = e.response.status
-      val body = runCatching { e.response.bodyAsText() }.getOrNull()?.ifBlank { null }
-      NetworkResult.Failure(NetworkError.Http(status.value, status.description, body))
-    } catch (e: IOException) {
-      NetworkResult.Failure(NetworkError.Network(e))
-    } catch (e: ContentConvertException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: NoTransformationFoundException) {
-      NetworkResult.Failure(NetworkError.Serialization(e))
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      NetworkResult.Failure(NetworkError.Unknown(e))
-    }
-  }
-
-  /**
-   * Appeal a post that the automated review refused
-   * Asks the moderators to let a refused post through (the 422
-   * `/api/v1/problems/status-rejected` of `POST /statuses`), once per decision and until its
-   * `appeal_deadline` (the instance's appeal window from the refusal, 180 days by default).
-   * People review it; the refused post is not stored, so the appeal sends its text. When a
-   * moderator overturns the decision, the user's posts are no longer reviewed and the user posts
-   * again. A second appeal is a 422 `/api/v1/problems/already-appealed`, an appeal after the
-   * deadline a 422 `/api/v1/problems/appeal-window-closed`, and an appeal of a decision that is
-   * not such a refusal a 422 `/api/v1/problems/not-appealable`. A `status_text` that is blank or
-   * too long, or a field that contains U+0000, is a 422 naming it. A decision that is not about
-   * the user's post is a 404.
-   *
-   *
-   * Parameters:
-   * 	 @param appealHookDecisionRequest 
-   * 	 @param id The ID of the decision.
-   * 	 @param idempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
-   * 24 hours, a request with a key that the same sign-in of the user in the same client (an
-   * anonymous client: the same address) already sent to the operation gets the first answer
-   * again instead of being carried out again. The same key with another request (another
-   * path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
-   * while the first request is still being carried out is a 409
-   * `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
-   * or 5xx the key is free, so a request sent again with it is carried out. A key longer than
-   * 256 characters, or one that is not UTF-8 without U+0000, is a 422.
-   *
-   * Returns:
-   * 	[NetworkResult.Success] with [dev.mycroblog.core.api.models.OwnHookAppeal] if the request was successful.
-   * 	[NetworkResult.Failure] with a [NetworkError] if the request failed.
-   */
-  public suspend fun appealHookDecision(
-    appealHookDecisionRequest: AppealHookDecisionRequest,
-    id: UUID,
-    idempotencyKey: String? = null,
-    apiConfiguration: ApiConfiguration = ApiConfiguration(),
-  ): NetworkResult<OwnHookAppeal> {
-    val basePath = apiConfiguration.basePath.trimEnd('/')
-    val url = basePath + """/hook_decisions/${id}/appeal"""
-
-    return try {
-      val response = httpClient.post(url) {
-        `header`("Accept", "application/json")
-        `header`("Content-Type", "application/json")
-        setBody(appealHookDecisionRequest)
         `header`("Idempotency-Key", idempotencyKey)
         headers {
           apiConfiguration.customHeaders.forEach { (name, value) ->

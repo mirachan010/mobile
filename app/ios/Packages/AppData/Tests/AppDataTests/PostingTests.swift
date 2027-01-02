@@ -73,6 +73,21 @@ struct PostingTests {
         }
     }
 
+    /// An edit says what language the post has, and a post without one is not given one by sending it again.
+    @Test func aRefusedEditWithoutALanguageKeepsNoneWhenItIsSentAgain() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try open()
+        var draft = PostDraft()
+        draft.editingPostID = "post"
+        draft.text = "Again"
+        draft.language = "und"
+        let key = try #require(try store.save(draft, in: account.context, sending: true))
+        try store.update(key) { $0.failed(TimelineLoadError.problem(title: "Rejected", status: 422), now: .now) }
+        let again = try #require(try store.retry(draft.id, in: account.context))
+        let sent = try store.writer.read { try StoredPost.read($0, where: "sendKey = ?", [again]).first }
+        #expect(sent?.draft == draft)
+    }
+
     @Test func aRejectedSendBecomesAnIndependentDraftWithItsMedia() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = try open()

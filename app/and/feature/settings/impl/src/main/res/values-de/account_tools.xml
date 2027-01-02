@@ -91,7 +91,6 @@
     <string name="tags_explain">Dein Profil zeigt die Hashtags, die du auswählst, höchstens %1$d.</string>
     <string name="tags_remove">#%1$s entfernen</string>
     <string name="tags_twice">Dieser Hashtag ist schon in deinem Profil.</string>
-    <string name="tags_wrong">Ein Hashtag enthält keine Leerzeichen, Kommas oder #.</string>
     <string name="badges_empty">Du hast keine Abzeichen</string>
     <string name="badges_explain">Wähle aus, welche Abzeichen andere in deinem Profil sehen.</string>
     <string name="listing_show">Mich in der Liste der Unterstützenden zeigen</string>
@@ -211,4 +210,7 @@
     </plurals>
     <string name="membership_renews">Verlängert sich am</string>
     <string name="membership_ends">Endet am</string>
+    <string name="tags_wrong">Nur Buchstaben, Ziffern und Unterstriche, mit mindestens einem Buchstaben.</string>
+    <string name="tags_up">#%1$s nach oben</string>
+    <string name="tags_down">#%1$s nach unten</string>
 </resources>

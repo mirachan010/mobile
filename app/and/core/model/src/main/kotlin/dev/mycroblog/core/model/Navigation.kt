@@ -19,6 +19,8 @@ data class ServerNavigation(
     val tips: Boolean,
     val supporters: Boolean,
     val funding: FundingProgress?,
+    /** Whether the server is the home of its operator alone. */
+    val singleUser: Boolean = false,
 )
 
 @Serializable

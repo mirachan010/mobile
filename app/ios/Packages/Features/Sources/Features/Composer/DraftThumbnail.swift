@@ -12,12 +12,14 @@ struct DraftThumbnail: View {
 
         /// The first attachment of `draft`, in the order the post shows them.
         init?(first draft: PostDraft) {
-            if let saved = draft.savedMedia?.first {
-                self = .server(saved)
-            } else if let media = draft.media.first {
-                self = .staged(media)
-            } else {
-                return nil
+            guard let first = draft.orderedAttachments.first else { return nil }
+            self.init(first)
+        }
+
+        init(_ attachment: DraftAttachment) {
+            switch attachment {
+            case .saved(let media): self = .server(media)
+            case .staged(let media): self = .staged(media)
             }
         }
 

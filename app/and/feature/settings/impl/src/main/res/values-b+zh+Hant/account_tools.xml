@@ -91,7 +91,6 @@
     <string name="tags_explain">你的個人檔案會顯示你選擇的主題標籤，最多 %1$d 個。</string>
     <string name="tags_remove">移除 #%1$s</string>
     <string name="tags_twice">這個主題標籤已在你的個人檔案上。</string>
-    <string name="tags_wrong">主題標籤不能包含空格、逗號或 #。</string>
     <string name="badges_empty">你沒有徽章</string>
     <string name="badges_explain">選擇要在個人檔案上讓其他人看到的徽章。</string>
     <string name="listing_show">在贊助者名單中顯示我</string>
@@ -204,4 +203,7 @@
     </plurals>
     <string name="membership_renews">續訂日期</string>
     <string name="membership_ends">結束日期</string>
+    <string name="tags_wrong">只能使用文字、數字和底線，且至少包含一個文字。</string>
+    <string name="tags_up">將「#%1$s」上移</string>
+    <string name="tags_down">將「#%1$s」下移</string>
 </resources>

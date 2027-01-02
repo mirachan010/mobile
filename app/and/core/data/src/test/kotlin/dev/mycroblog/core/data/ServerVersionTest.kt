@@ -121,7 +121,7 @@ class ServerVersionTest {
     private val tools by lazy { AccountToolRepository(engine, accounts) }
     private val composer by lazy { ComposerRepository(accounts, engine) }
     private val events by lazy { EventRepository(engine, database, accounts) }
-    private val moderation by lazy { ModerationRepository(engine, accounts, database) }
+    private val reports by lazy { ReportRepository(engine, accounts) }
     private val notifications by lazy { NotificationRepository(engine, database, accounts, timelines) }
     private val social by lazy { SocialRepository(engine, database, accounts, timelines, notifications) }
     private val queue = Room.inMemoryDatabaseBuilder<OutboxDatabase>().setDriver(BundledSQLiteDriver()).build()
@@ -231,11 +231,8 @@ class ServerVersionTest {
             drafts.get(context, ID)
         }
         put("how an article looks") { drafts.preview(context, PostDraft()) }
-        put("the decisions of the moderators") { moderation.loadHistory(context, false) }
-        put("an appeal") { moderation.appeal(context, ID, "a", "k") }
-        put("the appeal of a refusal") { moderation.current(context, ID) }
         put("a report") {
-            moderation.submit(context, ReportDraft(ReportTarget.Person(someone)), "k")
+            reports.submit(context, ReportDraft(ReportTarget.Person(someone)), "k")
         }
         for (section in EventSection.entries) {
             put("the $section of events") { loaded(events.load(context, EventFeed(section, ID, ID))) }

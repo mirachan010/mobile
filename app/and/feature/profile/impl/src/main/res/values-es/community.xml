@@ -69,4 +69,8 @@
     <string name="community_open_room">Abrir sala de voz</string>
     <string name="community_open_event">Abrir evento</string>
     <string name="community_favourites">Favoritos</string>
+    <string name="community_close">Cerrar</string>
+    <string name="community_tag_hint">Puedes seguir una etiqueta que aún no se ha usado en ninguna publicación.</string>
+    <string name="community_tag_wrong">Usa letras, números y guiones bajos, con al menos una letra.</string>
+    <string name="community_tags_full">El límite de etiquetas seguidas es %1$d. Deja de seguir una para seguir otra.</string>
 </resources>

@@ -67,9 +67,6 @@
     <string name="notice_move_blocking">Du blockierst das neue Konto und folgst ihm deshalb nicht.</string>
     <string name="notice_move_blocked">Das neue Konto blockiert dich, deshalb folgst du ihm nicht.</string>
     <string name="notice_move_muted">Du hast den Server des neuen Kontos stummgeschaltet und folgst ihm deshalb nicht.</string>
-    <string name="notice_appeal_pending">Dein Einspruch wird geprüft.</string>
-    <string name="notice_appeal_upheld">Die Entscheidung bleibt bestehen.</string>
-    <string name="notice_appeal_overturned">Die Entscheidung wurde aufgehoben.</string>
     <string name="notice_emoji_approved">Genehmigt</string>
     <string name="notice_emoji_rejected">Abgelehnt</string>
     <string name="notice_emoji_withdrawn">Zurückgezogen</string>
@@ -81,8 +78,8 @@
     <string name="notice_severed_account">Ein Konto wurde gesperrt.</string>
     <string name="notice_severed_allowlist">Dein Server verbindet sich nur noch mit Servern, die er genehmigt hat.</string>
     <string name="notice_planned">Geplant war: %1$s</string>
-    <string name="notice_until">Bis %1$s</string>
     <string name="notice_pay_by">Aktualisiere deine Zahlung bis %1$s.</string>
     <string name="notice_plan_ends">Endet am %1$s</string>
     <string name="notice_closes">Schließung: %1$s</string>
+    <string name="notifications_status">Kontostatus und Einsprüche</string>
 </resources>

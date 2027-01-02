@@ -84,7 +84,7 @@ private fun StatusMediaItem.model() = DraftMedia(id.toString(), "media", descrip
 
 /** The cover of an article as a draft holds it, with the picture that [status] shows of it. */
 internal fun ArticleSource.cover(status: Status): List<DraftMedia> =
-    listOfNotNull(cover?.model()?.copy(preview = status.article?.cover?.previewUrl?.toString()))
+    listOfNotNull(cover?.model()?.copy(preview = status.article?.cover?.previewUrl?.toString(), attached = true))
 
 internal fun Draft.model(etag: String? = null): ServerDraft {
     val data = PostDraft(
@@ -109,7 +109,7 @@ internal fun Draft.model(etag: String? = null): ServerDraft {
     )
 }
 
-/** A medium the server already has, as an editor starts from it. */
+/** A medium of a post, as an editor of that post or of a new one in its place starts from it. */
 internal fun MediaAttachment.draft(): DraftMedia {
     val focus = meta.focus.let { DraftFocus(it.x, it.y) }
     return DraftMedia(
@@ -120,6 +120,7 @@ internal fun MediaAttachment.draft(): DraftMedia {
         focus,
         focus,
         previewUrl?.toString(),
+        attached = true,
     )
 }
 
@@ -391,6 +392,7 @@ class DraftRepository @Inject constructor(
                 article.cover(current)
             },
             editedPostId = id,
+            quote = current.toTimelinePost().post.quote.takeIf { article == null },
         )
     }
 

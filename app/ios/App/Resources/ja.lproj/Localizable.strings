@@ -136,9 +136,6 @@
 "Anyone can see this post. It stays off public timelines." = "誰でも閲覧できます。公開タイムラインには表示されません。";
 "App Language in iOS Settings" = "iOSの設定でアプリの言語を変更";
 "App Settings" = "アプリ設定";
-"Appeal by %@" = "異議申し立て期限：%@";
-"Appeal · %@" = "異議申し立て · %@";
-"Appeal" = "異議申し立て";
 "Appearance" = "外観";
 "Applies to every account on this device. The app itself still lists all notifications." = "このデバイスのすべてのアカウントに適用されます。アプリ内の一覧にはすべての通知が表示されます。";
 "Apply To" = "適用先";
@@ -241,7 +238,6 @@
 "Closure date" = "終了日";
 "Co-host" = "共同ホスト";
 "Collapse Group" = "グループを折りたたむ";
-"Comment (optional)" = "コメント（任意）";
 "Confirm Date" = "日程を確定";
 "Confirmed" = "確定済み";
 "Connected Apps" = "連携アプリ";
@@ -304,7 +300,6 @@
 "Date Poll Open" = "日程投票を受付中";
 "Date Poll" = "日程投票";
 "Deactivate Account" = "アカウントを無効化";
-"Decided %@" = "決定日：%@";
 "Decision Overturned" = "措置を取り消し";
 "Decision Upheld" = "措置を維持";
 "Decline this request?" = "このリクエストを拒否しますか？";
@@ -449,7 +444,6 @@
 "Illegal Content" = "違法なコンテンツ";
 "Image" = "画像";
 "Import Data" = "データを読み込む";
-"In Effect" = "措置中";
 "In Person" = "現地開催";
 "In the App" = "アプリ内";
 "In the Room" = "参加中";
@@ -486,8 +480,6 @@
 "Leave the current room and join this one muted?" = "現在のルームを退出し、マイクをオフにしてこのルームに参加しますか？";
 "Leave your current room before joining another." = "別のルームに参加するには、現在のルームから退出してください。";
 "Leave" = "退出";
-"Lifted %@" = "%@に解除";
-"Lifted" = "解除済み";
 "Light" = "ライト";
 "Limited accounts" = "制限中のアカウント";
 "Link previews" = "リンクのプレビュー";
@@ -549,8 +541,6 @@
 "Microphone off" = "マイクがオフ";
 "Microphone on" = "マイクがオン";
 "Migration" = "アカウント移行";
-"Moderated Post %lld" = "対象の投稿%lld";
-"Moderation History" = "モデレーション履歴";
 "Moderation appeals" = "モデレーションへの異議申し立て";
 "Moderation notices" = "モデレーションに関するお知らせ";
 "Moderation" = "モデレーション";
@@ -703,7 +693,6 @@
 "Organizers" = "主催者";
 "Organizing" = "主催";
 "Original post unavailable. This is a new post." = "元の投稿を表示できないため、新規投稿になります。";
-"Original post" = "元の投稿";
 "Other" = "その他";
 "Outbox" = "送信トレイ";
 "Page links to this profile" = "リンク先にこのプロフィールへのリンクあり";
@@ -783,12 +772,10 @@
 "Read" = "既読";
 "Reading" = "タイムラインの表示";
 "Reason (optional)" = "理由（任意）";
-"Reason for appeal" = "異議申し立ての理由";
 "Reason" = "理由";
 "Reconnecting…" = "再接続中…";
 "Reduce" = "減らす";
 "Reference" = "参照";
-"Refused Post" = "拒否された投稿";
 "Reject" = "拒否";
 "Rejected" = "却下";
 "Remove Bookmark" = "ブックマークを解除";
@@ -954,10 +941,7 @@
 "Stop Post Notifications" = "投稿の通知を停止";
 "Stop Sending" = "送信を中止";
 "Stop notifications about new posts from %@?" = "%@の新着投稿の通知を解除しますか？";
-"Submit Appeal" = "異議申し立てを送信";
-"Submit this appeal?" = "この異議申し立てを送信しますか？";
 "Submit" = "送信";
-"Submitted %@" = "%@に送信";
 "Subscriptions" = "投稿の通知を受け取るアカウント";
 "Suggest my account and match partial names in search" = "自分のアカウントをおすすめに表示し、名前の部分一致で検索できるようにする";
 "Suggested Accounts" = "おすすめのアカウント";
@@ -1122,6 +1106,7 @@
 "View Profile" = "プロフィールを表示";
 "View Quoted Post from Muted Account" = "ミュート中のアカウントの引用元を表示";
 "View Quoted Post from Muted Domain" = "ミュート中のドメインの引用元を表示";
+"View Quotes" = "引用の一覧";
 "View Quoted Post" = "引用元の投稿を表示";
 "View Related Post" = "関連する投稿を表示";
 "Visibility" = "公開範囲";
@@ -1171,9 +1156,7 @@
 "You are the host" = "あなたはホストです";
 "You block the new account, so you still follow the old one." = "引っ越し先をブロックしているため、元のアカウントのフォローを続けています。";
 "You can add only accounts you follow." = "追加できるのはフォロー中のアカウントだけです。";
-"You can appeal once. Moderators will receive the text you submit." = "異議申し立ては1回のみ可能です。送信した内容はモデレーターに届きます。";
 "You can no longer attend an event" = "イベントに参加できなくなりました";
-"You can post again. The original post was not published." = "再び投稿できるようになりました。元の投稿は公開されていません。";
 "You don’t follow this account." = "フォローしていないアカウントです。";
 "You have no badges." = "バッジはありません。";
 "You Have Not Hosted a Room Yet" = "まだルームを開いたことがありません";
@@ -1359,3 +1342,14 @@
 "Send" = "送る";
 "Don't Send" = "送らない";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblogが予期せず終了しました。記録には、アプリのどこで起きたか、エラーの内容、端末の機種、OSのバージョンが入ります。あなたやアカウントの情報は付け加えません。記録はGoogle（Firebase Crashlytics）を通して私たちに届きます。";
+"Keep My Edits" = "自分の編集を残す";
+"Keep Quote" = "引用を残す";
+"Remove Quote" = "引用を外す";
+"Remove the quote?" = "引用を外しますか？";
+"The quote is removed for good when you save." = "保存すると引用が外れ、元に戻せません。";
+"This post has changed on the server. Your edits are still on this device." = "サーバーの投稿が変更されています。編集中の内容はこのデバイスに残っています。";
+"You cannot add it to this post again after you save." = "保存したあとは、この投稿に引用を付け直せません。";
+"You will be notified of new posts once the request is accepted." = "リクエストが承認されると、新しい投稿の通知が始まります。";
+"Change Mute" = "ミュートの設定を変更";
+"Make It a Separate Post" = "独立した投稿にする";
+"You can follow up to %lld hashtags." = "フォローできるハッシュタグは%lld個までです。";

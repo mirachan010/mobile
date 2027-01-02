@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -211,7 +212,11 @@ private fun aboutActions(
         add(MenuAction(stringResource(R.string.post_unreact, reaction), onClick = unreact))
     }
     if (own && post.eventId == null) {
-        add(MenuAction(stringResource(R.string.post_quotes), Icons.Outlined.FormatQuote) { detail(PostDetail.QUOTES) })
+        add(
+            MenuAction(stringResource(R.string.post_quotes_open), Icons.AutoMirrored.Outlined.FormatListBulleted) {
+                detail(PostDetail.QUOTES)
+            },
+        )
     }
 }
 

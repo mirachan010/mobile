@@ -69,4 +69,8 @@
     <string name="community_open_room">Open voice room</string>
     <string name="community_open_event">Open event</string>
     <string name="community_favourites">Favourites</string>
+    <string name="community_close">Close</string>
+    <string name="community_tag_hint">You can follow a hashtag that no post has used yet.</string>
+    <string name="community_tag_wrong">Use letters, digits and underscores, with at least one letter.</string>
+    <string name="community_tags_full">The limit of followed hashtags is %1$d. Unfollow one to follow another.</string>
 </resources>

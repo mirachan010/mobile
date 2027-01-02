@@ -151,7 +151,9 @@ struct ProfileScreen: View {
             if waiting == nil { Task { await person.load() } }
         }
         .sheet(isPresented: $choosingMute) {
-            AccountMuteSheet(handle: title, apply: change)
+            AccountMuteSheet(
+                handle: title, change: relationship?.muting == true ? MuteChange(relationship?.mute) : nil,
+                apply: change)
         }
         .modifier(MuteServerConfirmation(model: model, host: $mutedHost))
         .confirmationDialog("Block this account?", isPresented: $blocking) {
@@ -257,6 +259,12 @@ struct ProfileScreen: View {
         }
     }
 
+    /// Whether the profile has the button that follows the account, or ends the follow or the request for one. An
+    /// account that has moved can only be left.
+    static func offersFollow(following: Bool, restricted: Bool, details: ProfileDetails) -> Bool {
+        !details.unavailable && (following || (!restricted && details.moved == nil))
+    }
+
     @ViewBuilder private func controls(_ relationship: Relationship) -> some View {
         let pending = model.pending(.follow(id, enabled: true))
         let following = pending?.enabled ?? (relationship.following || relationship.requested)
@@ -264,9 +272,13 @@ struct ProfileScreen: View {
         if restricted && !following { Text("This server does not allow following remote accounts.").font(.caption) }
         if relationship.followsYou { Text("Follows you").font(.caption).foregroundStyle(.secondary) }
         if relationship.requested { Text("Follow request pending").font(.caption) }
+        if relationship.requested, relationship.awaitsSubscription == true {
+            Text("You will be notified of new posts once the request is accepted.").font(.caption).foregroundStyle(
+                .secondary)
+        }
         HStack {
-            if (following || !restricted) && !relationship.blocking && profile?.details.unavailable == false
-                && profile?.details.moved == nil
+            if !relationship.blocking, let details = profile?.details,
+                Self.offersFollow(following: following, restricted: restricted, details: details)
             {
                 Button {
                     if relationship.following { unfollowing = true } else { change(following ? .unfollow : .follow) }
@@ -291,7 +303,7 @@ struct ProfileScreen: View {
                 label: String(localized: "More"), symbol: "ellipsis.circle",
                 groups: ProfileMenu(
                     relationship: relationship, server: model.mutesServers ? profile?.account.server : nil,
-                    pending: pending != nil
+                    pending: pending != nil, isRemote: profile?.account.isRemote == true
                 ).groups
             ) { choose($0) }
             .frame(width: max(targetSize, 44), height: max(targetSize, 44))
@@ -313,7 +325,7 @@ struct ProfileScreen: View {
             }
         case .change(let action): change(action)
         case .removeFollower: removingFollower = true
-        case .mute: choosingMute = true
+        case .mute, .changeMute: choosingMute = true
         case .muteServer(let server): mutedHost = server
         case .block: blocking = true
         case .report: reporting = true
