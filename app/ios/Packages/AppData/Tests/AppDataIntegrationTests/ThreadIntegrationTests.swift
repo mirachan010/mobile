@@ -20,11 +20,15 @@ final class ThreadIntegrationTests: XCTestCase {
     func testAPostWithRepliesShowsItsThread() async throws {
         try await sync.refresh(.local, in: context)
         let timeline = try await store.snapshot(of: .local, in: context)
-        let item = try XCTUnwrap(
-            timeline.items.first { $0.post.counts.replies > 0 },
-            "no post of the local timeline of the local my has replies"
-        )
-        let expected = try await APIClient(origin: LocalMy.origin()).context(of: item.post.id)
+        let client = APIClient(origin: try LocalMy.origin())
+        // The thread of the seed has a reply to a reply. Whatever else was posted since may have a flat one.
+        var nested: (item: TimelineItem, expected: ThreadContext)?
+        for item in timeline.items where nested == nil && item.post.counts.replies > 0 {
+            let read = try await client.context(of: item.post.id)
+            if read.descendantIDs.count > item.post.counts.replies { nested = (item, read) }
+        }
+        let (item, expected) = try XCTUnwrap(
+            nested, "no post of the local timeline of the local my has a reply to a reply")
 
         try await sync.refreshThread(of: item.post.id, in: context)
 
