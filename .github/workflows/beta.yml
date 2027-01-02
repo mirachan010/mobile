@@ -181,3 +181,30 @@ jobs:
           retention-days: 90
           path: mobile/app/and/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
+
+  # Firebase does not tell which builds went to the external testers, so the run that sent one posts it. The stores are
+  # read by the Announce workflow.
+  announce:
+    needs: package
+    if: inputs.platform == 'android' && inputs.destination == 'external' && vars.ANNOUNCE_CLIENT_ID != ''
+    environment: announce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: mycroblog
+        uses: mycroblog/auth-action@7c2a2cbb9180e05ea29cce6fe712a50c72fb06c1 # v1.0.0
+        with:
+          server: https://mycroblog.com
+          client-id: ${{ vars.ANNOUNCE_CLIENT_ID }}
+      - uses: mycroblog/script-action@100c6fe667753565316d5ca99baee7203ae7ea2f # v0.5.5
+        env:
+          BUILD: ${{ inputs.build_number }}
+        with:
+          server: https://mycroblog.com
+          access-token: ${{ steps.mycroblog.outputs.access-token }}
+          script: |
+            const states = [{ track: "firebase-external", build: Number(process.env.BUILD), event: "released" }];
+            await require("./tools/announce/posts.mjs").announce({ my, mykit, states });
