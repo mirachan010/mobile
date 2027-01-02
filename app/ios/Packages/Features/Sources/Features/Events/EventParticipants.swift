@@ -218,10 +218,13 @@ private struct EventCandidateSection: View {
     @State private var confirming = false
     @State private var withdrawing = false
 
-    private var day: Date.FormatStyle {
-        var style = Date.FormatStyle.dateTime.month().day().weekday().hour().minute()
-        style.timeZone = TimeZone(identifier: zone) ?? .current
-        return style
+    @Environment(\.locale) private var locale
+
+    /// The start in the time zone of the event, which a format of `Text` would not keep.
+    private var day: String {
+        candidate.dates.start.formatted(
+            Date.FormatStyle(locale: locale, timeZone: TimeZone(identifier: zone) ?? .current)
+                .month().day().weekday().hour().minute())
     }
 
     var body: some View {
@@ -263,7 +266,7 @@ private struct EventCandidateSection: View {
                         ) {
                             Button("Withdraw Date", role: .destructive) { detail.submit(.withdraw(candidate.id)) }
                         } message: {
-                            Text("\(candidate.dates.start, format: day) and the votes for it will be removed.")
+                            Text("\(day) and the votes for it will be removed.")
                         }
                 }
             }
