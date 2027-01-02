@@ -19,9 +19,14 @@ final class StubTransport: ClientTransport, @unchecked Sendable {
 
     private let lock = NSLock()
     private var sentRequests: [Sent] = []
-    private let answer: @Sendable () throws -> (HTTPResponse, HTTPBody?)
+    private let answer: @Sendable (Sent) throws -> (HTTPResponse, HTTPBody?)
 
     init(answer: @escaping @Sendable () throws -> (HTTPResponse, HTTPBody?)) {
+        self.answer = { _ in try answer() }
+    }
+
+    /// Answers each request by what it asks.
+    init(answering answer: @escaping @Sendable (Sent) throws -> (HTTPResponse, HTTPBody?)) {
         self.answer = answer
     }
 
@@ -53,6 +58,6 @@ final class StubTransport: ClientTransport, @unchecked Sendable {
         if let body { data = try await Data(collecting: body, upTo: 1_000_000) }
         let sent = Sent(request: request, baseURL: baseURL, operationID: operationID, body: data)
         lock.withLock { sentRequests.append(sent) }
-        return try answer()
+        return try answer(sent)
     }
 }

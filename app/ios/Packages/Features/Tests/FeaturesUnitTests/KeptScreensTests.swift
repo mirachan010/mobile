@@ -19,12 +19,14 @@ struct KeptScreensTests {
         KeptScreen(.tab(.search), in: one, of: screens).state.search = search
         KeptScreen(.tab(.search), in: two, of: screens).state.search = SearchInput(text: "yuki")
         KeptScreen(.profile("p"), in: one, of: screens).state.scope = .tagged("books")
+        KeptScreen(.profile("p"), in: one, of: screens).state.leavesOutBoosts = true
 
         let restored = KeptScreens()
         restored.connect(saved) { saved = $0 }
         #expect(KeptScreen(.tab(.search), in: one, of: restored).state.search == search)
         #expect(KeptScreen(.tab(.search), in: two, of: restored).state.search?.text == "yuki")
         #expect(KeptScreen(.profile("p"), in: one, of: restored).state.scope == .tagged("books"))
+        #expect(KeptScreen(.profile("p"), in: one, of: restored).state.leavesOutBoosts == true)
         #expect(KeptScreen(.profile("p"), in: two, of: restored).state == ScreenState())
 
         restored.keep(only: [two])

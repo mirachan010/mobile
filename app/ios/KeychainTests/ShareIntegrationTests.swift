@@ -97,4 +97,87 @@ extension AccountIntegrationTests {
         try queue.discard(unsent.id, in: account.context)
         XCTAssertFalse(try queue.hasWork(in: account.context))
     }
+
+    private func sender(_ inbox: ShareInbox) -> ShareDelivery {
+        ShareDelivery(
+            inbox: inbox, directory: accounts, credentials: credentials, lease: lease, session: LocalMySignIn.session,
+            finishInExtension: false)
+    }
+
+    /// The drafts on the server whose text has `marker`. They are deleted once they are read.
+    private func drafts(with marker: String, of client: APIClient) async throws -> [PostDraft] {
+        var found: [PostDraft] = []
+        for scheduled in [true, false] {
+            let page = try await client.drafts(scheduled: scheduled, cursor: nil)
+            found += page.items.map(\.draft).filter { $0.text.contains(marker) }
+        }
+        for id in found.compactMap(\.serverID) { try await client.deleteDraft(id) }
+        return found
+    }
+
+    func testAScheduledShareIsOnTheServerWithItsPollAndRules() async throws {
+        let manager = manager()
+        let (account, _) = try await signedIn(to: manager)
+        let inbox = ShareInbox(directory: directory.appending(path: "Shares"), appGroup: nil)
+        let client = APIClient(
+            origin: account.origin, session: LocalMySignIn.session, tokens: manager.tokens(of: account))
+        let time = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 + 86400).rounded())
+        var draft = PostDraft()
+        draft.text = "Tea? \(UUID().uuidString)"
+        draft.visibility = .unlisted
+        draft.language = "en"
+        var poll = DraftPollSettings()
+        poll.options = ["Yes", "No"]
+        poll.minutes = 97
+        draft.poll = poll
+        draft.setRule(PostRule(automatic: .followers), for: .reply)
+        draft.delivery = .schedule(time)
+        let result = try await sender(inbox).send(draft, as: account)
+        XCTAssertEqual(result, .posted)
+        XCTAssertTrue(inbox.pending().isEmpty)
+        let found = try await drafts(with: draft.text, of: client)
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(found.first?.scheduledAt, time)
+        XCTAssertEqual(found.first?.poll, poll)
+        XCTAssertEqual(found.first?.rules["reply"], PostRule(automatic: .followers))
+    }
+
+    /// The server saves the draft and refuses its time. The app gets all of it, and goes on with that same draft.
+    func testAShareWhoseTimeIsRefusedLeavesOneDraft() async throws {
+        let manager = manager()
+        let (account, _) = try await signedIn(to: manager)
+        let inbox = ShareInbox(directory: directory.appending(path: "Shares"), appGroup: nil)
+        let client = APIClient(
+            origin: account.origin, session: LocalMySignIn.session, tokens: manager.tokens(of: account))
+        var draft = PostDraft()
+        draft.text = "Too soon \(UUID().uuidString)"
+        draft.visibility = .unlisted
+        draft.language = "en"
+        draft.delivery = .schedule(.now.addingTimeInterval(-60))
+        let sender = sender(inbox)
+        let result = try await sender.send(draft, as: account)
+        XCTAssertEqual(result, .unsent)
+        sender.stop()
+        XCTAssertNotNil(inbox.pending().first.flatMap(inbox.savedDraft))
+        let queue = try PostingQueue(
+            directory: directory.appending(path: "Outbox"), accounts: manager,
+            sessionIdentifier: "dev.mycroblog.tests.soon.\(UUID().uuidString)", shareInbox: inbox)
+        func unsent() async throws -> QueuedPost? {
+            for _ in 0..<40 {
+                let rows = try await queue.observe(in: account.context).first { _ in true }
+                if let post = rows?.first, post.isUnsent { return post }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            return nil
+        }
+        await queue.resumeShares()
+        let handed = try await unsent()
+        XCTAssertEqual(handed?.draft, draft)
+        try queue.retry(draft.id, in: account.context)
+        let again = try await unsent()
+        XCTAssertEqual(again?.draft, draft)
+        let found = try await drafts(with: draft.text, of: client)
+        XCTAssertEqual(found.count, 1)
+        try queue.discard(draft.id, in: account.context)
+    }
 }
