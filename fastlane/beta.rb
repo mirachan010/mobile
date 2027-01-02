@@ -131,7 +131,7 @@ module Beta
   }.freeze
   # The kinds of profiles that each lane signs with. The first one signs the archive as well.
   KINDS = { "package_beta" => %i[appstore], "beta" => %i[appstore], "firebase" => %i[adhoc],
-            "both" => %i[appstore adhoc], "external" => [] }.freeze
+            "both" => %i[appstore adhoc], "external" => [], "closed" => [] }.freeze
 
   def self.profile_key(kind, target)
     "IOS_#{kind.upcase}_#{BUNDLES.fetch(target).first}_PROFILE"
