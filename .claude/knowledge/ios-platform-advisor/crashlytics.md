@@ -1,6 +1,6 @@
 # Firebase Crashlytics without Analytics (firebase-ios-sdk 13.3.0, from source)
 
-S = https://github.com/firebase/firebase-ios-sdk/blob/13.3.0 ; all checked 2027-01-02
+S = <https://github.com/firebase/firebase-ios-sdk/blob/13.3.0>; all checked 2027-01-02
 
 - Collection off (plist FirebaseCrashlyticsCollectionEnabled=false): no settings fetch, Installations call or upload until sendUnsentReports; setCrashlyticsCollectionEnabled is sticky and beats the plist -> never call it [S/Crashlytics/Crashlytics/Controllers/FIRCLSReportManager.m, S/Crashlytics/Crashlytics/DataCollection/FIRCLSDataCollectionArbiter.m]
 - Sessions logs and fetches nothing while every subscriber has collection off [S/FirebaseSessions/Sources/FirebaseSessions.swift]
