@@ -21,6 +21,40 @@ extension AccountsFlowTests {
         XCTAssertEqual(app.buttons["post-options"].label, "投稿オプション")
     }
 
+    func testEveryToolOfTheComposerIsInSightAndAWarningGoesInOneTap() async throws {
+        let reader = try await account("yuki")
+        let app = XCUIApplication()
+        app.launchInEnglish(accounts: reader.seamEntry)
+        openDestination("Home", in: app)
+        let compose = app.buttons["New Post"]
+        XCTAssertTrue(compose.waitForExistence(timeout: 20))
+        compose.tap()
+        let editor = app.textViews["post-text"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        let tools = ["add-media", "add-warning", "post-options", "post-send"].map { app.buttons[$0].firstMatch }
+        for tool in tools {
+            XCTAssertTrue(tool.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.frame.contains(tool.frame), "\(tool.identifier) is at \(tool.frame)")
+        }
+        for (one, next) in zip(tools, tools.dropFirst()) {
+            XCTAssertFalse(one.frame.intersects(next.frame), "\(one.identifier) lies over \(next.identifier)")
+        }
+
+        app.buttons["add-warning"].tap()
+        let warning = app.textFields["Content warning"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        warning.typeText("Spoilers")
+        let remove = app.buttons["Remove Content Warning"]
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(remove.exists)
+        app.buttons["add-warning"].tap()
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(warning.value as? String, "Spoilers")
+    }
+
     func testQuoteFromHomeKeepsTheSourceInTheComposer() async throws {
         let reader = try await account("yuki")
         let source = "Quote on Home \(UUID())"
