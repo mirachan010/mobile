@@ -269,7 +269,6 @@ public enum PostAction: Sendable {
     case unreact
     case policy(String, PostRule)
     case vote(poll: String, choices: [Int])
-    case edit(PostSource)
 }
 
 /// What the server lists for the reader.

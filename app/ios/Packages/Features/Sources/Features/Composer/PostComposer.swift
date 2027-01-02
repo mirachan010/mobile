@@ -14,7 +14,10 @@ final class PostComposer: Identifiable {
         didSet { save() }
     }
     private(set) var isAutosaving = false
-    private(set) var serverConflict = false
+    /// Whether the server has a newer version than the one that was changed here.
+    var serverConflict: Bool { newer != nil }
+    /// That version, or the draft itself where only the refusal of the server tells of it.
+    private var newer: PostDraft?
     /// The draft as the server has it, or nil when this device does not know that it does.
     private(set) var lastSaved: PostDraft?
     /// Whether the draft was compared with what the server has since it was opened.
@@ -49,7 +52,7 @@ final class PostComposer: Identifiable {
     /// The draft with an audience that the account may post to.
     private static func permitted(_ draft: PostDraft, for account: SignedInAccount) -> PostDraft {
         var restored = draft
-        if restored.editingArticleID == nil, restored.eventID == nil, restored.quoteID == nil,
+        if !restored.isEdit, restored.eventID == nil, restored.quoteID == nil,
             let allowed = account.permittedVisibilities,
             !allowed.contains(restored.visibility)
         {
@@ -67,7 +70,7 @@ final class PostComposer: Identifiable {
     // MARK: What the server has
 
     /// Whether the server has a version of this draft.
-    private var isKnownToServer: Bool { draft.serverID != nil || draft.editingArticleID != nil }
+    private var isKnownToServer: Bool { draft.serverID != nil || draft.isEdit }
 
     /// Whether the server has the draft as it is.
     var isOnServer: Bool {
@@ -99,9 +102,17 @@ final class PostComposer: Identifiable {
             next.rebase(on: fetched)
             lastSaved = nil
         } else {
-            serverConflict = true
+            newer = fetched
         }
         if next != draft { draft = next }
+    }
+
+    /// Makes the changes of an edited post, which has no draft on the server, those of its newer version.
+    func keepEdits() {
+        guard draft.editingPostID != nil, let newer else { return }
+        self.newer = nil
+        lastSaved = nil
+        draft.rebase(on: newer)
     }
 
     /// Finds out what the server has of a draft that was restored from this device.
@@ -112,6 +123,8 @@ final class PostComposer: Identifiable {
         if let id = draft.editingArticleID {
             guard let social = client as? any SocialService else { return }
             fetched = try await client.articleSource(try await social.preview(id).post)
+        } else if let id = draft.editingPostID {
+            fetched = try await client.postSource(id)
         } else if let id = draft.serverID {
             fetched = try await client.serverDraft(id).draft
         } else {
@@ -119,7 +132,7 @@ final class PostComposer: Identifiable {
         }
         // An answer from before a save here says nothing about the version that the save made.
         guard draft.serverETag == before.serverETag, draft.serverID == before.serverID,
-            draft.editingArticleID == before.editingArticleID
+            draft.editedID == before.editedID
         else { return }
         reconcile(with: fetched)
     }
@@ -203,12 +216,7 @@ final class PostComposer: Identifiable {
         copy.quoteID = post.actions?.quotedPostID
         copy.rules = post.actions?.rules ?? [:]
         copy.eventID = post.eventID
-        copy.savedMedia = post.media.map {
-            var attachment = SavedMedia(id: $0.id, description: $0.description ?? "")
-            attachment.fromPost = true
-            attachment.preview = $0.preview
-            return attachment
-        }
+        copy.savedMedia = post.media.map(SavedMedia.init(attached:))
         if let poll = post.poll {
             var settings = DraftPollSettings()
             settings.options = poll.options.map(\.title)
@@ -254,7 +262,7 @@ final class PostComposer: Identifiable {
         return draft
     }
 
-    /// The tag of the language that the post is sent with, or empty for an edited article that has none.
+    /// The tag of the language that the post is sent with, or empty for an edited post or article that has none.
     var language: String {
         get { draft.shownLanguage(account.postingDefaults) ?? "" }
         set { draft.language = newValue }
@@ -262,7 +270,7 @@ final class PostComposer: Identifiable {
 
     /// A reply cannot make the conversation more public.
     var visibilities: [PostVisibility] {
-        if draft.editingArticleID != nil { return [draft.visibility] }
+        if draft.isEdit { return [draft.visibility] }
         if draft.eventID != nil { return [draft.visibility] }
         return draft.allowedVisibilities(singleUser: account.postingDefaults?.singleUser == true)
             .filter { account.permittedVisibilities?.contains($0) != false }
@@ -284,7 +292,7 @@ final class PostComposer: Identifiable {
     }
 
     var canSaveOnServer: Bool {
-        fitsServerDraft && !isAutosaving && !serverConflict && draft.editingArticleID == nil
+        fitsServerDraft && !isAutosaving && !serverConflict && !draft.isEdit
     }
 
     /// Whether the server would take the draft as a draft, apart from the version that it replaces.
@@ -299,13 +307,14 @@ final class PostComposer: Identifiable {
             && !needsDescriptions && (remaining ?? 0) >= 0
             && (!draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || (draft.article == nil && draft.attachmentCount > 0))
-            && (draft.visibility != .direct
+            // The server keeps an edited post for those it was for.
+            && (draft.visibility != .direct || draft.editingPostID != nil
                 || draft.text.split(whereSeparator: { $0.isWhitespace }).contains {
                     $0.hasPrefix("@") && $0.count > 1
                 })
             && (draft.poll == nil || (draft.attachmentCount == 0 && draft.poll?.isValid == true))
             && (draft.article == nil || (draft.canBeArticle && draft.article?.isValid == true))
-            && draft.language.count <= 35
+            && draft.language.count <= 35 && (draft.editingPostID == nil || !isOnServer)
     }
 
     var mayWriteArticle: Bool {
@@ -386,14 +395,14 @@ final class PostComposer: Identifiable {
             attempt = nil
             draft = edited
         } catch TimelineLoadError.problem(_, 412) {
-            serverConflict = true
+            newer = draft
         } catch {
             autosaveFailed = true
         }
     }
 
     func saveAsCopy() {
-        guard serverConflict else { return }
+        guard serverConflict, draft.editingPostID == nil else { return }
         var copy = draft
         copy.originalTarget = draft.storageTarget
         copy.serverID = nil
@@ -404,7 +413,7 @@ final class PostComposer: Identifiable {
         chosenTime = nil
         attempt = nil
         lastSaved = nil
-        serverConflict = false
+        newer = nil
         draft = copy
     }
 
@@ -420,7 +429,7 @@ final class PostComposer: Identifiable {
 
     // MARK: Sending
 
-    /// Does what the main button says: posts the draft, saves the changes of an article, or schedules a scheduled draft
+    /// Does what the main button says: posts the draft, saves the changes of a post or an article, or schedules a scheduled draft
     /// again.
     func confirm(using client: (any DraftService)?) async {
         if let scheduled = draft.scheduledAt {
@@ -428,8 +437,8 @@ final class PostComposer: Identifiable {
             if canSchedule(time) { schedule(at: time) } else { needsTime = true }
             return
         }
-        // The server takes the new text of an article whatever it replaces.
-        if draft.editingArticleID != nil, !isCompared, let client {
+        // The server takes the new content of a post or an article whatever it replaces.
+        if draft.isEdit, !isCompared, let client {
             isFinishing = true
             defer { isFinishing = false }
             do {
@@ -544,14 +553,14 @@ final class PostComposer: Identifiable {
 
     var keeping: Keeping? {
         guard !hasUnsavedChanges else { return nil }
-        if serverConflict { return fitsServerDraft ? .copy : nil }
-        if draft.editingArticleID != nil { return canSend ? .changes : nil }
+        if serverConflict { return fitsServerDraft && draft.editingPostID == nil ? .copy : nil }
+        if draft.isEdit { return canSend ? .changes : nil }
         return !belongsOnServer || isOnServer || fitsServerDraft ? .draft : nil
     }
 
     /// Whether nothing that keeping needs from the server is missing, so that the composer may close before it is done.
     var keepsAtOnce: Bool {
-        keeping != nil && !isAutosaving && !isFinishing && (draft.editingArticleID == nil || isCompared)
+        keeping != nil && !isAutosaving && !isFinishing && (!draft.isEdit || isCompared)
     }
 
     /// Keeps the draft where the person finds it again: on the server when it is from there, or else on this device.

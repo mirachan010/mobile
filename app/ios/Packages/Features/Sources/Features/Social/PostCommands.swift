@@ -86,7 +86,9 @@ struct PostCommands {
         case .editArticle:
             let post = post
             worker.perform { writer?.present(try await model.client.articleSource(post)) }
-        case .edit: ask(.edit)
+        case .edit:
+            let id = post.id
+            worker.perform { writer?.present(try await model.client.postSource(id)) }
         case .redraft: ask(.redraft)
         case .delete: ask(.delete)
         case .muteAuthor: ask(.muteAuthor)

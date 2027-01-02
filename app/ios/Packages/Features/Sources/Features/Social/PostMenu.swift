@@ -132,7 +132,7 @@ struct PostMenu {
             if writes {
                 items.append(Item(choice: .editArticle, title: String(localized: "Edit Article"), symbol: "pencil"))
             }
-        } else if post.poll == nil && shown {
+        } else if writes && post.poll == nil && shown {
             items.append(Item(choice: .edit, title: String(localized: "Edit Post"), symbol: "pencil"))
         }
         if writes && shown {

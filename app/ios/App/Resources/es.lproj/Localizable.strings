@@ -1329,3 +1329,10 @@
 "Send" = "Enviar";
 "Don't Send" = "No enviar";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog se cerró de forma inesperada. El informe indica en qué parte de la app ocurrió, el mensaje de error, el modelo de tu dispositivo y la versión del sistema. No añadimos nada sobre ti ni sobre tus cuentas. Nos llega a través de Google (Firebase Crashlytics).";
+"Keep My Edits" = "Conservar mis cambios";
+"Keep Quote" = "Conservar la cita";
+"Remove Quote" = "Quitar la cita";
+"Remove the quote?" = "¿Quitar la cita?";
+"The quote is removed for good when you save." = "Al guardar, la cita se quita definitivamente.";
+"This post has changed on the server. Your edits are still on this device." = "Esta publicación ha cambiado en el servidor. Tus cambios siguen en este dispositivo.";
+"You cannot add it to this post again after you save." = "Después de guardar, no podrás volver a añadirla a esta publicación.";

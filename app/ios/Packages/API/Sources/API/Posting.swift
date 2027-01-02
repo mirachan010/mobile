@@ -9,7 +9,7 @@ extension APIClient {
     }
 
     func applyFocus(_ draft: PostDraft, ids: [String], key: String) async throws {
-        let saved = (draft.savedMedia ?? []).filter { $0.fromPost != true && draft.editingArticleID == nil }
+        let saved = (draft.savedMedia ?? []).filter { $0.fromPost != true && !draft.isEdit }
         let points = saved.map { ($0.id, $0.focus) } + zip(ids, draft.media).map { ($0.0, $0.1.focus) }
         for (index, point) in points.enumerated() {
             guard let focus = point.1 else { continue }
@@ -27,7 +27,7 @@ extension APIClient {
     /// Posts the immutable payload of an outbox item. A repeated request uses the same key and media order.
     public func createStatus(_ draft: PostDraft, mediaIDs: [String], key: String) async throws -> PostPage {
         guard draft.hasValidQuoteVisibility else { throw TimelineLoadError.invalidAnswer }
-        guard draft.eventID == nil, draft.article == nil, draft.serverID == nil, draft.delivery == nil,
+        guard draft.eventID == nil, draft.article == nil, !draft.isEdit, draft.serverID == nil, draft.delivery == nil,
             draft.poll?.isValid != false, draft.poll == nil || draft.attachmentCount == 0,
             let visibility = Components.Schemas.Visibility(rawValue: draft.visibility.rawValue),
             draft.media.count == mediaIDs.count

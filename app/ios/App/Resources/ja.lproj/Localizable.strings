@@ -1359,3 +1359,10 @@
 "Send" = "送る";
 "Don't Send" = "送らない";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblogが予期せず終了しました。記録には、アプリのどこで起きたか、エラーの内容、端末の機種、OSのバージョンが入ります。あなたやアカウントの情報は付け加えません。記録はGoogle（Firebase Crashlytics）を通して私たちに届きます。";
+"Keep My Edits" = "自分の編集を残す";
+"Keep Quote" = "引用を残す";
+"Remove Quote" = "引用を外す";
+"Remove the quote?" = "引用を外しますか？";
+"The quote is removed for good when you save." = "保存すると引用が外れ、元に戻せません。";
+"This post has changed on the server. Your edits are still on this device." = "サーバーの投稿が変更されています。編集中の内容はこのデバイスに残っています。";
+"You cannot add it to this post again after you save." = "保存したあとは、この投稿に引用を付け直せません。";

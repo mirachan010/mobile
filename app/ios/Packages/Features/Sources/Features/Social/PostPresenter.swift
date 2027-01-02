@@ -9,13 +9,13 @@ import SwiftUI
     struct Request: Identifiable {
         enum Kind: Hashable {
             case details(PostDetail)
-            case react, edit, muteAuthor, report
+            case react, muteAuthor, report
             case delete, redraft, blockAuthor
             case muteServer(String)
 
             var isSheet: Bool {
                 switch self {
-                case .details, .react, .edit, .muteAuthor, .report: true
+                case .details, .react, .muteAuthor, .report: true
                 case .delete, .redraft, .blockAuthor, .muteServer: false
                 }
             }
@@ -26,8 +26,6 @@ import SwiftUI
         fileprivate(set) var item: TimelineItem
         /// Opens a post from the row that asked, which keeps its place in the list.
         let open: (String) -> Void
-        /// The text being edited.
-        let edit: PostEdit?
 
         var id: String { "\(kind) \(item.post.id)" }
     }
@@ -44,8 +42,7 @@ import SwiftUI
     }
 
     func present(_ kind: Request.Kind, for item: TimelineItem, open: @escaping (String) -> Void) {
-        request = Request(
-            kind: kind, item: item, open: open, edit: kind == .edit ? PostEdit(postID: item.post.id) : nil)
+        request = Request(kind: kind, item: item, open: open)
     }
 
     func close() { request = nil }
@@ -96,48 +93,6 @@ import SwiftUI
     func answered(_ post: Post?, to listed: Post) { answer = post.map { (listed, $0) } }
 
     func forget() { if answer != nil { answer = nil } }
-}
-
-/// The text of a post being edited.
-@Observable final class PostEdit {
-    let postID: String
-    var source = PostSource(text: "", warning: "", language: "")
-    /// What the server has, to tell whether there is something to lose.
-    private(set) var original: PostSource?
-    private(set) var updating = false
-    private(set) var error: String?
-
-    init(postID: String) { self.postID = postID }
-
-    var changed: Bool {
-        guard let original else { return false }
-        return source.text != original.text || source.warning != original.warning
-            || source.language != original.language
-    }
-
-    func load(using model: SocialModel) async {
-        error = nil
-        do {
-            let current = try await model.client.source(postID)
-            source = current
-            original = current
-        } catch {
-            if !Task.isCancelled { self.error = socialError(error) }
-        }
-    }
-
-    /// Returns whether the server took the text.
-    func save(_ post: Post, using model: SocialModel) async -> Bool {
-        updating = true
-        defer { updating = false }
-        do {
-            try await model.apply(.edit(source), to: post)
-            return true
-        } catch {
-            self.error = socialError(error)
-            return false
-        }
-    }
 }
 
 extension EnvironmentValues {
@@ -219,8 +174,6 @@ private struct PostPresentation: ViewModifier {
             EmojiPicker(client: model.client, catalog: model.emoji, forReaction: true) { emoji in
                 worker.act(.react(emoji))
             }
-        case .edit:
-            if let edit = request.edit { EditPost(edit: edit, model: model, post: worker.post) }
         case .muteAuthor:
             AccountMuteSheet(
                 handle: item.author.handle ?? item.author.displayName.plainText, apply: worker.changeAuthor)
@@ -229,45 +182,5 @@ private struct PostPresentation: ViewModifier {
         case .delete, .redraft, .blockAuthor, .muteServer:
             EmptyView()
         }
-    }
-}
-
-private struct EditPost: View {
-    @Bindable var edit: PostEdit
-    let model: SocialModel
-    let post: Post
-    @Environment(\.dismiss) private var dismiss
-    @State private var asking = false
-
-    var body: some View {
-        NavigationStack {
-            AlignedForm {
-                if edit.original != nil {
-                    TextField("Post text", text: $edit.source.text, axis: .vertical).lineLimit(3...14)
-                    TextField("Content warning", text: $edit.source.warning, axis: .vertical)
-                    LanguagePicker(title: "Language", language: $edit.source.language, unset: "Not set")
-                    if let error = edit.error { Text(verbatim: error).foregroundStyle(.red) }
-                } else if let error = edit.error {
-                    SocialFailure(message: error) { Task { await edit.load(using: model) } }
-                } else {
-                    ProgressView()
-                }
-            }
-            .disabled(edit.updating)
-            .navigationTitle("Edit Post")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if edit.changed { asking = true } else { dismiss() } }.disabled(edit.updating)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { if await edit.save(post, using: model) { dismiss() } } }
-                        .disabled(
-                            !edit.changed || edit.updating
-                                || edit.source.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-        }
-        .discardGuard(changed: edit.changed, sending: edit.updating, asking: $asking) { dismiss() }
-        .task { if edit.original == nil { await edit.load(using: model) } }
     }
 }

@@ -26,6 +26,8 @@ final class StubSocial: SocialService {
     var serverDrafts: [String: PostDraft] = [:]
     /// The source of every article. Without one the server cannot be reached.
     var article: PostDraft?
+    /// What an edit of every post starts with. Without one the server cannot be reached.
+    var editedPost: PostDraft?
     /// The post as the server answers it to an action on it.
     var changedPost: (Post, PostAction) -> Post = { post, _ in post }
 
@@ -168,6 +170,10 @@ final class StubSocial: SocialService {
     @MainActor func articleSource(_ post: Post) async throws -> PostDraft {
         guard let article else { throw TimelineLoadError.unreachable }
         return article
+    }
+    @MainActor func postSource(_ id: String) async throws -> PostDraft {
+        guard let editedPost else { throw TimelineLoadError.unreachable }
+        return editedPost
     }
     func preview(_ draft: PostDraft) async throws -> ArticlePreview { try unused() }
 }

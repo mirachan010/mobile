@@ -1359,3 +1359,10 @@
 "Send" = "傳送";
 "Don't Send" = "不傳送";
 "mycroblog closed unexpectedly. The report says where in the app it happened, the error message, your device model and your system version. We add nothing about you or your accounts. It reaches us through Google (Firebase Crashlytics)." = "mycroblog 意外關閉。報告包含出錯的位置、錯誤訊息、裝置型號和系統版本。我們不會加入任何關於你或你帳號的資訊。報告會透過 Google（Firebase Crashlytics）傳送給我們。";
+"Keep My Edits" = "保留我的編輯";
+"Keep Quote" = "保留引用";
+"Remove Quote" = "移除引用";
+"Remove the quote?" = "要移除引用嗎？";
+"The quote is removed for good when you save." = "儲存後，引用將永久移除。";
+"This post has changed on the server. Your edits are still on this device." = "伺服器上的這則貼文已變更。你的編輯內容仍保留在這部裝置上。";
+"You cannot add it to this post again after you save." = "儲存後，就無法再為這則貼文加上該引用。";

@@ -35,7 +35,16 @@ public struct PostDraft: Sendable, Hashable, Codable, Identifiable {
     public var quoteVisibility: PostVisibility?
     public var article: ArticleDraft?
     public var editingArticleID: String?
+    /// The post, which is no article, whose new content this is.
+    public var editingPostID: String?
+    /// Whether the edited post quotes another one.
+    public var quotesPost: Bool?
+    /// Whether the edit takes the quote away. The server never gives it back.
+    public var removesQuote: Bool?
     public var savedMedia: [SavedMedia]?
+    /// The IDs of the attachments in the order of the post, once it is another one than ``orderedAttachments`` starts
+    /// with.
+    public var attachmentOrder: [String]?
     public var serverID: String?
     public var serverETag: String?
     /// What the server held when this copy was read from it, or last saved to it.
@@ -109,7 +118,7 @@ public struct SendProblem: Sendable, Hashable, Codable {
             decisionID = rejection.decisionID
             failure = .refused
         case TimelineLoadError.notFound:
-            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editingArticleID
+            let belongs = draft.replyTo ?? draft.quoteID ?? draft.eventID ?? draft.editedID
             failure = belongs == nil ? .unconfirmed : .targetGone
         case let problem as AttachmentProblem:
             failure = problem == .missing ? .missingFile : .media

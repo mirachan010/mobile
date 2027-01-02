@@ -34,6 +34,7 @@ struct ComposerScreen: View {
     @State private var choosingFile = false
     @State private var picked: [PhotosPickerItem] = []
     @State private var closing = false
+    @State private var removingQuote = false
     @State private var placing: FocalPoint?
     @ScaledMetric private var visibilityHeight: CGFloat = 44
     @ScaledMetric(relativeTo: .title3) private var textHeight: CGFloat = 180
@@ -188,12 +189,12 @@ struct ComposerScreen: View {
     }
 
     private var sendTitle: LocalizedStringKey {
-        if model.draft.editingArticleID != nil { return "Save Changes" }
+        if model.draft.isEdit { return "Save Changes" }
         return model.draft.scheduledAt == nil ? "Post" : "Schedule"
     }
 
     private var closingTitle: LocalizedStringKey {
-        model.draft.editingArticleID == nil ? "Keep this draft?" : "Discard Your Changes?"
+        !model.draft.isEdit ? "Keep this draft?" : "Discard Your Changes?"
     }
 
     /// What can become of the draft when the composer closes. The one that keeps it has the role `keepRole`.
@@ -233,6 +234,7 @@ struct ComposerScreen: View {
     }
 
     private var title: LocalizedStringKey {
+        if model.draft.editingPostID != nil { return "Edit Post" }
         if model.draft.eventID != nil { return "Event Board" }
         if model.draft.quoteID != nil { return "Quote Post" }
         if model.draft.isNewMessage { return "New Message" }
@@ -283,6 +285,7 @@ struct ComposerScreen: View {
         if model.draft.missingTarget == true {
             Text("The original post is unavailable. This will be a separate post.").foregroundStyle(.orange)
         }
+        if model.draft.quotesPost == true { quote }
         if model.targetID != nil {
             VStack(alignment: .leading, spacing: 6) {
                 if model.draft.quoteID != nil {
@@ -318,12 +321,36 @@ struct ComposerScreen: View {
         if model.draft.needsApproval == true {
             Label("The author must approve this interaction.", systemImage: "clock")
         }
-        if model.draft.visibility == .direct && model.draft.eventID == nil {
+        if model.draft.visibility == .direct && model.draft.eventID == nil && !model.draft.isEdit {
             if let service = client as? any SocialService {
                 NavigationLink("Add Recipient") { RecipientPicker(client: service, model: model) }
             }
             Text("Include each recipient’s @handle in your message.").font(.footnote).foregroundStyle(.secondary)
         }
+    }
+
+    /// The quote of an edited post, which can only be taken away.
+    private var quote: some View {
+        HStack {
+            if model.draft.removesQuote == true {
+                Text("The quote is removed for good when you save.").foregroundStyle(.secondary)
+                Spacer()
+                Button("Keep Quote") { model.draft.removesQuote = nil }
+            } else {
+                Label("Quoting", systemImage: "quote.bubble")
+                Spacer()
+                Button("Remove Quote", role: .destructive) { removingQuote = true }
+                    .confirmationDialog(
+                        "Remove the quote?", isPresented: $removingQuote, titleVisibility: .visible
+                    ) {
+                        Button("Remove Quote", role: .destructive) { model.draft.removesQuote = true }
+                    } message: {
+                        Text("You cannot add it to this post again after you save.")
+                    }
+            }
+        }
+        .font(.footnote)
+        .buttonStyle(.bordered)
     }
 
     private var prompt: LocalizedStringKey {
@@ -530,7 +557,7 @@ struct ComposerScreen: View {
                         }
                     }
                 }
-                if model.draft.editingArticleID == nil && (model.mayWriteArticle || model.draft.article != nil)
+                if !model.draft.isEdit && (model.mayWriteArticle || model.draft.article != nil)
                     && (model.draft.canBeArticle || model.draft.article != nil)
                 {
                     Toggle(
@@ -541,18 +568,20 @@ struct ComposerScreen: View {
                     )
                     .disabled(model.isAddingMedia || model.isAutosaving || uploadingImage)
                 }
-                if model.draft.article == nil && model.draft.attachmentCount == 0 && !model.isAddingMedia {
+                if model.draft.article == nil && model.draft.attachmentCount == 0 && !model.isAddingMedia
+                    && !model.draft.isEdit
+                {
                     PollEditor(poll: $model.draft.poll)
                 }
                 Section {
-                    if model.draft.eventID == nil && model.draft.editingArticleID == nil
+                    if model.draft.eventID == nil && !model.draft.isEdit
                         && model.draft.visibility != .direct
                     {
                         NavigationLink("Interaction Settings") { InteractionEditor(draft: $model.draft) }
                     }
                     LanguagePicker(
                         title: "Language", language: $model.language,
-                        unset: model.draft.editingArticleID == nil ? nil : "Not set")
+                        unset: !model.draft.isEdit ? nil : "Not set")
                 } footer: {
                     if model.draft.eventID != nil {
                         Text("Only readers of this event’s board can see your post.")
@@ -580,7 +609,7 @@ struct ComposerScreen: View {
     }
 
     private var canUseServer: Bool {
-        client != nil && model.draft.eventID == nil && model.draft.editingArticleID == nil
+        client != nil && model.draft.eventID == nil && !model.draft.isEdit
     }
 
     @ViewBuilder private var saveStatus: some View {
@@ -589,12 +618,18 @@ struct ComposerScreen: View {
             Button("Retry Save", action: model.save)
         }
         if model.serverConflict {
-            if model.draft.editingArticleID == nil {
+            if model.draft.editingPostID != nil {
+                Text("This post has changed on the server. Your edits are still on this device.")
+            } else if model.draft.editingArticleID == nil {
                 Text("A newer draft exists on the server. Your edits are still on this device.")
             } else {
                 Text("This article has changed on the server. Your edits are still on this device.")
             }
-            Button("Save as a New Draft") { model.saveAsCopy() }
+            if model.draft.editingPostID != nil {
+                Button("Keep My Edits") { model.keepEdits() }
+            } else {
+                Button("Save as a New Draft") { model.saveAsCopy() }
+            }
         } else if canUseServer {
             if model.isAutosaving {
                 ProgressView("Saving article…")
@@ -663,32 +698,17 @@ struct ComposerScreen: View {
 
     @ViewBuilder private var media: some View {
         if model.draft.article != nil { Text("Cover Image").font(.headline) }
-        let saved = model.draft.savedMedia?.count ?? 0
-        if let attachments = Binding(lasting: $model.draft.savedMedia) {
-            ForEach(Array(attachments.wrappedValue.enumerated()), id: \.element.id) { index, attachment in
-                AttachmentRow(
-                    source: .server(attachment), name: "Attachment \(index + 1)", outbox: model.outbox, client: client,
-                    description: attachments.lasting(attachment).description, field: $field,
-                    focusValue: .description(attachment.id),
-                    move: movement(from: index, in: \.savedMedia, count: saved),
-                    placeFocus: attachment.fromPost != true && model.draft.editingArticleID == nil
-                        ? { placing = FocalPoint(source: .server(attachment), attachment: attachment.id) } : nil
-                ) {
-                    let id = attachment.id
-                    model.draft.savedMedia?.removeAll { $0.id == id }
-                }
-            }
-        }
-        ForEach(Array(model.draft.media.enumerated()), id: \.element.id) { index, attachment in
+        let attachments = model.draft.orderedAttachments
+        ForEach(Array(attachments.enumerated()), id: \.element.id) { index, attachment in
             AttachmentRow(
-                source: .staged(attachment), name: name(of: attachment, at: saved + index + 1), outbox: model.outbox,
-                client: client, description: $model.draft.media.lasting(attachment).description, field: $field,
+                source: DraftThumbnail.Source(attachment), name: name(of: attachment, at: index + 1),
+                outbox: model.outbox, client: client, description: description(of: attachment), field: $field,
                 focusValue: .description(attachment.id),
-                move: movement(from: index, in: \.stagedMedia, count: model.draft.media.count),
-                placeFocus: attachment.mimeType.hasPrefix("image/")
-                    ? { placing = FocalPoint(source: .staged(attachment), attachment: attachment.id) } : nil
+                move: movement(of: attachment.id, at: index, count: attachments.count),
+                placeFocus: placement(of: attachment)
             ) {
                 let id = attachment.id
+                model.draft.savedMedia?.removeAll { $0.id == id }
                 model.draft.media.removeAll { $0.id == id }
             }
         }
@@ -710,20 +730,34 @@ struct ComposerScreen: View {
         }
     }
 
-    private func name(of media: DraftMedia, at number: Int) -> LocalizedStringKey {
+    private func name(of attachment: DraftAttachment, at number: Int) -> LocalizedStringKey {
+        guard case .staged(let media) = attachment else { return "Attachment \(number)" }
         if media.mimeType.hasPrefix("image/") { return "Photo \(number)" }
         return media.mimeType.hasPrefix("video/") ? "Video \(number)" : "Audio \(number)"
     }
 
-    /// Moves the attachment at `index` by one place, where there is one to go to.
-    private func movement<Media>(
-        from index: Int, in list: WritableKeyPath<PostDraft, [Media]?>, count: Int
-    ) -> AttachmentMove {
-        func step(_ target: Int) -> (() -> Void)? {
-            guard (0..<count).contains(target) else { return nil }
-            return { model.draft[keyPath: list]?.swapAt(index, target) }
+    private func description(of attachment: DraftAttachment) -> Binding<String> {
+        switch attachment {
+        case .saved(let media):
+            Binding(lasting: $model.draft.savedMedia)?.lasting(media).description ?? .constant(media.description)
+        case .staged(let media): $model.draft.media.lasting(media).description
         }
-        return AttachmentMove(earlier: step(index - 1), later: step(index + 1))
+    }
+
+    /// Opens the editor of the focal point. The server takes none for an attachment that a post has already.
+    private func placement(of attachment: DraftAttachment) -> (() -> Void)? {
+        switch attachment {
+        case .saved(let media): guard media.fromPost != true, !model.draft.isEdit else { return nil }
+        case .staged(let media): guard media.mimeType.hasPrefix("image/") else { return nil }
+        }
+        return { placing = FocalPoint(source: DraftThumbnail.Source(attachment), attachment: attachment.id) }
+    }
+
+    /// Moves the attachment at `index` by one place, where there is one to go to.
+    private func movement(of id: String, at index: Int, count: Int) -> AttachmentMove {
+        AttachmentMove(
+            earlier: index > 0 ? { model.draft.moveAttachment(id, by: -1) } : nil,
+            later: index + 1 < count ? { model.draft.moveAttachment(id, by: 1) } : nil)
     }
 
     /// Attaches the images to a post, and puts them into the text of an article.
@@ -840,14 +874,6 @@ extension PostVisibility {
         case .private: "Visible to followers and people you mention."
         case .direct: "Visible to people you mention."
         }
-    }
-}
-
-extension PostDraft {
-    /// The local attachments, in the form of the server's.
-    fileprivate var stagedMedia: [DraftMedia]? {
-        get { media }
-        set { media = newValue ?? [] }
     }
 }
 
