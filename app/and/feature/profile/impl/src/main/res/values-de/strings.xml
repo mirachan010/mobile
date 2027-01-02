@@ -98,4 +98,8 @@
     <string name="community_expired_help">Abgelaufen. Wähle ein neues Datum oder „Läuft nie ab“.</string>
     <string name="community_next">Weiter</string>
     <string name="community_time">Uhrzeit wählen</string>
+    <string name="profile_events">Events</string>
+    <string name="profile_all_events">Alle Events</string>
+    <string name="profile_without_boosts">Ohne Boosts</string>
+    <string name="profile_filter">Beiträge filtern</string>
 </resources>

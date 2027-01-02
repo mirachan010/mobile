@@ -106,4 +106,8 @@
     <string name="community_expired_help">Caducado. Elige otra fecha o “No caduca nunca”.</string>
     <string name="community_next">Siguiente</string>
     <string name="community_time">Elegir una hora</string>
+    <string name="profile_events">Eventos</string>
+    <string name="profile_all_events">Todos los eventos</string>
+    <string name="profile_without_boosts">Sin impulsos</string>
+    <string name="profile_filter">Filtrar publicaciones</string>
 </resources>

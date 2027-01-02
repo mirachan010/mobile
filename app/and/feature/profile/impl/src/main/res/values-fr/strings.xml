@@ -106,4 +106,8 @@
     <string name="community_expired_help">Expiré. Choisissez une nouvelle date ou « N’expire jamais ».</string>
     <string name="community_next">Suivant</string>
     <string name="community_time">Choisir une heure</string>
+    <string name="profile_events">Événements</string>
+    <string name="profile_all_events">Tous les événements</string>
+    <string name="profile_without_boosts">Sans les boosts</string>
+    <string name="profile_filter">Filtrer les publications</string>
 </resources>

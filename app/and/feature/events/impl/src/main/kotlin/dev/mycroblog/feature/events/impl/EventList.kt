@@ -7,15 +7,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.HowToVote
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,15 +69,12 @@ private enum class EventScope(@param:StringRes val label: Int, @param:StringRes 
 @Composable
 internal fun EventScreen.EventList() {
     var shown by rememberSaveable { mutableStateOf(EventScope.UPCOMING) }
+    var mineEnded by rememberSaveable { mutableStateOf(false) }
     // Until the server has said who may, it decides.
     val creates = LocalReaderActions.current?.account?.rights?.createsEvents != false
-    val feed = EventFeed(
-        EventSection.LIST,
-        organizer = reader.accountId.takeIf { shown == EventScope.MINE },
-        ended =
-            shown == EventScope.PAST,
-    )
-    val page = page(feed)
+    val mine = shown == EventScope.MINE
+    val ended = shown == EventScope.PAST || (mine && mineEnded)
+    val feed = EventFeed(EventSection.LIST, organizer = reader.accountId.takeIf { mine }, ended = ended)
     EventFrame(
         R.string.event_events,
         actions = {
@@ -94,35 +94,67 @@ internal fun EventScreen.EventList() {
         },
     ) {
         Column {
-            SingleChoiceSegmentedButtonRow(
-                Modifier.readingColumn().padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                EventScope.entries.forEachIndexed { index, scope ->
-                    SegmentedButton(
-                        shown == scope,
-                        { shown = scope },
-                        SegmentedButtonDefaults.itemShape(index, EventScope.entries.size),
-                    ) {
-                        Text(stringResource(scope.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            Scopes(EventScope.entries, shown) { shown = it }
+            if (mine) {
+                FilterChip(
+                    mineEnded,
+                    { mineEnded = !mineEnded },
+                    { Text(stringResource(R.string.event_show_ended)) },
+                    Modifier.readingColumn().padding(horizontal = 16.dp).wrapContentWidth(Alignment.Start),
+                    leadingIcon = if (mineEnded) ({ Icon(Icons.Filled.Check, null) }) else null,
+                )
             }
-            key(feed) {
-                EventRows(
-                    feed,
-                    page,
-                    page.events.size,
-                    EmptyFeed(
-                        stringResource(shown.empty),
-                        Icons.Outlined.Event,
-                        if (creates && shown != EventScope.PAST) stringResource(R.string.event_none_hint) else null,
-                    ),
-                    if (creates) BUTTON_SPACE else 16,
-                ) {
-                    itemsIndexed(page.events, key = { _, event -> event.id }) { index, event ->
-                        EventCard(event, page.people.getOrNull(index)?.account) { navigate(EventKey(event.id)) }
-                    }
-                }
+            EventCards(
+                feed,
+                EmptyFeed(
+                    stringResource(if (ended) R.string.event_none_past else shown.empty),
+                    Icons.Outlined.Event,
+                    if (creates && !ended) stringResource(R.string.event_none_hint) else null,
+                ),
+                if (creates) BUTTON_SPACE else 16,
+            )
+        }
+    }
+}
+
+/** The events that the account [id] organizes: those ahead, and those that ended. */
+@Composable
+internal fun EventScreen.AccountEvents(id: String, handle: String?) {
+    var shown by rememberSaveable { mutableStateOf(EventScope.UPCOMING) }
+    EventFrame(R.string.event_events, handle) {
+        Column {
+            Scopes(listOf(EventScope.UPCOMING, EventScope.PAST), shown) { shown = it }
+            EventCards(
+                EventFeed(EventSection.LIST, organizer = id, ended = shown == EventScope.PAST),
+                EmptyFeed(stringResource(shown.empty), Icons.Outlined.Event),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Scopes(scopes: List<EventScope>, shown: EventScope, show: (EventScope) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.readingColumn().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        scopes.forEachIndexed { index, scope ->
+            SegmentedButton(
+                shown == scope,
+                { show(scope) },
+                SegmentedButtonDefaults.itemShape(index, scopes.size),
+            ) {
+                Text(stringResource(scope.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** The events of [feed], each of which opens with a tap. */
+@Composable
+private fun EventScreen.EventCards(feed: EventFeed, empty: EmptyFeed, bottom: Int = 16) {
+    val page = page(feed)
+    key(feed) {
+        EventRows(feed, page, page.events.size, empty, bottom) {
+            itemsIndexed(page.events, key = { _, event -> event.id }) { index, event ->
+                EventCard(event, page.people.getOrNull(index)?.account) { navigate(EventKey(event.id)) }
             }
         }
     }

@@ -389,8 +389,10 @@ class SocialRepository @Inject constructor(
     internal suspend fun pinned(context: ReaderContext) {
         val own = context.accountId ?: return
         for (scope in listOf(ProfileScope.POSTS, ProfileScope.REPLIES)) {
-            val feed = SocialFeed(SocialKind.PROFILE, own, scope)
-            if (dao.social(context.key, feed.key).isNotEmpty()) read(context, feed, Read.AGAIN)
+            for (withoutBoosts in listOf(false, true)) {
+                val feed = SocialFeed(SocialKind.PROFILE, own, scope, withoutBoosts = withoutBoosts)
+                if (dao.social(context.key, feed.key).isNotEmpty()) read(context, feed, Read.AGAIN)
+            }
         }
     }
 
@@ -817,6 +819,7 @@ class SocialRepository @Inject constructor(
                         val page = timelines.listAccountStatuses(
                             id,
                             excludeReplies = scope == ProfileScope.POSTS,
+                            excludeBoosts = true.takeIf { feed.withoutBoosts },
                             onlyMedia = scope == ProfileScope.MEDIA,
                             onlyLinks = scope == ProfileScope.LINKS,
                             articles = scope == ProfileScope.ARTICLES,

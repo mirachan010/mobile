@@ -90,4 +90,8 @@
     <string name="community_expired_help">已過期。請選擇新的日期或「永不過期」。</string>
     <string name="community_next">下一步</string>
     <string name="community_time">選擇時間</string>
+    <string name="profile_events">活動</string>
+    <string name="profile_all_events">所有活動</string>
+    <string name="profile_without_boosts">不含轉發</string>
+    <string name="profile_filter">篩選貼文</string>
 </resources>

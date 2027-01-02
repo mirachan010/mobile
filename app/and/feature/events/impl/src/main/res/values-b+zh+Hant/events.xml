@@ -171,4 +171,5 @@
     <plurals name="event_weeks">
         <item quantity="other">%1$d 週前</item>
     </plurals>
+    <string name="event_show_ended">過去的活動</string>
 </resources>

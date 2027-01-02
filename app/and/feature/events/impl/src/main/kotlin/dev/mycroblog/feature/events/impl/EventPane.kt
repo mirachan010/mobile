@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,10 +46,12 @@ import dev.mycroblog.core.model.EventPage
 import dev.mycroblog.core.model.EventSection
 import dev.mycroblog.core.social.EmptyFeed
 
+/** The screen of events called [title], and under it whom or what they are [about]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EventScreen.EventFrame(
     title: Int,
+    about: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     button: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
@@ -56,7 +59,20 @@ internal fun EventScreen.EventFrame(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Column {
+                        Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (about != null) {
+                            Text(
+                                about,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
                 navigationIcon = { up?.let { NavigateUpButton(onClick = it) } },
                 actions = actions,
             )
