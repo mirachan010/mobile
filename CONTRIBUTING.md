@@ -310,7 +310,7 @@ The Site workflow (below) deploys the page together with the site.
 Play, and posts the states that the account has not told yet: the first line of its posts is its memory, so do not edit
 that line or delete the latest post of a track. Internal testing is posted unlisted, and a rejection goes only to
 `@rosylilly` as a direct message. **Beta** posts a release to the external testers of Firebase, which Firebase does not
-tell. Start **Announce** without `post` to only list the states.
+tell. **Announce** runs every 30 minutes, later when GitHub is busy. Start it by hand without `post` to only list the states.
 
 The workflows keep no token of the account: the server gives one to the jobs of the environment `announce`, which takes
 only `main`. Set it up once:
