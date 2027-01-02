@@ -95,11 +95,8 @@ final class ShareModel {
                         input.draft.media.append(copy.media)
                     } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                         links.append(try await provider.sharedLink())
-                    } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-                        provider.canLoadObject(ofClass: NSString.self)
-                    {
-                        let text = try await provider.sharedText()
-                        try input.add(text: text)
+                    } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+                        try input.add(text: try await provider.sharedText())
                     } else {
                         throw ShareInput.Failure.unsupported
                     }
