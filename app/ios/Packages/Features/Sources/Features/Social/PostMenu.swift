@@ -108,7 +108,7 @@ struct PostMenu {
             } else if post.visibility != .direct {
                 items.append(Item(choice: .pin(true), title: String(localized: "Pin to Profile"), symbol: "pin"))
             }
-            items.append(Item(choice: .quotes, title: String(localized: "Quotes"), symbol: "quote.bubble"))
+            items.append(Item(choice: .quotes, title: String(localized: "View Quotes"), symbol: "quote.bubble"))
         }
         if contentVisible, post.quote == nil, let id = post.actions?.quotedPostID {
             let item =

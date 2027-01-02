@@ -11,6 +11,7 @@
     <string name="post_translate_info">Your server may send the text to a translation provider. Monthly limits apply.</string>
     <string name="post_quoted">View quoted post</string>
     <string name="post_quotes">Quotes</string>
+    <string name="post_quotes_open">View quotes</string>
     <string name="post_revoke">Revoke approval</string>
     <string name="post_revoke_question">Remove your post from this quote?</string>
     <string name="post_details_empty">Nothing to show</string>

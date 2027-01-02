@@ -1106,6 +1106,7 @@
 "View Profile" = "プロフィールを表示";
 "View Quoted Post from Muted Account" = "ミュート中のアカウントの引用元を表示";
 "View Quoted Post from Muted Domain" = "ミュート中のドメインの引用元を表示";
+"View Quotes" = "引用の一覧";
 "View Quoted Post" = "引用元の投稿を表示";
 "View Related Post" = "関連する投稿を表示";
 "Visibility" = "公開範囲";
