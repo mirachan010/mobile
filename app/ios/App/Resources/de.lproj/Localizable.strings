@@ -39,9 +39,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld ja · %lld vielleicht · %lld nein";
 "1 day" = "1 Tag";
 "1 hour" = "1 Stunde";
-"1 week" = "1 Woche";
 "30 days" = "30 Tage";
-"5 minutes" = "5 Minuten";
 "A boost needs approval from the author." = "Die Person, die den Beitrag verfasst hat, muss einen Boost genehmigen.";
 "A newer draft exists on the server. Your edits are still on this device." = "Auf dem Server gibt es einen neueren Entwurf. Deine Änderungen sind noch auf diesem Gerät.";
 "This article has changed on the server. Your edits are still on this device." = "Dieser Artikel wurde auf dem Server geändert. Deine Änderungen sind noch auf diesem Gerät.";
@@ -207,6 +205,7 @@
 "Choose media files totaling at most 512 MiB." = "Wähle Mediendateien mit zusammen höchstens 512 MiB.";
 "Choose up to four media files." = "Wähle bis zu vier Mediendateien.";
 "Choose" = "Auswählen";
+"Choose a different time for each reminder." = "Wähle für jede Erinnerung eine andere Zeit.";
 "Choose a PNG, GIF or WebP image." = "Wähle ein Bild im Format PNG, GIF oder WebP.";
 "Choose Another Image" = "Anderes Bild wählen";
 "Choose Image" = "Bild wählen";
@@ -278,9 +277,11 @@
 "Custom emoji requests" = "Anfragen für eigene Emojis";
 "Customize Account Default" = "Kontostandard anpassen";
 "Customize Navigation" = "Navigation anpassen";
+"Custom…" = "Eigene…";
 "DMs" = "DMs";
 "Dark" = "Dunkel";
 "Date Poll Open" = "Terminumfrage läuft";
+"Days" = "Tage";
 "Date Poll" = "Terminumfrage";
 "Deactivate Account" = "Konto deaktivieren";
 "Decision Overturned" = "Entscheidung aufgehoben";
@@ -423,6 +424,7 @@
 "Host access revoked" = "Dem Host wurde der Zugriff entzogen";
 "Host did not arrive" = "Der Host ist nicht erschienen";
 "Host lost connection" = "Verbindung des Hosts verloren";
+"Hours" = "Stunden";
 "Host" = "Host";
 "Illegal Content" = "Illegale Inhalte";
 "Image" = "Bild";
@@ -524,6 +526,7 @@
 "Microphone off" = "Mikrofon aus";
 "Microphone on" = "Mikrofon an";
 "Migration" = "Umzug";
+"Minutes" = "Minuten";
 "Moderation appeals" = "Einsprüche gegen Moderation";
 "Moderation notices" = "Hinweise der Moderation";
 "Moderation" = "Moderation";

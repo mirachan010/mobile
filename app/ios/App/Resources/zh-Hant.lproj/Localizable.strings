@@ -55,9 +55,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld 人可以 · %lld 人不確定 · %lld 人不行";
 "1 day" = "1 天";
 "1 hour" = "1 小時";
-"1 week" = "1 週";
 "30 days" = "30 天";
-"5 minutes" = "5 分鐘";
 "A boost needs approval from the author." = "轉發需要作者核准。";
 "A newer draft exists on the server. Your edits are still on this device." = "伺服器上有較新的草稿。你的編輯內容仍保留在這部裝置上。";
 "This article has changed on the server. Your edits are still on this device." = "伺服器上的這篇文章已變更。你的編輯內容仍保留在這部裝置上。";
@@ -224,6 +222,7 @@
 "Choose media files totaling at most 512 MiB." = "請選擇總共不超過 512 MiB 的媒體檔。";
 "Choose up to four media files." = "請選擇最多四個媒體檔。";
 "Choose" = "選擇";
+"Choose a different time for each reminder." = "請為每個提醒選擇不同的時間。";
 "Choose a PNG, GIF or WebP image." = "請選擇 PNG、GIF 或 WebP 圖片。";
 "Choose Another Image" = "選擇其他圖片";
 "Choose Image" = "選擇圖片";
@@ -295,9 +294,11 @@
 "Custom emoji requests" = "自訂表情符號申請";
 "Customize Account Default" = "自訂帳號預設值";
 "Customize Navigation" = "自訂導覽";
+"Custom…" = "自訂…";
 "DMs" = "私訊";
 "Dark" = "深色";
 "Date Poll Open" = "日期投票進行中";
+"Days" = "天";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用帳號";
 "Decision Overturned" = "原決定已撤銷";
@@ -440,6 +441,7 @@
 "Host access revoked" = "主持人權限已撤銷";
 "Host did not arrive" = "主持人未到場";
 "Host lost connection" = "主持人連線中斷";
+"Hours" = "小時";
 "Host" = "主持人";
 "Illegal Content" = "違法內容";
 "Image" = "圖片";
@@ -541,6 +543,7 @@
 "Microphone off" = "麥克風已關閉";
 "Microphone on" = "麥克風已開啟";
 "Migration" = "搬家";
+"Minutes" = "分鐘";
 "Moderation appeals" = "對管理決定的申訴";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";

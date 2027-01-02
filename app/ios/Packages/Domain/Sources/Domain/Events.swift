@@ -254,7 +254,7 @@ public struct EventReminders: Sendable, Hashable {
     public var isValid: Bool {
         defaults
             || (minutes.count <= 3 && Set(minutes).count == minutes.count
-                && minutes.allSatisfy { (5...10080).contains($0) })
+                && minutes.allSatisfy(DurationChoices.reminder.range.contains))
     }
 }
 
@@ -266,10 +266,18 @@ public struct DraftPollSettings: Sendable, Codable, Hashable {
 
     public init() {}
 
+    /// How long the poll takes votes, in whole minutes.
+    public var minutes: Int {
+        get { expiresIn / 60 }
+        set { expiresIn = DurationChoices.poll.nearest(to: newValue) * 60 }
+    }
+
     public var isValid: Bool {
         let choices = options.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         return (2...4).contains(choices.count) && Set(choices).count == choices.count
-            && choices.allSatisfy { (1...50).contains($0.count) } && (300...2_592_000).contains(expiresIn)
+            && choices.allSatisfy { (1...50).contains($0.count) }
+            && (DurationChoices.poll.range.lowerBound * 60...DurationChoices.poll.range.upperBound * 60).contains(
+                expiresIn)
     }
 }
 

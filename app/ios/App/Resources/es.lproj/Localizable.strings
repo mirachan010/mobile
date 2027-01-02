@@ -39,9 +39,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld sí · %lld quizás · %lld no";
 "1 day" = "1 día";
 "1 hour" = "1 hora";
-"1 week" = "1 semana";
 "30 days" = "30 días";
-"5 minutes" = "5 minutos";
 "A boost needs approval from the author." = "Un impulso necesita la aprobación de quien escribió la publicación.";
 "A newer draft exists on the server. Your edits are still on this device." = "Hay un borrador más reciente en el servidor. Tus cambios siguen en este dispositivo.";
 "This article has changed on the server. Your edits are still on this device." = "Este artículo ha cambiado en el servidor. Tus cambios siguen en este dispositivo.";
@@ -207,6 +205,7 @@
 "Choose media files totaling at most 512 MiB." = "Elige archivos multimedia que sumen 512 MiB como máximo.";
 "Choose up to four media files." = "Elige hasta cuatro archivos multimedia.";
 "Choose" = "Elegir";
+"Choose a different time for each reminder." = "Elige un momento distinto para cada recordatorio.";
 "Choose a PNG, GIF or WebP image." = "Elige una imagen PNG, GIF o WebP.";
 "Choose Another Image" = "Elegir otra imagen";
 "Choose Image" = "Elegir imagen";
@@ -278,9 +277,11 @@
 "Custom emoji requests" = "Solicitudes de emojis personalizados";
 "Customize Account Default" = "Personalizar el ajuste predeterminado de la cuenta";
 "Customize Navigation" = "Personalizar navegación";
+"Custom…" = "Personalizado…";
 "DMs" = "MD";
 "Dark" = "Oscuro";
 "Date Poll Open" = "Encuesta de fechas abierta";
+"Days" = "Días";
 "Date Poll" = "Encuesta de fechas";
 "Deactivate Account" = "Desactivar cuenta";
 "Decision Overturned" = "Decisión anulada";
@@ -423,6 +424,7 @@
 "Host access revoked" = "Se revocó el acceso del host";
 "Host did not arrive" = "El host no llegó";
 "Host lost connection" = "El host perdió la conexión";
+"Hours" = "Horas";
 "Host" = "Host";
 "Illegal Content" = "Contenido ilegal";
 "Image" = "Imagen";
@@ -524,6 +526,7 @@
 "Microphone off" = "Micrófono desactivado";
 "Microphone on" = "Micrófono activado";
 "Migration" = "Migración";
+"Minutes" = "Minutos";
 "Moderation appeals" = "Apelaciones de moderación";
 "Moderation notices" = "Avisos de moderación";
 "Moderation" = "Moderación";

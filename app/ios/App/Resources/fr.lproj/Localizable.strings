@@ -38,9 +38,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld oui · %lld peut-être · %lld non";
 "1 day" = "1 jour";
 "1 hour" = "1 heure";
-"1 week" = "1 semaine";
 "30 days" = "30 jours";
-"5 minutes" = "5 minutes";
 "A boost needs approval from the author." = "Un boost nécessite l’approbation de l’auteur.";
 "A newer draft exists on the server. Your edits are still on this device." = "Un brouillon plus récent existe sur le serveur. Vos modifications sont toujours sur cet appareil.";
 "This article has changed on the server. Your edits are still on this device." = "Cet article a été modifié sur le serveur. Vos modifications sont toujours sur cet appareil.";
@@ -206,6 +204,7 @@
 "Choose media files totaling at most 512 MiB." = "Choisissez des médias ne dépassant pas 512 Mio au total.";
 "Choose up to four media files." = "Choisissez jusqu’à quatre médias.";
 "Choose" = "Choisir";
+"Choose a different time for each reminder." = "Choisissez un moment différent pour chaque rappel.";
 "Choose a PNG, GIF or WebP image." = "Choisissez une image PNG, GIF ou WebP.";
 "Choose Another Image" = "Choisir une autre image";
 "Choose Image" = "Choisir une image";
@@ -277,9 +276,11 @@
 "Custom emoji requests" = "Demandes d’emojis personnalisés";
 "Customize Account Default" = "Personnaliser la valeur par défaut du compte";
 "Customize Navigation" = "Personnaliser la navigation";
+"Custom…" = "Personnalisé…";
 "DMs" = "Messages";
 "Dark" = "Sombre";
 "Date Poll Open" = "Sondage de dates ouvert";
+"Days" = "Jours";
 "Date Poll" = "Sondage de dates";
 "Deactivate Account" = "Désactiver le compte";
 "Decision Overturned" = "Décision annulée";
@@ -422,6 +423,7 @@
 "Host access revoked" = "Accès de l’hôte révoqué";
 "Host did not arrive" = "L’hôte n’est pas venu";
 "Host lost connection" = "L’hôte a perdu la connexion";
+"Hours" = "Heures";
 "Host" = "Hôte";
 "Illegal Content" = "Contenu illégal";
 "Image" = "Image";
@@ -523,6 +525,7 @@
 "Microphone off" = "Micro désactivé";
 "Microphone on" = "Micro activé";
 "Migration" = "Transfert";
+"Minutes" = "Minutes";
 "Moderation appeals" = "Contestations de décisions de modération";
 "Moderation notices" = "Avis de la modération";
 "Moderation" = "Modération";

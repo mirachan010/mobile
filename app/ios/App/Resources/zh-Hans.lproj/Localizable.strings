@@ -55,9 +55,7 @@
 "%lld yes · %lld maybe · %lld no" = "%lld 人可以 · %lld 人待定 · %lld 人不行";
 "1 day" = "1 天";
 "1 hour" = "1 小时";
-"1 week" = "1 周";
 "30 days" = "30 天";
-"5 minutes" = "5 分钟";
 "A boost needs approval from the author." = "转发需要作者批准。";
 "A newer draft exists on the server. Your edits are still on this device." = "服务器上有更新的草稿。你的编辑仍保留在此设备上。";
 "This article has changed on the server. Your edits are still on this device." = "服务器上的这篇文章已更改。你的编辑仍保留在此设备上。";
@@ -224,6 +222,7 @@
 "Choose media files totaling at most 512 MiB." = "所选媒体文件的总大小不能超过 512 MiB。";
 "Choose up to four media files." = "最多选择四个媒体文件。";
 "Choose" = "选择";
+"Choose a different time for each reminder." = "请为每个提醒选择不同的时间。";
 "Choose a PNG, GIF or WebP image." = "请选择 PNG、GIF 或 WebP 图片。";
 "Choose Another Image" = "选择其他图片";
 "Choose Image" = "选择图片";
@@ -295,9 +294,11 @@
 "Custom emoji requests" = "自定义表情申请";
 "Customize Account Default" = "自定义账号默认设置";
 "Customize Navigation" = "自定义导航";
+"Custom…" = "自定义…";
 "DMs" = "私信";
 "Dark" = "深色";
 "Date Poll Open" = "日期投票进行中";
+"Days" = "天";
 "Date Poll" = "日期投票";
 "Deactivate Account" = "停用账号";
 "Decision Overturned" = "原决定已撤销";
@@ -440,6 +441,7 @@
 "Host access revoked" = "主持人权限已被撤销";
 "Host did not arrive" = "主持人未到场";
 "Host lost connection" = "主持人连接中断";
+"Hours" = "小时";
 "Host" = "主持人";
 "Illegal Content" = "违法内容";
 "Image" = "图片";
@@ -541,6 +543,7 @@
 "Microphone off" = "麦克风已关闭";
 "Microphone on" = "麦克风已开启";
 "Migration" = "迁移";
+"Minutes" = "分钟";
 "Moderation appeals" = "管理决定申诉";
 "Moderation notices" = "管理通知";
 "Moderation" = "管理";

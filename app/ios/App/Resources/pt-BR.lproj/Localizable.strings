@@ -39,9 +39,7 @@
 "%lld yes · %lld maybe · %lld no" = "Sim %lld · Talvez %lld · Não %lld";
 "1 day" = "1 dia";
 "1 hour" = "1 hora";
-"1 week" = "1 semana";
 "30 days" = "30 dias";
-"5 minutes" = "5 minutos";
 "A boost needs approval from the author." = "Um impulso precisa da aprovação de quem publicou o post.";
 "A newer draft exists on the server. Your edits are still on this device." = "Há um rascunho mais novo no servidor. Suas edições continuam neste dispositivo.";
 "This article has changed on the server. Your edits are still on this device." = "Este artigo foi alterado no servidor. Suas edições continuam neste dispositivo.";
@@ -207,6 +205,7 @@
 "Choose media files totaling at most 512 MiB." = "Escolha arquivos de mídia que somem no máximo 512 MiB.";
 "Choose up to four media files." = "Escolha até quatro arquivos de mídia.";
 "Choose" = "Escolher";
+"Choose a different time for each reminder." = "Escolha um horário diferente para cada lembrete.";
 "Choose a PNG, GIF or WebP image." = "Escolha uma imagem PNG, GIF ou WebP.";
 "Choose Another Image" = "Escolher outra imagem";
 "Choose Image" = "Escolher imagem";
@@ -278,9 +277,11 @@
 "Custom emoji requests" = "Solicitações de emojis personalizados";
 "Customize Account Default" = "Personalizar padrão da conta";
 "Customize Navigation" = "Personalizar navegação";
+"Custom…" = "Personalizado…";
 "DMs" = "DMs";
 "Dark" = "Escuro";
 "Date Poll Open" = "Enquete de datas aberta";
+"Days" = "Dias";
 "Date Poll" = "Enquete de datas";
 "Deactivate Account" = "Desativar conta";
 "Decision Overturned" = "Decisão revertida";
@@ -423,6 +424,7 @@
 "Host access revoked" = "Acesso do host revogado";
 "Host did not arrive" = "O host não compareceu";
 "Host lost connection" = "O host perdeu a conexão";
+"Hours" = "Horas";
 "Host" = "Host";
 "Illegal Content" = "Conteúdo ilegal";
 "Image" = "Imagem";
@@ -524,6 +526,7 @@
 "Microphone off" = "Microfone desligado";
 "Microphone on" = "Microfone ligado";
 "Migration" = "Migração";
+"Minutes" = "Minutos";
 "Moderation appeals" = "Recursos de moderação";
 "Moderation notices" = "Avisos da moderação";
 "Moderation" = "Moderação";
